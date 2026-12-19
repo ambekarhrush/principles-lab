@@ -11,5 +11,6 @@ node_modules/
 .next/
 data/raw/*
 data/clean/*
+data/quality/
 !data/raw/.gitkeep
 !data/clean/.gitkeep

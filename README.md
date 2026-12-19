@@ -4,7 +4,7 @@
 
 Built by Hrush Ambekar as a public demonstration of investment analytics, systematic portfolio construction and trustworthy applied AI.
 
-> Status: **Step 6 of 12 — attribution built. From 2008 to 2026, after costs and financing, environment risk parity returned 4.5% a year against 8.2% for 60/40. It trailed 60/40 in 12 of 19 calendar years, by most in 2013 (24.6 points); in 2022 the gap was only 4.1 points. Today it is mostly a bet on falling real yields.** See the [build journal](docs/build-journal/) for how each step was built and why.
+> Status: **Step 7 of 12 — reconciliation built. Against a synthetic administrator file with five planted breaks (a missed split, a stale price, one-day-late pricing, a missing dividend, a duplicate record), it found and correctly classified all five, in the demo and in 50 random placements, with no false alarms on 151,894 clean position-days. Earlier steps: from 2008 to 2026, after costs and financing, environment risk parity returned 4.5% a year against 8.2% for 60/40.** See the [build journal](docs/build-journal/) for how each step was built and why.
 
 ## What it will do
 

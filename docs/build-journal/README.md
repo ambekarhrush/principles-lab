@@ -19,8 +19,8 @@ Each entry answers the same five questions so a reader can follow the reasoning,
 | 4 | [Back-test engine](04-backtest.md) | Done |
 | 5 | [Risk engine](05-risk.md) | Done |
 | 6 | [Attribution engine](06-attribution.md) | Done |
-| 7 | Data quality and reconciliation | Next |
-| 8 | MCP server and AI analyst | |
+| 7 | [Data quality and reconciliation](07-reconciliation.md) | Done |
+| 8 | MCP server and AI analyst | Next |
 | 9 | Evaluation harness | |
 | 10 | Front end | |
 | 11 | Morning brief automation | |

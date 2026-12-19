@@ -10,7 +10,7 @@ Formulas, conventions and known limitations. Each section is filled in as its st
 | [Back-test mechanics](#back-test-mechanics) | 4 | Done |
 | [Risk measures](#risk-measures) | 5 | Done |
 | [Attribution](#attribution) | 6 | Done |
-| Reconciliation | 7 | Not started |
+| [Reconciliation](#reconciliation) | 7 | Done |
 | AI analyst and tools | 8 | Not started |
 | Evaluation | 9 | Not started |
 
@@ -272,3 +272,54 @@ Points are of compounded return over nearly 19 years, so they are large; the yea
 - The environment view inherits P6's split of shared assets; another split would move effects between sleeves, though not the total.
 - Brinson-Fachler measures each overweight against the benchmark's return, not against the cash that funds it. For a levered portfolio this puts a large positive effect on the cash line; measuring overweights against cash instead was considered but not adopted, because P10's method was fixed before the run.
 - No currency or yield-curve attribution: every asset is a US-listed ETF priced in dollars.
+
+## Reconciliation
+
+Rules in [P10](PRINCIPLES.md#p10-every-number-must-reconcile); code in `plab/quality.py`; run with `make quality`. The second source is a **synthetic** administrator file. It tests whether the detector finds and explains breaks; it does not show that a real administrator agrees with us.
+
+| Piece | Definition |
+| --- | --- |
+| Our book | Environment risk parity's back-test over the last 63 trading days, a notional $100m on the first day. On each trade date, shares = weight × fund NAV / unadjusted close; between trades shares are carried forward and change only by splits |
+| Dividends and splits | Ratio f = (adj_t / adj_t−1) / (close_t / close_t−1). Split if f ≥ 1.5 or f ≤ 1/1.5; otherwise dividend per share = close_t (f − 1) when f − 1 > 1e-8 (floating-point noise is below 1e-12) |
+| Income | Shares held the day before × that day's dividend, paid as cash (not reinvested) |
+| Administrator file | Our positions rounded to whole shares, with prices and income rounded to the cent |
+| A difference | Price more than $0.01 apart, quantity more than 1 share, income more than $0.01, a record in one source only, or a record with a blank price or income |
+| Size | Largest daily value difference ÷ that day's NAV (the nearest NAV on a date our book lacks), in basis points; material at 1bp |
+
+**Matching a difference to a cause.** First, duplicate keys (date, account, ticker). Each is reported once, then removed before values are compared, with the first copy kept. If the copies differ, the break is a conflicting duplicate and says which copies match our book. Then each ticker is checked in this order:
+
+| Pattern | Rule | Cause |
+| --- | --- | --- |
+| Split not applied | Our quantity is a whole number k ≥ 2 times the administrator's (within 1%) on every day of a run, and our price fell to 1/k (within 10%) on its first day | Corporate action |
+| Stale price | Three or more identical administrator prices in a row, during which the prices differ; a day the ticker is not held ends the run | Pricing source |
+| Valuation timing | At least five differing prices left, nine in ten equal to our previous day's close; only the matching days are timing, the rest stay unexplained | Valuation timing |
+| Missing or wrong dividend | Income missing, or a different amount, on one of our ex-dates | Corporate action |
+| Missing, extra or incomplete record | A position in one source only, or with a blank price or income | Data load |
+| Anything else | Logged as unexplained, never forced into a cause | Unexplained |
+
+**Tests.** Five breaks are planted on five different ETFs:
+- a synthetic 2-for-1 split;
+- four identical prices;
+- an international ETF priced one day late;
+- a missing dividend on a real ex-date;
+- a duplicate row.
+
+These must pass:
+- The demo (seed 7) and 50 random placements (seeds 1–50) must find all five, correctly classified, with no other break.
+- The clean file must give zero breaks over the full back-test for every strategy.
+- Hand-made examples cover each pattern, plus the unexplained paths: a 3% price error, a quantity gap that is not a whole number, income on a day with no ex-date, and a missing or extra record.
+
+**Results (snapshot `cf6160b6d859a91b`, 22 September to 18 December 2026):**
+- **Demo:** 5 of 5 found and correctly classified, no other break.
+- **Random placements:** all 50 passed.
+- **Clean file:** 0 breaks across 151,894 position-days. This is expected by construction, because the tolerances are wider than rounding. It shows that no check fires on rounding, dividends or real splits, not that the detector would cope with a real vendor's noise. It covered four strategies, 2008 to 2026, including the real 3-for-1 EEM split of 24 July 2008, which three strategies held. BIL's 1-for-2 reverse split in 2017 fell on days when no strategy held BIL, so it was not tested.
+- **The validation status grid:** in the report it gathers every invariant check from Steps 1–6 for this snapshot; all pass.
+
+**Known limitations.**
+
+- Both sources share our prices, so the only noise the detector meets is rounding. A real administrator would bring its own prices, cut-off times and corporate-action calendars. A vendor-to-vendor price comparison exists (`data.compare_sources`, 0.5% tolerance), but nothing runs it yet, because there is no second price vendor.
+- Each planted break is exact: a 2-for-1 split with the price exactly halved, an exact one-day lag, a dividend set to zero, an identical copy. A timing difference that is not an exact one-day lag (for example a steady 0.2% offset) comes out as unexplained, not as valuation timing.
+- The patterns were written knowing which breaks would be planted. The 50 random placements show it does not depend on where they fall, and the unexplained tests show unknown errors are not forced into a known cause. They do not show it would classify a break type it has never seen.
+- One account. The borrowing line is a loan and is not reconciled. The administrator's market value is checked only through its quantity and price.
+- The tolerance in the plan was 0.1bp of NAV. It was replaced before any run, because cent rounding on a large position in a low-priced ETF can reach about 1bp.
+- Seven rules were tightened after the first run, from the review (PRINCIPLES change log 0.10). The results did not change; no threshold was changed.

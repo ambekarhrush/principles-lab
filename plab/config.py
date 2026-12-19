@@ -159,6 +159,35 @@ RISK_CONTRIB_TOLERANCE: Final[float] = 0.0001
 ATTRIBUTION_TOLERANCE: Final[float] = 0.00005  # 0.5 basis points
 DECOMPOSITION_TOLERANCE: Final[float] = 1e-10  # NAV return vs holdings, financing, costs
 
+# --- Reconciliation against a synthetic administrator (P10, Step 7) ------------------------
+
+RECON_STRATEGY: Final[str] = "environment_risk_parity"
+RECON_ACCOUNT: Final[str] = "PL-ERP-01"  # synthetic account id in both sources
+RECON_FUND_SIZE: Final[float] = 100_000_000.0  # USD NAV on the window's first day
+RECON_WINDOW_DAYS: Final[int] = 63  # one quarter of trading days, ending at the snapshot
+# A difference is anything rounding (whole shares, cents) cannot explain.
+RECON_PRICE_TOLERANCE: Final[float] = 0.01  # USD per share
+RECON_QUANTITY_TOLERANCE: Final[float] = 1.0  # shares
+RECON_INCOME_TOLERANCE: Final[float] = 0.01  # USD per position
+RECON_MATERIALITY_BP: Final[float] = 1.0  # basis points of NAV, largest daily difference
+RECON_SPLIT_TOLERANCE: Final[float] = 0.01  # quantity ratio's distance from a whole number
+# A split also needs our own price to fall to 1/k that day, within this relative distance.
+RECON_SPLIT_PRICE_TOLERANCE: Final[float] = 0.1
+RECON_STALE_MIN_DAYS: Final[int] = 3  # identical administrator prices in a row
+RECON_TIMING_MIN_DAYS: Final[int] = 5
+RECON_TIMING_MATCH_SHARE: Final[float] = 0.9  # share of differing prices equal to yesterday's
+# Price vs total-return ratio beyond which a day is a split, not a dividend; below the noise
+# floor the ratio is floating-point rounding (largest seen 1e-12; smallest dividend 1e-5).
+SPLIT_MIN_FACTOR: Final[float] = 1.5
+DIVIDEND_NOISE: Final[float] = 1e-8
+# The planted breaks (all synthetic).
+RECON_PLANTED_SPLIT: Final[int] = 2  # 2-for-1
+RECON_PLANTED_STALE_DAYS: Final[int] = 4  # identical administrator prices in a row
+RECON_TIMING_CANDIDATES: Final[tuple[str, ...]] = ("EFA", "EEM")  # priced abroad
+RECON_STALE_REDRAWS: Final[int] = 100  # tries to place a stale run where our price moves
+RECON_DEMO_SEED: Final[int] = 7
+RECON_SCENARIOS: Final[int] = 50  # seeds 1..50, random tickers and dates
+
 # --- Data sources and validation (P1, P2) ---------------------------------------------
 
 DATA_START: Final[date] = date(2000, 1, 1)

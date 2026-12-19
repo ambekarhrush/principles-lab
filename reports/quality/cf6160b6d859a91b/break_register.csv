@@ -1,0 +1,6 @@
+break_id,ticker,first,last,days,check,kind,cause,evidence,materiality_bp,material,action
+B01,EEM,2026-09-23,2026-12-18,60,price,valuation_timing,Valuation timing,60 of 60 differing prices equal our previous day's close: the administrator values this fund one day late,18.4665,True,Agree a common valuation point; the administrator uses the prior close.
+B02,SPY,2026-10-12,2026-10-12,1,duplicate key,duplicate_record,Data load,"key (2026-10-12, PL-ERP-01, SPY) appears 2 times; summing the rows would add 9.54m USD",980.3452,True,Remove the duplicate row and check the load's de-duplication.
+B03,HYG,2026-11-27,2026-12-01,3,price,stale_price,Pricing source,administrator price unchanged for 4 days in a row (2026-11-25 to 2026-12-01) while ours moved up to 0.37%,3.6662,True,Ask which pricing source was used; re-price from the exchange close.
+B04,LQD,2026-12-10,2026-12-18,7,quantity,split_not_applied,Corporate action,our quantity is 2 times the administrator's on all 7 days from 2026-12-10; our price fell to 1/2 that day: a split not applied to the position,484.4265,True,Ask the administrator to apply the split to the position from that date.
+B05,TIP,2026-12-18,2026-12-18,1,income,missing_dividend,Corporate action,"our income 196,270.30 USD on this ex-date; administrator recorded none",20.6672,True,Ask the administrator to book the dividend; confirm ex-date and rate.

@@ -1,0 +1,206 @@
+{
+  "snapshot_hash": "cf6160b6d859a91b",
+  "synthetic": true,
+  "settings": {
+    "strategy": "environment_risk_parity",
+    "account": "PL-ERP-01",
+    "fund_size": 100000000.0,
+    "price_tolerance": 0.01,
+    "quantity_tolerance": 1.0,
+    "income_tolerance": 0.01,
+    "materiality_bp": 1.0,
+    "demo_seed": 7
+  },
+  "window": {
+    "first": "2026-09-22",
+    "last": "2026-12-18",
+    "days": 63,
+    "positions": 693,
+    "tickers": [
+      "DBC",
+      "EEM",
+      "EFA",
+      "EMB",
+      "GLD",
+      "HYG",
+      "IEF",
+      "LQD",
+      "SPY",
+      "TIP",
+      "TLT"
+    ],
+    "ex_dates": 26,
+    "real_splits": 0
+  },
+  "demo": {
+    "plants": [
+      {
+        "kind": "missing_dividend",
+        "ticker": "TIP",
+        "first": "2026-12-18",
+        "last": "2026-12-18"
+      },
+      {
+        "kind": "valuation_timing",
+        "ticker": "EEM",
+        "first": "2026-09-23",
+        "last": "2026-12-18"
+      },
+      {
+        "kind": "split_not_applied",
+        "ticker": "LQD",
+        "first": "2026-12-10",
+        "last": "2026-12-18"
+      },
+      {
+        "kind": "stale_price",
+        "ticker": "HYG",
+        "first": "2026-11-27",
+        "last": "2026-12-01"
+      },
+      {
+        "kind": "duplicate_record",
+        "ticker": "SPY",
+        "first": "2026-10-12",
+        "last": "2026-10-12"
+      }
+    ],
+    "breaks": [
+      {
+        "break_id": "B01",
+        "ticker": "EEM",
+        "first": "2026-09-23T00:00:00.000",
+        "last": "2026-12-18T00:00:00.000",
+        "days": 60,
+        "check": "price",
+        "kind": "valuation_timing",
+        "cause": "Valuation timing",
+        "evidence": "60 of 60 differing prices equal our previous day's close: the administrator values this fund one day late",
+        "materiality_bp": 18.4665,
+        "material": true,
+        "action": "Agree a common valuation point; the administrator uses the prior close."
+      },
+      {
+        "break_id": "B02",
+        "ticker": "SPY",
+        "first": "2026-10-12T00:00:00.000",
+        "last": "2026-10-12T00:00:00.000",
+        "days": 1,
+        "check": "duplicate key",
+        "kind": "duplicate_record",
+        "cause": "Data load",
+        "evidence": "key (2026-10-12, PL-ERP-01, SPY) appears 2 times; summing the rows would add 9.54m USD",
+        "materiality_bp": 980.3452,
+        "material": true,
+        "action": "Remove the duplicate row and check the load's de-duplication."
+      },
+      {
+        "break_id": "B03",
+        "ticker": "HYG",
+        "first": "2026-11-27T00:00:00.000",
+        "last": "2026-12-01T00:00:00.000",
+        "days": 3,
+        "check": "price",
+        "kind": "stale_price",
+        "cause": "Pricing source",
+        "evidence": "administrator price unchanged for 4 days in a row (2026-11-25 to 2026-12-01) while ours moved up to 0.37%",
+        "materiality_bp": 3.6662,
+        "material": true,
+        "action": "Ask which pricing source was used; re-price from the exchange close."
+      },
+      {
+        "break_id": "B04",
+        "ticker": "LQD",
+        "first": "2026-12-10T00:00:00.000",
+        "last": "2026-12-18T00:00:00.000",
+        "days": 7,
+        "check": "quantity",
+        "kind": "split_not_applied",
+        "cause": "Corporate action",
+        "evidence": "our quantity is 2 times the administrator's on all 7 days from 2026-12-10; our price fell to 1/2 that day: a split not applied to the position",
+        "materiality_bp": 484.4265,
+        "material": true,
+        "action": "Ask the administrator to apply the split to the position from that date."
+      },
+      {
+        "break_id": "B05",
+        "ticker": "TIP",
+        "first": "2026-12-18T00:00:00.000",
+        "last": "2026-12-18T00:00:00.000",
+        "days": 1,
+        "check": "income",
+        "kind": "missing_dividend",
+        "cause": "Corporate action",
+        "evidence": "our income 196,270.30 USD on this ex-date; administrator recorded none",
+        "materiality_bp": 20.6672,
+        "material": true,
+        "action": "Ask the administrator to book the dividend; confirm ex-date and rate."
+      }
+    ],
+    "score": {
+      "planted": 5,
+      "detected": 5,
+      "classified": 5,
+      "false_alarms": 0
+    }
+  },
+  "scenarios": {
+    "count": 50,
+    "passed": 50,
+    "false_alarms": 0,
+    "failed_seeds": []
+  },
+  "clean": {
+    "window_breaks": 0,
+    "full_period": {
+      "environment_risk_parity": {
+        "days": 4752,
+        "positions": 51968,
+        "breaks": 0
+      },
+      "asset_risk_parity": {
+        "days": 4752,
+        "positions": 51968,
+        "breaks": 0
+      },
+      "mean_variance": {
+        "days": 4752,
+        "positions": 38455,
+        "breaks": 0
+      },
+      "sixty_forty": {
+        "days": 4752,
+        "positions": 9503,
+        "breaks": 0
+      }
+    }
+  },
+  "status": [
+    {
+      "check": "Data build (P1)",
+      "status": "pass",
+      "detail": "0 blocking findings, 0 excused"
+    },
+    {
+      "check": "Construction invariants (P5-P7)",
+      "status": "pass",
+      "detail": "0 failures"
+    },
+    {
+      "check": "Back-test recalculation (P10)",
+      "status": "pass",
+      "detail": "0 failures; largest NAV gap 8.4e-14"
+    },
+    {
+      "check": "Risk contributions sum (P10)",
+      "status": "pass",
+      "detail": "0 failures; largest gap 5.6e-17"
+    },
+    {
+      "check": "Attribution sums (P10)",
+      "status": "pass",
+      "detail": "0 failures; largest gap 1.6e-13"
+    }
+  ],
+  "failures": []
+}

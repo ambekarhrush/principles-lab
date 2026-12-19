@@ -483,6 +483,11 @@ def load_prices(data_dir: Path, snapshot: str) -> pd.DataFrame:
     return _read_snapshot(data_dir, snapshot)["prices_adjusted"].sort_index(axis=1)
 
 
+def load_close(data_dir: Path, snapshot: str) -> pd.DataFrame:
+    """Unadjusted closes, one column per ticker: what an administrator prices positions at."""
+    return _read_snapshot(data_dir, snapshot)["prices_close"].sort_index(axis=1)
+
+
 def load_macro(data_dir: Path, snapshot: str) -> dict[str, pd.DataFrame]:
     """Macro series by id. Vintage series have a `published` column for `as_of_series`."""
     tables = _read_snapshot(data_dir, snapshot)
