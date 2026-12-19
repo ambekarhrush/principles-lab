@@ -1,0 +1,248 @@
+{
+  "snapshot_hash": "cf6160b6d859a91b",
+  "first_month": "2008-01-31",
+  "last_month": "2026-11-30",
+  "months_by_regime": {
+    "growth falling, inflation falling": 65,
+    "growth rising, inflation rising": 59,
+    "growth falling, inflation rising": 57,
+    "growth rising, inflation falling": 44,
+    "unlabelled": 2
+  },
+  "axis_check": [
+    {
+      "asset": "SPY",
+      "environment": "rising_growth",
+      "opposite": "falling_growth",
+      "in_environment": 0.13821949915292375,
+      "in_opposite": 0.09719218360179535,
+      "difference": 0.0410273155511284,
+      "holds": true
+    },
+    {
+      "asset": "EFA",
+      "environment": "rising_growth",
+      "opposite": "falling_growth",
+      "in_environment": 0.10697499556499193,
+      "in_opposite": 0.016557764746068446,
+      "difference": 0.09041723081892349,
+      "holds": true
+    },
+    {
+      "asset": "EEM",
+      "environment": "rising_growth",
+      "opposite": "falling_growth",
+      "in_environment": 0.12840003844805503,
+      "in_opposite": -0.012522533198439075,
+      "difference": 0.1409225716464941,
+      "holds": true
+    },
+    {
+      "asset": "LQD",
+      "environment": "rising_growth",
+      "opposite": "falling_growth",
+      "in_environment": 0.04824914963736961,
+      "in_opposite": 0.03657726936324207,
+      "difference": 0.011671880274127536,
+      "holds": true
+    },
+    {
+      "asset": "HYG",
+      "environment": "rising_growth",
+      "opposite": "falling_growth",
+      "in_environment": 0.06584571702655578,
+      "in_opposite": 0.0413838360506376,
+      "difference": 0.024461880975918185,
+      "holds": true
+    },
+    {
+      "asset": "EMB",
+      "environment": "rising_growth",
+      "opposite": "falling_growth",
+      "in_environment": 0.04617857842998119,
+      "in_opposite": 0.05225078156270453,
+      "difference": -0.0060722031327233444,
+      "holds": false
+    },
+    {
+      "asset": "DBC",
+      "environment": "rising_growth",
+      "opposite": "falling_growth",
+      "in_environment": 0.04233359657567565,
+      "in_opposite": 0.009884530784929563,
+      "difference": 0.032449065790746086,
+      "holds": true
+    },
+    {
+      "asset": "IEF",
+      "environment": "falling_growth",
+      "opposite": "rising_growth",
+      "in_environment": 0.027726893653106523,
+      "in_opposite": 0.03189698385778326,
+      "difference": -0.004170090204676735,
+      "holds": false
+    },
+    {
+      "asset": "TLT",
+      "environment": "falling_growth",
+      "opposite": "rising_growth",
+      "in_environment": 0.04772321676649994,
+      "in_opposite": 0.017094002486679985,
+      "difference": 0.030629214279819954,
+      "holds": true
+    },
+    {
+      "asset": "TIP",
+      "environment": "falling_growth",
+      "opposite": "rising_growth",
+      "in_environment": 0.020850364606351028,
+      "in_opposite": 0.041170180594786686,
+      "difference": -0.020319815988435658,
+      "holds": false
+    },
+    {
+      "asset": "TIP",
+      "environment": "rising_inflation",
+      "opposite": "falling_inflation",
+      "in_environment": 0.014599456257791237,
+      "in_opposite": 0.047952900675685264,
+      "difference": -0.03335344441789403,
+      "holds": false
+    },
+    {
+      "asset": "EMB",
+      "environment": "rising_inflation",
+      "opposite": "falling_inflation",
+      "in_environment": -0.03460217646514596,
+      "in_opposite": 0.13964034803073896,
+      "difference": -0.17424252449588493,
+      "holds": false
+    },
+    {
+      "asset": "GLD",
+      "environment": "rising_inflation",
+      "opposite": "falling_inflation",
+      "in_environment": 0.04419999112420424,
+      "in_opposite": 0.14825159641118202,
+      "difference": -0.10405160528697778,
+      "holds": false
+    },
+    {
+      "asset": "DBC",
+      "environment": "rising_inflation",
+      "opposite": "falling_inflation",
+      "in_environment": 0.017965624041885297,
+      "in_opposite": 0.05204949078453881,
+      "difference": -0.03408386674265351,
+      "holds": false
+    },
+    {
+      "asset": "SPY",
+      "environment": "falling_inflation",
+      "opposite": "rising_inflation",
+      "in_environment": 0.20080982807364217,
+      "in_opposite": 0.03596315038088623,
+      "difference": 0.16484667769275593,
+      "holds": true
+    },
+    {
+      "asset": "EFA",
+      "environment": "falling_inflation",
+      "opposite": "rising_inflation",
+      "in_environment": 0.18414023179356523,
+      "in_opposite": -0.05912788484711816,
+      "difference": 0.24326811664068337,
+      "holds": true
+    },
+    {
+      "asset": "IEF",
+      "environment": "falling_inflation",
+      "opposite": "rising_inflation",
+      "in_environment": 0.030887205728756813,
+      "in_opposite": 0.028788375789443283,
+      "difference": 0.0020988299393135297,
+      "holds": true
+    },
+    {
+      "asset": "TLT",
+      "environment": "falling_inflation",
+      "opposite": "rising_inflation",
+      "in_environment": 0.021713516154942734,
+      "in_opposite": 0.04495918894612221,
+      "difference": -0.023245672791179478,
+      "holds": false
+    }
+  ],
+  "sensitivity": {
+    "growth, 1-month window": {
+      "regime": {
+        "months_compared": 225,
+        "share_agreeing": 0.7022222222222222
+      },
+      "growth": {
+        "months_compared": 227,
+        "share_agreeing": 0.7048458149779736
+      },
+      "inflation": {
+        "months_compared": 225,
+        "share_agreeing": 1.0
+      }
+    },
+    "growth, 6-month window": {
+      "regime": {
+        "months_compared": 225,
+        "share_agreeing": 0.6488888888888888
+      },
+      "growth": {
+        "months_compared": 227,
+        "share_agreeing": 0.6519823788546255
+      },
+      "inflation": {
+        "months_compared": 225,
+        "share_agreeing": 1.0
+      }
+    },
+    "inflation, 3-month window": {
+      "regime": {
+        "months_compared": 224,
+        "share_agreeing": 0.7633928571428571
+      },
+      "growth": {
+        "months_compared": 227,
+        "share_agreeing": 1.0
+      },
+      "inflation": {
+        "months_compared": 224,
+        "share_agreeing": 0.7633928571428571
+      }
+    },
+    "inflation, 12-month window": {
+      "regime": {
+        "months_compared": 225,
+        "share_agreeing": 0.7555555555555555
+      },
+      "growth": {
+        "months_compared": 227,
+        "share_agreeing": 1.0
+      },
+      "inflation": {
+        "months_compared": 225,
+        "share_agreeing": 0.7555555555555555
+      }
+    },
+    "inflation from 10-year breakeven": {
+      "regime": {
+        "months_compared": 225,
+        "share_agreeing": 0.7022222222222222
+      },
+      "growth": {
+        "months_compared": 227,
+        "share_agreeing": 1.0
+      },
+      "inflation": {
+        "months_compared": 225,
+        "share_agreeing": 0.7022222222222222
+      }
+    }
+  }
+}

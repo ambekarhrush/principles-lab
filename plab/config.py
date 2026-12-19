@@ -50,13 +50,24 @@ GROWTH_SERIES: Final[str] = "CFNAIMA3"
 GROWTH_LOOKBACK_MONTHS: Final[int] = 3
 INFLATION_SERIES: Final[str] = "CPIAUCSL"
 INFLATION_LOOKBACK_MONTHS: Final[int] = 6
-PUBLICATION_LAG_MONTHS: Final[int] = 1
+PUBLICATION_LAG_MONTHS: Final[int] = 1  # a label never uses a figure for its own month
+BREAKEVEN_SERIES: Final[str] = "T10YIE"
+
+# Fixed alternatives for the sensitivity test (P3). Never used to choose the base definition.
+REGIME_SENSITIVITY: Final[dict[str, dict[str, object]]] = {
+    "growth, 1-month window": {"growth_lookback": 1},
+    "growth, 6-month window": {"growth_lookback": 6},
+    "inflation, 3-month window": {"inflation_lookback": 3},
+    "inflation, 12-month window": {"inflation_lookback": 12},
+    "inflation from 10-year breakeven": {"inflation_source": BREAKEVEN_SERIES},
+}
 
 # --- Risk estimation (P6) ------------------------------------------------------------
 
 COVARIANCE_WINDOW_DAYS: Final[int] = 756  # about three years of trading days
 EWMA_LAMBDA: Final[float] = 0.94
 TRADING_DAYS_PER_YEAR: Final[int] = 252
+MONTHS_PER_YEAR: Final[int] = 12
 
 # --- Volatility target and leverage (P7) ------------------------------------------------
 

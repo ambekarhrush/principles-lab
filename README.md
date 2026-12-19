@@ -4,7 +4,7 @@
 
 Built by Hrush Ambekar as a public demonstration of investment analytics, systematic portfolio construction and trustworthy applied AI.
 
-> Status: **Step 1 of 12 — data layer built; first real snapshot validated.** See the [build journal](docs/build-journal/) for how each step was built and why.
+> Status: **Step 2 of 12 — regime engine built; asset map partly supported (10 of 18 links hold).** See the [build journal](docs/build-journal/) for how each step was built and why.
 
 ## What it will do
 

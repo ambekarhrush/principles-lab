@@ -50,9 +50,18 @@ ALFRED's vintages of the growth signal (CFNAIMA3) begin on 2011-05-23. Before th
 - Growth is **rising** if the Chicago Fed National Activity Index 3-month average (CFNAIMA3) is higher than three months earlier; otherwise **falling**.
 - Inflation is **rising** if CPI year-on-year inflation is higher than six months earlier; otherwise **falling**.
 
+How a month is labelled:
+
+- At each month-end, use the latest values published by that day. A figure for the month being labelled is never used, even if one were published, so every label is at least one month behind (P2).
+- A tie counts as **falling**. A month without enough published history is left **unlabelled**, never "falling".
+- The latest published figure is used whatever its age; a delayed release makes a label staler, not missing. The age of every figure is recorded with its label.
+- Month t's asset returns are compared with the label known at the end of month t. All Weather does not time environments, so this describes how assets behaved; it is not a trading signal.
+- P4 is tested one axis at a time: each asset should earn more in the environment it is held for than in the opposite one (for example, rising growth against falling growth). Assets that don't are reported as exceptions with an explanation; the map is not changed to fit the result.
+- Fixed alternatives are run as a sensitivity test: growth windows of 1 and 6 months, inflation windows of 3 and 12 months, and 10-year breakeven inflation in place of CPI. Their agreement with the base labels is published. The base definition above does not change because of them.
+
 **Because.** Asset prices respond mainly to changes in growth and inflation relative to expectations. This is the logic of the publicly described All Weather approach.
 
-**Code.** `plab.regimes` (Step 2), parameters in `plab.config` · **Evidence.** Regime performance table; sensitivity to alternative definitions · **Status.** Drafted
+**Code.** `plab.regimes`, parameters in `plab.config` · **Evidence.** `tests/test_regimes.py`; `reports/regimes/cf6160b6d859a91b.md`; [METHODOLOGY](METHODOLOGY.md#regime-classification) · **Status.** Tested. Labels depend materially on the definition (65–76% agreement with the alternatives)
 
 ## P4. Each asset is held for the environments it protects against
 
@@ -67,7 +76,7 @@ ALFRED's vintages of the growth signal (CFNAIMA3) begin on 2011-05-23. Before th
 
 **Because.** A portfolio that holds something for every environment does not depend on predicting which one comes next.
 
-**Code.** `plab.config.ENVIRONMENT_MAP` · **Evidence.** `tests/test_config.py` checks coverage and consistency; regime performance table (Step 2) checks the economic intuition · **Status.** Coded
+**Code.** `plab.config.ENVIRONMENT_MAP` · **Evidence.** `tests/test_config.py` checks coverage and consistency; regime performance table (Step 2) checks the economic intuition: 10 of 18 links hold; every rising-inflation asset fails, see [METHODOLOGY](METHODOLOGY.md#regime-classification) · **Status.** Coded; evidence mixed, open for review
 
 ## P5. Balance risk, not capital
 
@@ -142,3 +151,4 @@ ALFRED's vintages of the growth signal (CFNAIMA3) begin on 2011-05-23. Before th
 | 0.1 | 2026-12-19 | First draft of P1–P12 (Step 0) |
 | 0.2 | 2026-12-19 | P1: validation checks, thresholds and blocking rule written down (Step 1) |
 | 0.3 | 2026-12-19 | P1: cash fund exempt from the stale-price check; archive reconciliation check. P2: first-release growth data before 2011 from Chicago Fed releases. Credit factor uses BAA10Y (FRED now keeps only three years of the ICE BofA high-yield spread) |
+| 0.4 | 2026-12-19 | P3: how months are labelled, ties, gaps, the axis test of P4 and the sensitivity variants written down before coding (Step 2) |
