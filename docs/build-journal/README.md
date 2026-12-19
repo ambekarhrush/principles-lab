@@ -1,0 +1,31 @@
+# Build journal
+
+How Principles Lab was built, one entry per step, written from an AI engineer's point of view.
+
+Each entry answers the same five questions so a reader can follow the reasoning, not just the result:
+
+1. **Goal** — what this step had to achieve, and which principle or JD requirement it serves.
+2. **Decisions** — the choices made, the alternatives considered, and why.
+3. **What was built** — files, functions and tests.
+4. **How it was verified** — the evidence that it works.
+5. **What I'd do differently / next** — limitations and what the next step builds on.
+
+| Step | Entry | Status |
+| --- | --- | --- |
+| 0 | [Foundations and written principles](00-foundations.md) | Done |
+| 1 | Data layer | Next |
+| 2 | Regime engine | |
+| 3 | Construction engine | |
+| 4 | Back-test engine | |
+| 5 | Risk engine | |
+| 6 | Attribution engine | |
+| 7 | Data quality and reconciliation | |
+| 8 | MCP server and AI analyst | |
+| 9 | Evaluation harness | |
+| 10 | Front end | |
+| 11 | Morning brief automation | |
+| 12 | Showcase package | |
+
+The agent harness used to build it, and a log of what the agent got wrong and how it was corrected, is in [HARNESS.md](HARNESS.md).
+
+At the end of the project these entries become a visual "how it was built" walkthrough in the app and a PDF.
