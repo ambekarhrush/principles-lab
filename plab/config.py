@@ -113,9 +113,34 @@ MAX_RATE_AGE_DAYS: Final[int] = 7
 BAND_ROUNDING: Final[float] = 1e-12  # a drift equal to the band, to within rounding, holds
 STRESS_PERIODS: Final[dict[str, tuple[date, date]]] = {
     "gfc_2008": (date(2008, 9, 1), date(2009, 3, 31)),
+    # Added in Step 5, after the back-test showed 2013 as a loss year: a scenario that
+    # hurts the core strategy, recorded here so the choice is visible.
+    "taper_2013": (date(2013, 5, 22), date(2013, 6, 24)),
     "covid_2020": (date(2020, 2, 19), date(2020, 3, 23)),
     "inflation_2022": (date(2022, 1, 1), date(2022, 12, 31)),
 }
+
+# --- Risk measurement (P6) -----------------------------------------------------------------
+
+VAR_CONFIDENCE: Final[float] = 0.99  # one-day VaR
+ES_CONFIDENCES: Final[tuple[float, ...]] = (0.975, 0.99)
+VAR_BACKTEST_SIGNIFICANCE: Final[float] = 0.05  # Kupiec and Christoffersen tests
+TRAFFIC_LIGHT_WINDOW_DAYS: Final[int] = 250
+TRAFFIC_LIGHT_GREEN_MAX: Final[int] = 4  # exceptions in a window; 5-9 amber
+TRAFFIC_LIGHT_AMBER_MAX: Final[int] = 9  # 10 or more red
+# Macro factors: name -> (source, how it moves). "change" is the change in a level quoted
+# in percent (so 0.10 means 10bp); "return" is the percentage change.
+FACTORS: Final[dict[str, tuple[str, str]]] = {
+    "real_rates": ("DFII10", "change"),
+    "inflation": ("T10YIE", "change"),
+    "usd": ("DTWEXBGS", "return"),
+    "credit": ("BAA10Y", "change"),
+    "equity": ("SPY", "return"),
+}
+FACTOR_WEEK: Final[str] = "W-WED"  # weekly returns, Wednesday to Wednesday
+FACTOR_WINDOW_WEEKS: Final[int] = 156
+FACTOR_MIN_WEEKS: Final[int] = 52  # fewer than this and no exposures are estimated
+WEEKS_PER_YEAR: Final[int] = 52
 
 # --- Reconciliation tolerances (P10) ----------------------------------------------------
 

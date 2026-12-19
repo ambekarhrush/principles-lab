@@ -99,9 +99,40 @@ How a month is labelled:
 - An asset is held only once it has one year (252 days) of returns; until then it is listed as excluded. EMB, HYG and DBC had less than three years of history in 2008.
 - The window is the last three years (756 days) that every included asset shares, so it is shorter while a recently launched asset is in the portfolio.
 
-**Because.** Raw sample covariance is noisy and makes allocations unstable. Shrinkage trades a little bias for much more stability.
+Risk is measured every trading day on the holdings actually held at that close (Step 4), over the risky assets. Cash and borrowing are treated as riskless.
 
-**Code.** `plab.covariance` (Step 3), `plab.risk` (Step 5), parameters in `plab.config` · **Evidence.** `tests/test_covariance.py` (matches PyPortfolioOpt's independent implementation); weight stability across estimation windows (Step 5) · **Status.** Coded
+- **Volatility.** Two estimates: shrinkage (the three-year window above) and EWMA. EWMA uses zero mean and weights λ^k on the return k days ago, normalised to sum to one, over the same window.
+- **VaR and expected shortfall (ES).** One-day 99% VaR, and ES at 97.5% and 99%, by three methods:
+  - historical: the k-th worst portfolio return in the window, k = ⌈n(1 − confidence)⌉, with ES the mean of the k worst;
+  - normal with the shrinkage covariance;
+  - normal with the EWMA covariance.
+- **Risk contributions** sum to volatility:
+  - by asset (Euler);
+  - by environment, splitting each holding across its baskets: in the proportions of environment risk parity's latest target, or equally for the other strategies;
+  - by macro factor, plus a specific part.
+- **Macro factors.** Weekly (Wednesday) changes in:
+  - the 10-year real yield;
+  - the 10-year breakeven;
+  - the trade-weighted dollar (per cent);
+  - the Baa credit spread;
+  - SPY's return.
+
+  Each asset is regressed on all five over the last 156 weeks. Nominal yields are left out because they equal real yield plus breakeven. Factor levels are current-vintage values: they describe risk and are not used as point-in-time signals. A week in which a source published nothing new is left out, not counted as no change.
+- **VaR backtest.**
+  - **The test:** each day's VaR is compared with the next day's return on the same holdings, held unchanged.
+  - **Pass criterion:** a method passes if Kupiec's test does not reject the exception rate at 5% significance.
+  - **Also reported:** Christoffersen's clustering test, and the Basel traffic light over 250-day windows (up to 4 exceptions green, 5–9 amber, 10 or more red).
+  - This was fixed before the backtest was run. A method that fails is reported as failing, not re-tuned.
+- **Stress replays.** Today's holdings, unchanged, through each named historical window's asset returns, cash and borrowing at BIL's return.
+- **A change in volatility between two dates** is split into an exposure part (holdings changed) and a market part (covariance changed). Each part is averaged over both orders of change, so the two parts sum exactly.
+
+**Because.** Raw sample covariance is noisy and can make allocations unstable; shrinkage trades a little bias for less noise. How much it helps depends on how far it shrinks, so this is measured (Evidence) rather than assumed. Several risk measures, each tested against what happened next, show where a single model would mislead.
+
+**Code.** `plab.covariance` (Step 3), `plab.risk` (Step 5), parameters in `plab.config` · **Evidence.** `tests/test_covariance.py` (matches PyPortfolioOpt's independent implementation); `tests/test_risk.py` (hand-checked VaR, ES, EWMA, contributions, factor regressions, stress replay, Kupiec and Christoffersen). Reports in `reports/risk/` (Step 5):
+- **Shrinkage stability: no measurable benefit on this data.** Shrinkage moved correlations on average 2.9% of the way to their common average. Environment risk parity's mean monthly turnover was 2.43% with shrinkage and 2.44% with the plain sample covariance. Shrinkage is kept because it is cheap and does no harm, not because it was shown to stabilise weights.
+- **VaR backtest, 4,750 days, 2008–2026.** Historical VaR passes for environment risk parity (1.05% exceptions, Kupiec p 0.72), asset risk parity (1.03%) and 60/40 (1.28%, p 0.06). It fails for mean-variance (1.62%). Normal and EWMA VaR fail for every strategy (1.49–2.21%): daily returns have fatter tails than a normal distribution. Christoffersen's test rejects independence for every strategy and method, so exceptions cluster (2008–09 and 2020–21) even where their overall rate is right.
+
+**Status.** Tested
 
 ## P7. Target a steady level of risk
 
@@ -130,11 +161,11 @@ How it is applied:
 
 ## P9. Test every principle where it is likely to fail
 
-**Rule.** Every strategy is back-tested from 2008 with costs and financing, and results are shown by regime and for named stress periods (2008, 2020, 2022), including the periods where it did badly.
+**Rule.** Every strategy is back-tested from 2008 with costs and financing, and results are shown by regime and for named stress periods (2008, the 2013 taper tantrum, 2020, 2022), including the periods where it did badly.
 
 **Because.** A principle that only works in one regime is not a principle. Showing the failures is how the logic gets improved.
 
-**Code.** `plab.backtest`, `plab.metrics` · **Evidence.** Back-test report (`reports/backtest/`). Environment risk parity returned 4.5% a year against 8.2% for 60/40, with similar volatility. It lost 20.7% in 2022, 9.0% in 2013 and 8.2% in 2018, and averaged −7.2% a year in months of falling growth and rising inflation: the environment its inflation basket is meant to cover. These failures are shown, not tuned away · **Status.** Tested
+**Code.** `plab.backtest`, `plab.metrics` · **Evidence.** Back-test report (`reports/backtest/`). Environment risk parity returned 4.5% a year against 8.2% for 60/40, with similar volatility. It lost 20.7% in 2022, 9.0% in 2013 and 8.2% in 2018, and averaged −7.2% a year in months of falling growth and rising inflation: the environment its inflation basket is meant to cover. Today's holdings replayed through 2022 lose 24.9%, and through the 2013 taper tantrum 13.1% (`reports/risk/`, Step 5). These failures are shown, not tuned away · **Status.** Tested
 
 ## P10. Every number must reconcile
 
@@ -142,7 +173,7 @@ How it is applied:
 
 **Because.** Numbers that don't add up mean something upstream is wrong, even if each number looks plausible.
 
-**Code.** `plab.quality` (Step 7) and invariant tests across all engines · **Evidence.** Test suite and validation report. The back-test is run twice, by the engine and by a second implementation that finds its own trades; their trade lists must match exactly and their NAVs to 1e-10, or the report is blocked (largest gap 8.4e-14) · **Status.** Drafted
+**Code.** `plab.quality` (Step 7) and invariant tests across all engines · **Evidence.** Test suite and validation report. The back-test is run twice, by the engine and by a second implementation that finds its own trades; their trade lists must match exactly and their NAVs to 1e-10, or the report is blocked (largest gap 8.4e-14). Daily risk contributions, by asset and by environment, are checked on every day for every strategy; the largest gap is 5.6e-17 (Step 5) · **Status.** Coded
 
 ## P11. The AI explains; it never invents
 
@@ -172,3 +203,4 @@ How it is applied:
 | 0.4 | 2026-12-19 | P3: how months are labelled, ties, gaps, the axis test of P4 and the sensitivity variants written down before coding (Step 2) |
 | 0.5 | 2026-12-19 | P5: how baskets combine, overlapping assets and the comparators; P6: constant-correlation shrinkage, one-year minimum history, shared window; P7: which strategies are scaled (Step 3) |
 | 0.6 | 2026-12-19 | P8: trades one day after the signal; the band covers the cash/borrowing line; what is charged 5bp; EFFR then SOFR for financing. Decided in the Step 4 plan, before the back-test was run (Step 4) |
+| 0.7 | 2026-12-19 | P6: risk measures, factor set, VaR backtest pass criterion, stress replay and risk-change split, written before the risk engine was run. P9: 2013 taper tantrum added as a stress window, chosen after the Step 4 back-test showed 2013 as a loss year. P6's stability claim reworded after the test found no measurable benefit; factor inputs stated as current-vintage (Step 5) |

@@ -247,7 +247,11 @@ def _describe(series: pd.Series, limit: int = 3) -> str:
     return "; ".join(f"{name} {value:+.1%}" for name, value in top.items())
 
 
-def build_targets(prices: pd.DataFrame, start=config.BACKTEST_START) -> Targets:
+def build_targets(
+    prices: pd.DataFrame, start=config.BACKTEST_START, estimator=covariance.ledoit_wolf
+) -> Targets:
+    """Month-end targets for every strategy. `estimator` is swapped only to test P6's claim
+    that shrinkage makes weights more stable (`covariance.sample_covariance`)."""
     returns = covariance.daily_returns(prices)
     risky = [t for t in config.UNIVERSE if t != CASH and t in prices]
     tickers = sorted(config.UNIVERSE)
@@ -264,7 +268,7 @@ def build_targets(prices: pd.DataFrame, start=config.BACKTEST_START) -> Targets:
         }
         sigma, intensity, excess, cash_days = None, float("nan"), None, 0
         if window.included:
-            sigma, intensity = covariance.ledoit_wolf(window.returns)
+            sigma, intensity = estimator(window.returns)
             cash_returns = (
                 returns[CASH].reindex(window.returns.index) if CASH in returns else pd.Series()
             )

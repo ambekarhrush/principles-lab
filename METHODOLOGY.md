@@ -8,7 +8,7 @@ Formulas, conventions and known limitations. Each section is filled in as its st
 | [Regime classification](#regime-classification) | 2 | Done |
 | [Portfolio construction](#portfolio-construction) | 3 | Done |
 | [Back-test mechanics](#back-test-mechanics) | 4 | Done |
-| Risk measures | 5 | Not started |
+| [Risk measures](#risk-measures) | 5 | Done |
 | Attribution | 6 | Not started |
 | Reconciliation | 7 | Not started |
 | AI analyst and tools | 8 | Not started |
@@ -179,3 +179,44 @@ Rules are in P7 and P8; code is in `plab.backtest` and `plab.metrics`; the lates
 - Each ETF trades at its closing price with a flat 5bp. There is no market impact and no bid-ask that widens in a crisis.
 - The financing spread is fixed at 0.5%. Real prime-broker spreads widened in 2008 and 2020.
 - A band trade can fall on a month-end signal day. It goes to the old target and is followed by the month-end trade the next day; this happened 4 times for environment risk parity.
+
+## Risk measures
+
+Rules in [P6](PRINCIPLES.md#p6-estimate-risk-conservatively-and-stably); code in `plab/risk.py`; run with `make risk`. Risk is measured every trading day on the holdings the Step 4 back-test actually held at that close. Cash and borrowing are treated as riskless.
+
+| Measure | Formula |
+| --- | --- |
+| Volatility, shrinkage | √(wᵀΣw), Σ the Ledoit-Wolf constant-correlation covariance over the shared 756-day window, × 252 |
+| Volatility, EWMA | Same, with Σ = Σₖ λᵏ rₜ₋ₖ rₜ₋ₖᵀ / Σₖ λᵏ, λ = 0.94, zero mean, same window |
+| Historical VaR (99%) | The k-th worst portfolio return in the window, k = ⌈n × 0.01⌉ (8 of 756) |
+| Normal VaR | z σ_daily, z = 2.326; ES = σ_daily φ(z)/(1 − c) |
+| Expected shortfall | Mean of the k worst returns (historical) at 97.5% and 99% |
+| Asset contributions | wᵢ (Σw)ᵢ / σ (Euler); they sum to σ |
+| Environment contributions | Each asset's contribution split across its environments. Environment risk parity uses the basket positions from the signal behind its latest month-end trade; the other strategies split equally |
+| Factor exposures | OLS of each asset's weekly (Wednesday) return on five factor moves with an intercept, last 156 weeks; portfolio exposure = Σ wᵢ βᵢ |
+| Stress replay | Today's holdings, unchanged, compounded through each window in P9; borrowing at BIL's return |
+| Change in volatility | σ(w₁, Σ₁) − σ(w₀, Σ₀) split into holdings and markets, each the average of both orders of change |
+
+**VaR backtest.** Each day's VaR is compared with the next day's return on the same holdings, held unchanged (hypothetical P&L). A method passes if Kupiec's proportion-of-failures test does not reject a 1% exception rate at 5% significance. Christoffersen's independence test and the Basel traffic light (≤4 exceptions in 250 days green, 5–9 amber, ≥10 red) are also reported. The criterion was fixed before the test was run.
+
+**Checks.** Asset and environment contributions must sum to volatility within 0.01% on every day for every strategy, or the report is blocked. Both are identities, so these checks guard the code (a missing asset, a misaligned weight), not the mathematics. A held asset without a covariance or a factor beta, or a scheduled strategy without its environment split, stops the run.
+
+**Results (snapshot `cf6160b6d859a91b`, latest holdings at 18 December 2026):**
+
+| Strategy | Volatility (shrinkage) | Volatility (EWMA) | 99% VaR, historical | Real-rate exposure | 2022 replay | 2013 taper replay |
+| --- | --- | --- | --- | --- | --- | --- |
+| Environment risk parity | 9.8% | 7.6% | 1.86% | −10.93 | −24.9% | −13.1% |
+| Asset risk parity | 9.8% | 9.0% | 1.80% | −9.05 | −21.3% | −12.4% |
+| Mean-variance | 10.1% | 15.3% | 1.74% | −1.64 | −4.9% | −5.4% |
+| 60/40 | 10.0% | 14.3% | 1.69% | −3.02 | −17.0% | −5.3% |
+
+- **Environment risk parity is mostly a real-rate position.** An exposure of −10.93 loses about 11% of NAV if the 10-year real yield rises one percentage point. Real rates account for 6.0 points of its 9.4% factor-model volatility. Its four environments each contribute 2.4–2.5% of volatility, as designed, but that balance is measured by asset groupings, not by the macro factors that drive them.
+- **Historical VaR passes; normal and EWMA VaR do not.** Over 4,750 days, historical VaR had 1.05% exceptions for environment risk parity (Kupiec p 0.72), 1.03% for asset risk parity and 1.28% for 60/40 (p 0.06). It failed for mean-variance (1.62%). Normal and EWMA VaR failed for every strategy, at 1.49–2.21%, because daily returns have fatter tails than a normal distribution.
+- **Exceptions cluster.** Christoffersen's test rejects independence for every strategy and method. Even a VaR with the right overall rate is late in a crisis: the worst 250-day windows end in January 2009 (11 exceptions for environment risk parity) and in 2020–21.
+- **Shrinkage made no measurable difference to stability.** It moved correlations on average 2.9% of the way to their common average. Monthly turnover was 2.43% with it and 2.44% without.
+
+**Known limitations.**
+
+- Factor levels (real yield, breakeven, dollar, credit spread) are current-vintage FRED series. They describe risk after the fact and are not used as point-in-time signals. A week in which a source published nothing new is dropped.
+- The VaR backtest uses hypothetical P&L. Actual P&L, which includes trades, costs and financing, is shown alongside: exception counts differ by at most 5.
+- Every measure is one-day or annualised from daily data; there is no liquidity horizon or market-impact model.

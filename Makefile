@@ -1,4 +1,4 @@
-.PHONY: setup lint test check data cfnai-archive regimes construct backtest eval app
+.PHONY: setup lint test check data cfnai-archive regimes construct backtest risk eval app
 
 PYTHON ?= $(if $(wildcard .venv/bin/python),.venv/bin/python,python)
 
@@ -27,6 +27,9 @@ construct:        ## Step 3: month-end target weights for every strategy
 
 backtest:         ## Step 4: back-test every strategy with costs and financing
 	$(PYTHON) -m plab.backtest $(ARGS)
+
+risk:             ## Step 5: daily risk, VaR backtest, factors and stress replays
+	$(PYTHON) -m plab.risk $(ARGS)
 
 eval:             ## Step 9: run the AI evaluation suite
 	@echo "Not built yet (Step 9)"

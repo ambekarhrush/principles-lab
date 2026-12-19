@@ -71,3 +71,14 @@ def ledoit_wolf(returns: pd.DataFrame) -> tuple[pd.DataFrame, float]:
 
     shrunk = (intensity * target + (1 - intensity) * sample) * config.TRADING_DAYS_PER_YEAR
     return pd.DataFrame(shrunk, index=returns.columns, columns=returns.columns), intensity
+
+
+def sample_covariance(returns: pd.DataFrame) -> tuple[pd.DataFrame, float]:
+    """Annualised sample covariance (dividing by T), with no shrinkage: intensity 0.
+
+    Used only to show what shrinkage changes (P6); never to build the published portfolios.
+    """
+    x = returns.to_numpy(dtype=float)
+    x = x - x.mean(axis=0)
+    sample = x.T @ x / len(x) * config.TRADING_DAYS_PER_YEAR
+    return pd.DataFrame(sample, index=returns.columns, columns=returns.columns), 0.0

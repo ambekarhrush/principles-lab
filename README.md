@@ -4,7 +4,7 @@
 
 Built by Hrush Ambekar as a public demonstration of investment analytics, systematic portfolio construction and trustworthy applied AI.
 
-> Status: **Step 4 of 12 — back-test built. From 2008 to 2026, after costs and financing, environment risk parity returned 4.5% a year against 8.2% for 60/40, and lost 20.7% in 2022.** See the [build journal](docs/build-journal/) for how each step was built and why.
+> Status: **Step 5 of 12 — risk engine built. From 2008 to 2026, after costs and financing, environment risk parity returned 4.5% a year against 8.2% for 60/40 and lost 20.7% in 2022; today it is mostly a bet on falling real yields, and its historical VaR passed a 4,750-day backtest while normal VaR failed.** See the [build journal](docs/build-journal/) for how each step was built and why.
 
 ## What it will do
 
