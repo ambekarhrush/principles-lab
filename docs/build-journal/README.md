@@ -13,8 +13,8 @@ Each entry answers the same five questions so a reader can follow the reasoning,
 | Step | Entry | Status |
 | --- | --- | --- |
 | 0 | [Foundations and written principles](00-foundations.md) | Done |
-| 1 | Data layer | Next |
-| 2 | Regime engine | |
+| 1 | [Data layer](01-data-layer.md) | Done |
+| 2 | Regime engine | Next |
 | 3 | Construction engine | |
 | 4 | Back-test engine | |
 | 5 | Risk engine | |

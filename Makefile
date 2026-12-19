@@ -1,18 +1,23 @@
-.PHONY: setup lint test check data backtest eval app
+.PHONY: setup lint test check data cfnai-archive backtest eval app
+
+PYTHON ?= $(if $(wildcard .venv/bin/python),.venv/bin/python,python)
 
 setup:            ## Install the package and dev tools
 	pip install -e ".[dev]"
 
 lint:             ## Style and correctness checks
-	ruff check .
+	$(PYTHON) -m ruff check .
 
 test:             ## Run the test suite with coverage
-	pytest --cov=plab --cov-report=term-missing
+	$(PYTHON) -m pytest --cov=plab --cov-report=term-missing
 
 check: lint test  ## Everything CI runs
 
-data:             ## Step 1: download, validate and snapshot data
-	@echo "Not built yet (Step 1)"
+data:             ## Step 1: download, validate and snapshot data (ARGS=--offline rebuilds)
+	$(PYTHON) -m plab.data $(ARGS)
+
+cfnai-archive:    ## Step 1: rebuild first-release CFNAI-MA3, 2007-2011 (needs .[archive])
+	$(PYTHON) -m plab.cfnai_archive
 
 backtest:         ## Step 4: run all strategies
 	@echo "Not built yet (Step 4)"

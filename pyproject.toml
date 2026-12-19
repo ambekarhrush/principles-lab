@@ -18,6 +18,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
+archive = ["pypdf>=4"]  # only to rebuild data/reference/cfnai_ma3_releases.csv
 dev = [
     "pytest>=8",
     "pytest-cov>=5",

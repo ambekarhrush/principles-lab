@@ -1,0 +1,56 @@
+{
+  "snapshot_hash": "c450d421cad82b91",
+  "as_of": "2026-12-18",
+  "download": "20261219T122313554425Z",
+  "downloaded_at": "2026-12-19T12:23:13.554425Z",
+  "raw_hash": "c0a0811b7e0aadd7",
+  "sources": {
+    "prices": "Tiingo",
+    "macro": "FRED and ALFRED"
+  },
+  "rows": {
+    "price_SPY": 6782,
+    "price_EFA": 6372,
+    "price_EEM": 5961,
+    "price_IEF": 6140,
+    "price_TLT": 6140,
+    "price_TIP": 5796,
+    "price_LQD": 6140,
+    "price_HYG": 4956,
+    "price_EMB": 4780,
+    "price_GLD": 5556,
+    "price_DBC": 5252,
+    "price_BIL": 4922,
+    "macro_CFNAIMA3": 18966,
+    "macro_CPIAUCSL": 3365,
+    "macro_T10YIE": 6252,
+    "macro_DTB3": 19034,
+    "macro_EFFR": 6904,
+    "macro_SOFR": 2273,
+    "macro_DGS10": 16948,
+    "macro_DFII10": 6251,
+    "macro_DTWEXBGS": 5465,
+    "macro_BAMLH0A0HYM2": 794
+  },
+  "passed": false,
+  "blocking": [
+    {
+      "rule": "vintage_coverage",
+      "severity": "critical",
+      "subject": "CFNAIMA3",
+      "date": "2011-05-23",
+      "detail": "first vintage 2011-05-23; point-in-time values are needed from 2008-01-01"
+    },
+    {
+      "rule": "macro_coverage",
+      "severity": "critical",
+      "subject": "BAMLH0A0HYM2",
+      "date": "2023-12-19",
+      "detail": "first value 2023-12-19; values are needed from 2008-01-01"
+    }
+  ],
+  "excused": [],
+  "checks_not_run": [
+    "second_source"
+  ]
+}

@@ -84,6 +84,62 @@ WEIGHT_SUM_TOLERANCE: Final[float] = 0.0001
 RISK_CONTRIB_TOLERANCE: Final[float] = 0.0001
 ATTRIBUTION_TOLERANCE: Final[float] = 0.00005  # 0.5 basis points
 
+# --- Data sources and validation (P1, P2) ---------------------------------------------
+
+DATA_START: Final[date] = date(2000, 1, 1)
+TIINGO_URL: Final[str] = "https://api.tiingo.com/tiingo/daily/{ticker}/prices"
+FRED_URL: Final[str] = "https://api.stlouisfed.org/fred/series/observations"
+FRED_PAGE_SIZE: Final[int] = 100_000
+HTTP_TIMEOUT_SECONDS: Final[int] = 60
+
+# Series that drive decisions are pulled with every vintage; the rest as currently published.
+VINTAGE_SERIES: Final[tuple[str, ...]] = (GROWTH_SERIES, INFLATION_SERIES)
+LATEST_SERIES: Final[tuple[str, ...]] = (
+    "T10YIE",
+    "DTB3",
+    "EFFR",
+    "SOFR",
+    "DGS10",
+    "DFII10",
+    "DTWEXBGS",
+    "BAA10Y",  # credit spread; FRED keeps only three years of the ICE BofA HY spread
+)
+
+OUTLIER_SIGMAS: Final[float] = 8.0
+OUTLIER_WINDOW_DAYS: Final[int] = 252
+OUTLIER_MIN_OBSERVATIONS: Final[int] = 60
+STALE_PRICE_DAYS: Final[int] = 3  # identical closes in a row
+# A T-bill fund can close unchanged for days when rates are near zero; that is not stale.
+STALE_CHECK_EXEMPT: Final[tuple[str, ...]] = (CASH_ASSET,)
+PRICE_COVERAGE_GRACE_DAYS: Final[int] = 7  # first price may fall this many days after start
+
+# Each macro series must have values from this date; None means "any values at all".
+MACRO_REQUIRED_FROM: Final[dict[str, date | None]] = {
+    GROWTH_SERIES: BACKTEST_START,
+    INFLATION_SERIES: BACKTEST_START,
+    "T10YIE": BACKTEST_START,
+    "DTB3": BACKTEST_START,
+    "EFFR": BACKTEST_START,
+    "SOFR": None,  # starts April 2018; EFFR covers financing before then
+    "DGS10": BACKTEST_START,
+    "DFII10": BACKTEST_START,
+    "DTWEXBGS": BACKTEST_START,
+    "BAA10Y": BACKTEST_START,
+}
+SECOND_SOURCE_TOLERANCE: Final[float] = 0.005
+
+# First-release CFNAI-MA3 before ALFRED's vintages begin (2011-05-23), from release PDFs.
+CFNAI_ARCHIVE_URL: Final[str] = (
+    "https://www.chicagofed.org/-/media/publications/cfnai/{year}/cfnai-{month}{year}-pdf.pdf"
+)
+CFNAI_ARCHIVE_FIRST: Final[tuple[int, int]] = (2007, 1)
+CFNAI_ARCHIVE_LAST: Final[tuple[int, int]] = (2011, 5)  # overlaps ALFRED's first vintage
+CFNAI_ARCHIVE_FILE: Final[str] = "reference/cfnai_ma3_releases.csv"  # under data/
+CFNAI_ARCHIVE_TOLERANCE: Final[float] = 0.005  # releases print two decimals
+
+# Critical findings that have been investigated: (rule, ticker or series, date, reason).
+KNOWN_EXCEPTIONS: Final[tuple[tuple[str, str, date | None, str], ...]] = ()
+
 # --- Benchmark ----------------------------------------------------------------------
 
 BENCHMARK_WEIGHTS: Final[dict[str, float]] = {"SPY": 0.60, "IEF": 0.40}

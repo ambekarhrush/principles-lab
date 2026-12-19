@@ -4,7 +4,7 @@
 
 Built by Hrush Ambekar as a public demonstration of investment analytics, systematic portfolio construction and trustworthy applied AI.
 
-> Status: **Step 0 of 12 — foundations.** See the [build journal](docs/build-journal/) for how each step was built and why.
+> Status: **Step 1 of 12 — data layer built; first real snapshot validated.** See the [build journal](docs/build-journal/) for how each step was built and why.
 
 ## What it will do
 
@@ -33,6 +33,8 @@ Built with Claude Code as the coding agent, with every step planned, reviewed an
 ```bash
 make setup   # install
 make check   # lint and tests
+cp .env.example .env   # then add your FRED and Tiingo keys
+make data    # download, validate and snapshot
 ```
 
 ## Disclaimer

@@ -12,17 +12,36 @@ Status legend: **Drafted** (written, not yet coded) · **Coded** (implemented) �
 
 **Rule.** No analytic runs on data that has not passed validation. Every data build is versioned and carries a content hash, and every number shown in the app displays the as-of date and snapshot hash it came from.
 
+The checks, run on every build (thresholds in `plab/config.py`):
+
+| Check | Severity |
+| --- | --- |
+| A universe asset has no price on a day other assets traded, after its first price | Critical |
+| An asset's first price is more than 7 days after the back-test start | Critical |
+| A date appears twice in an asset's price history | Critical |
+| A price (adjusted or unadjusted) is zero or negative | Critical |
+| A macro series has no values, or none from the date it is needed (back-test start, except SOFR) | Critical |
+| First-release CFNAI-MA3 values from the Chicago Fed's release PDFs disagree with ALFRED on the release they share (May 2011) | Critical |
+| Macro history used for decisions is published before its month ends, or its first vintage is later than the back-test start | Critical |
+| A daily move exceeds 8 standard deviations of the previous 252 days (at least 60) | High |
+| A price is unchanged for 3 closes in a row (except the cash fund, BIL, which can close unchanged for days when rates are near zero) | High |
+| Two vendors' closes differ by more than 0.5% (not run until a second vendor is chosen) | Medium |
+
+A critical finding blocks the snapshot until it is fixed, or investigated and recorded with a reason in `KNOWN_EXCEPTIONS`; excused findings and their reasons appear in the manifest and report. High and medium findings are reported. A snapshot that failed, or whose tables no longer match its hash, cannot be loaded.
+
 **Because.** Every risk, attribution and construction number is only as good as its inputs. A wrong price shown to a decision-maker damages trust in the whole platform.
 
-**Code.** `plab.data` (Step 1) · **Evidence.** Validation report per build · **Status.** Drafted
+**Code.** `plab.data`, `plab.config` · **Evidence.** `tests/test_data.py`; validation report per build · **Status.** Tested (snapshot `cf6160b6d859a91b` passed)
 
 ## P2. Use only what was known at the time
 
 **Rule.** Back-tests use macro data as first published (ALFRED vintages), lagged one month for publication delay. Prices use only information available at each date's close.
 
-**Because.** Revised data and future information make back-tests look better than reality (look-ahead bias).
+ALFRED's vintages of the growth signal (CFNAIMA3) begin on 2011-05-23. Before that, the values come from the Chicago Fed's monthly news releases, each dated on the day it was published, and are checked against ALFRED on the release both sources share.
 
-**Code.** `plab.data`, `plab.regimes` (Steps 1–2) · **Evidence.** Vintage-date checks in the validation report · **Status.** Drafted
+**Because.** Revised data and future information make back-tests look better than reality (look-ahead bias). For example, in October 2008 the September 2008 growth signal stood at −1.78 as published; today's revised figure is −1.69.
+
+**Code.** `plab.data`, `plab.cfnai_archive`, `plab.regimes` (Step 2) · **Evidence.** `tests/test_data.py`, `tests/test_cfnai_archive.py`; vintage and archive checks in the validation report · **Status.** Coded for data (Step 1); regimes in Step 2
 
 ## P3. Returns are driven by growth and inflation surprises
 
@@ -121,3 +140,5 @@ Status legend: **Drafted** (written, not yet coded) · **Coded** (implemented) �
 | Version | Date | Change |
 | --- | --- | --- |
 | 0.1 | 2026-12-19 | First draft of P1–P12 (Step 0) |
+| 0.2 | 2026-12-19 | P1: validation checks, thresholds and blocking rule written down (Step 1) |
+| 0.3 | 2026-12-19 | P1: cash fund exempt from the stale-price check; archive reconciliation check. P2: first-release growth data before 2011 from Chicago Fed releases. Credit factor uses BAA10Y (FRED now keeps only three years of the ICE BofA high-yield spread) |

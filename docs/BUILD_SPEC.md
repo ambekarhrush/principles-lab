@@ -37,7 +37,7 @@ flowchart TD
   C --> D[Analytics engine plab<br/>regimes, construction, back-test, risk, attribution, quality]
   D --> E[MCP server<br/>read-only tools]
   D --> F[FastAPI<br/>analytics and agent endpoint]
-  E --> G[AI analyst Claude<br/>tool-cited answers]
+  E --> G[AI analyst DeepSeek<br/>tool-cited answers]
   F --> H[Web app Next.js]
   G -->|answers with citations| H
   I[Evaluation harness<br/>30 golden questions] -->|tests every change| G
@@ -108,7 +108,7 @@ Twelve steps, built in order, because each one depends on the one before. Each s
 
 **Step 8 — MCP server and AI analyst** (1.5 days)
 
-- *What we do:* expose the engines as MCP tools; build the “Ask the portfolio” agent with Claude, which must call tools for every number and cite them.
+- *What we do:* expose the engines as MCP tools; build the “Ask the portfolio” agent with DeepSeek’s reasoning model, which must call tools for every number and cite them.
 - *Why:* applied AI for research synthesis, portfolio analysis and decision support, built so it can be trusted.
 - *Output:* MCP server, agent endpoint, citation-rendered answers.
 - *Done when:* the agent answers the 30 golden questions with tool-cited answers and refuses when data is missing.
@@ -177,13 +177,13 @@ Environment roles follow Bridgewater’s public description of All Weather; we d
 | Effective fed funds / SOFR | EFFR, SOFR | Financing cost for leverage |
 | 10-year Treasury yield and 10-year real yield | DGS10, DFII10 | Rates factor |
 | Trade-weighted USD index | DTWEXBGS | USD factor |
-| High-yield option-adjusted spread | BAMLH0A0HYM2 | Credit factor |
+| Moody's Baa yield minus 10-year Treasury (replaced the ICE BofA high-yield spread, which FRED now keeps for only three years) | BAA10Y | Credit factor |
 
 **Regime definitions (real-time, no look-ahead)**
 
 - **Growth rising** if CFNAI-MA3 is higher than three months earlier; otherwise falling.
 - **Inflation rising** if CPI year-on-year inflation is higher than six months earlier; otherwise falling.
-- Use the first-released (vintage) values from ALFRED, lagged by one month for publication delay.
+- Use the first-released (vintage) values from ALFRED, lagged by one month for publication delay. ALFRED's CFNAIMA3 vintages start in May 2011; earlier first releases come from the Chicago Fed's release PDFs (`plab.cfnai_archive`).
 - Sensitivity check: rerun with breakeven inflation and alternative windows; report how much results depend on the choice.
 
 **Price sources**
@@ -276,7 +276,7 @@ Each tool returns structured JSON including `as_of`, `snapshot_hash` and a `sour
 
 **Model and safety choices**
 
-- Claude via the API with tool use; model version pinned and recorded with every answer.
+- DeepSeek’s reasoning model via its API with tool use (changed from Claude on 2026-12-19); model version pinned and recorded with every answer.
 - System prompt states the contract above; documents and data are treated as data, never instructions.
 - Read-only tools; the agent cannot change portfolios or data.
 - API key kept server-side; rate-limited public demo with a small budget cap.

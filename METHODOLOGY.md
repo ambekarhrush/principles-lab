@@ -4,7 +4,7 @@ Formulas, conventions and known limitations. Each section is filled in as its st
 
 | Section | Step | Status |
 | --- | --- | --- |
-| Data sources, validation and versioning | 1 | Not started |
+| [Data sources, validation and versioning](docs/DATA.md) | 1 | Done |
 | Regime classification | 2 | Not started |
 | Portfolio construction | 3 | Not started |
 | Back-test mechanics | 4 | Not started |
