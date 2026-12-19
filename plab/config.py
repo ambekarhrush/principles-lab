@@ -69,6 +69,20 @@ EWMA_LAMBDA: Final[float] = 0.94
 TRADING_DAYS_PER_YEAR: Final[int] = 252
 MONTHS_PER_YEAR: Final[int] = 12
 
+MIN_HISTORY_DAYS: Final[int] = 252  # an asset is held only once it has this many returns
+
+# --- Construction (P5) ---------------------------------------------------------------
+
+STRATEGIES: Final[tuple[str, ...]] = (
+    "environment_risk_parity",
+    "asset_risk_parity",
+    "mean_variance",
+    "sixty_forty",
+)
+VOL_TARGETED: Final[tuple[str, ...]] = STRATEGIES[:3]  # 60/40 is the benchmark, unscaled
+MV_MAX_WEIGHT: Final[float] = 0.40
+RISK_PARITY_TOLERANCE: Final[float] = 0.0001  # largest gap from an equal risk share
+
 # --- Volatility target and leverage (P7) ------------------------------------------------
 
 VOL_TARGET: Final[float] = 0.10

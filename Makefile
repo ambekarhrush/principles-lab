@@ -1,4 +1,4 @@
-.PHONY: setup lint test check data cfnai-archive regimes backtest eval app
+.PHONY: setup lint test check data cfnai-archive regimes construct backtest eval app
 
 PYTHON ?= $(if $(wildcard .venv/bin/python),.venv/bin/python,python)
 
@@ -21,6 +21,9 @@ cfnai-archive:    ## Step 1: rebuild first-release CFNAI-MA3, 2007-2011 (needs .
 
 regimes:          ## Step 2: label months and write the regime report
 	$(PYTHON) -m plab.regimes $(ARGS)
+
+construct:        ## Step 3: month-end target weights for every strategy
+	$(PYTHON) -m plab.construct $(ARGS)
 
 backtest:         ## Step 4: run all strategies
 	@echo "Not built yet (Step 4)"

@@ -312,8 +312,11 @@ def test_price_history_starting_after_the_backtest_is_critical():
 
 def test_withdrawn_value_stays_missing(vintages):
     withdrawn = pd.DataFrame(
-        {"date": [pd.Timestamp("2020-01-01")], "published": [pd.Timestamp("2020-04-15")],
-         "value": [np.nan]}
+        {
+            "date": [pd.Timestamp("2020-01-01")],
+            "published": [pd.Timestamp("2020-04-15")],
+            "value": [np.nan],
+        }
     )
     series = data.as_of_series(pd.concat([vintages, withdrawn]), date(2020, 5, 1))
     assert np.isnan(series.iloc[0]) and series.iloc[1] == 3.0
@@ -396,8 +399,10 @@ def test_excused_finding_is_recorded_with_its_reason(tmp_path, monkeypatch):
 @pytest.mark.parametrize(
     ("fetch", "body"),
     [
-        (lambda get: data.fetch_fred("DTB3", "SECRETKEY", False, get),
-         {"error_message": "key SECRETKEY is not registered"}),
+        (
+            lambda get: data.fetch_fred("DTB3", "SECRETKEY", False, get),
+            {"error_message": "key SECRETKEY is not registered"},
+        ),
         (lambda get: data.fetch_tiingo("SPY", "SECRETKEY", get), {"detail": "Bad SECRETKEY"}),
     ],
 )

@@ -209,14 +209,6 @@ def agreement(base: pd.Series, variant: pd.Series) -> dict:
 # --- report ------------------------------------------------------------------------------
 
 
-def latest_passing_snapshot(data_dir: Path) -> str:
-    manifests = sorted((data_dir / "manifests").glob("*.json"), key=lambda p: p.stat().st_mtime)
-    passing = [p.stem for p in manifests if json.loads(p.read_text())["passed"]]
-    if not passing:
-        raise data.ValidationError("No snapshot has passed validation. Run `make data`.")
-    return passing[-1]
-
-
 def build_report(snapshot: str, data_dir: Path) -> dict:
     prices = data.load_prices(data_dir, snapshot)
     macro = data.load_macro(data_dir, snapshot)
@@ -348,7 +340,7 @@ def main(
     parser = argparse.ArgumentParser(description=main.__doc__)
     parser.add_argument("--snapshot", help="snapshot hash (default: latest that passed)")
     args = parser.parse_args(argv)
-    snapshot = args.snapshot or latest_passing_snapshot(data_dir)
+    snapshot = args.snapshot or data.latest_passing_snapshot(data_dir)
     path = write_report(snapshot, build_report(snapshot, data_dir), reports_dir)
     print(f"Regime report: {path}")
     return 0

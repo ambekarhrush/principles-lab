@@ -6,7 +6,7 @@ Formulas, conventions and known limitations. Each section is filled in as its st
 | --- | --- | --- |
 | [Data sources, validation and versioning](docs/DATA.md) | 1 | Done |
 | [Regime classification](#regime-classification) | 2 | Done |
-| Portfolio construction | 3 | Not started |
+| [Portfolio construction](#portfolio-construction) | 3 | Done |
 | Back-test mechanics | 4 | Not started |
 | Risk measures | 5 | Not started |
 | Attribution | 6 | Not started |
@@ -52,3 +52,50 @@ Rules are in P3; code is in `plab.regimes`; the latest report is in `reports/reg
 **What this means for the portfolio.** Environment risk parity (P5) does not use these labels. It holds every basket all the time, so this does not change any weights. It does mean that, from 2008 to 2026, the rising-inflation basket did not behave as P4 expects, using P3's backward-looking measure. Whether to revisit P4 is a decision for Hrush, to be made on economic reasoning, not on this table.
 
 **Sensitivity** (agreement with the base quadrant label): growth window of 1 month 70%, 6 months 65%; inflation window of 3 months 76%, 12 months 76%; 10-year breakeven 70%. Labels depend materially on the definition. Any result reported by regime carries this caveat.
+
+## Portfolio construction
+
+Rules are in P5–P7; code is in `plab.covariance` and `plab.construct`; the latest report is in `reports/construction/`.
+
+**Covariance (P6).**
+- Daily simple returns, up to and including the rebalance date.
+- An asset is held once it has 252 returns.
+- The window is the last 756 days every included asset shares.
+- Shrinkage is toward constant correlation (Ledoit and Wolf, 2003), annualised × 252. The formula is in the `plab.covariance.ledoit_wolf` docstring. Tests check it against PyPortfolioOpt's independent implementation to 1e-10.
+
+**Equal risk.** Asset i contributes `w_i (Σw)_i / σ`, and the contributions sum to σ. Equal-risk weights solve the convex problem `min ½ y'Σy − (1/n) Σ log y_i` (Spinu, 2013) by damped Newton steps, rescaled to sum to 1. Every solution is checked: no asset's share may differ from 1/n by more than 0.0001, or the build fails.
+
+**Environment risk parity (P5).** Each basket is an equal-risk portfolio of its assets. The four basket portfolios are then combined so each contributes equal risk, and an asset in two baskets holds the sum of its positions. Each environment's contribution is measured on its basket portfolio.
+
+**Comparators.**
+- *Asset risk parity:* equal risk from every asset.
+- *Mean-variance:* long-only, at most 40% in one asset. It maximises expected excess return over cash per unit of risk, solved in convex form as `min y'Σy` subject to `μ'y = 1`, `y ≥ 0` and `y_i ≤ 0.4 Σy`.
+  - μ is the trailing average daily return over the same window, minus BIL's, × 252. Before BIL had a full window of history (January to November 2008), its average covers only the days available. Those 11 rebalances carry a note, for example "cash return from 170 of 500 days" in January 2008.
+  - If no fully invested, capped portfolio can reach a positive excess return, it holds the minimum-variance portfolio; this never happened in the snapshot.
+- *60/40:* SPY and IEF, unscaled.
+
+**Volatility target (P7).** Risky weights are scaled by `min(10% / σ, 2.0 / gross)`, and BIL takes the rest, which is negative when borrowing. Cash is treated as riskless in σ.
+
+**Results, snapshot `cf6160b6d859a91b`** (227 month-ends, January 2008 to November 2026):
+
+- **Equal environment risk:** holds on every date. The largest gap from 25% is 8.0e-10.
+- **Invariants:** zero failures. The checks that can actually fail are equal risk shares and weights summing to 1 on every date for every strategy. Risk contributions summing to volatility is an identity, so that check guards only against invalid numbers.
+- **Late assets:** HYG is first held in April 2008 and EMB in December 2008. In January 2008 the shared window is 500 days, limited by DBC. When HYG enters in April 2008 the window shrinks from 540 to 266 days, so early-2008 estimates rest on about a year of data.
+- **Shrinkage:** 1–8%, averaging 2.9%. With 11 assets and up to 756 days the sample estimate is already fairly stable, so shrinkage is light.
+
+| Strategy | Expected vol | Gross | Cash | Months at the 2.0× cap | Monthly turnover (targets, incl. cash) |
+| --- | --- | --- | --- | --- | --- |
+| Environment risk parity | 9.6% | 1.67× | −67% | 87 | 2.4% |
+| Asset risk parity | 9.8% | 1.62× | −62% | 66 | 2.8% |
+| Mean-variance | 9.8% | 1.46× | −46% | 33 | 19.6% |
+| 60/40 | 11.2% | 1.00× | 0% | — | — |
+
+What the results show:
+
+- **The leverage cap often stops environment risk parity reaching 10%.** Unscaled, it has 3.7–9.2% volatility (median 5.8%). The cap binds in 87 months, 81 of them in 2012–2019, when bond volatility was low, so expected volatility then is below target. This is a real consequence of P7's cap, not an error, and Step 4 will show it in realised volatility.
+- **It is bond-heavy in capital.** Average weights are TIP 40%, IEF 36% and EMB 17%, against SPY 10%. TIP sits in two baskets and has low volatility, so it takes the most capital. Equal risk needs much more capital in low-volatility assets, so most of the money is in bonds.
+- **Mean-variance is unstable, as expected.** Its target turnover averages 19.6% a month (median 14.8%, maximum 90% in March 2020), against 2.4–2.8% for risk parity. Small changes in trailing average returns move the weights a lot.
+
+Turnover is one-way and includes cash: half the sum of absolute changes in every holding, BIL included, between consecutive month-end targets, excluding the first purchase. Including cash counts gearing up or down as trading. Step 4 measures what is actually traded, after drift and bands.
+
+**Known limitation.** A month counts as finished when the snapshot reaches its last weekday. Exchange holidays are not modelled. So a snapshot ending on the last trading day before a month-end holiday (for example Thursday 28 March 2024, before Good Friday) would leave out that complete month. Leaving out a finished month is the safe direction for this error.

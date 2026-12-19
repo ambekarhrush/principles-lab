@@ -82,25 +82,36 @@ How a month is labelled:
 
 **Rule.** Within each environment basket, assets contribute equal risk. Across baskets, each of the four environments contributes equal risk to the total portfolio.
 
+- Each basket is built as its own portfolio of its assets, weighted so each asset contributes equal risk to that basket.
+- The four basket portfolios are then scaled so each contributes equal risk to the total. An asset in two baskets holds the sum of its two basket positions, so its risk is split between those environments by its position in each.
+- Targets are set at each month-end using prices up to that close.
+- **Comparators**, built from the same covariance and dates: asset risk parity (each asset contributes equal risk); mean-variance (long-only, at most 40% in one asset, maximising expected excess return over cash per unit of risk, using trailing three-year average returns; if no asset has a positive expected excess return it holds the minimum-variance portfolio and says so); and 60/40 (SPY/IEF). Mean-variance is deliberately the textbook version: its instability is the contrast being shown.
+
 **Because.** Equal capital is not equal risk: in a 60/40 portfolio, equities supply roughly 90% of the risk. Balancing risk means no single environment dominates outcomes.
 
-**Code.** `plab.construct.environment_risk_parity` (Step 3) · **Evidence.** Risk contributions per environment equal within tolerance on every rebalance date · **Status.** Drafted
+**Code.** `plab.construct.environment_risk_parity` · **Evidence.** Risk contributions per environment equal within tolerance on every rebalance date, checked in every build; largest gap 8.0e-10 over 227 dates (`reports/construction/`) · **Status.** Tested
 
 ## P6. Estimate risk conservatively and stably
 
 **Rule.** Covariance is estimated from three years of daily returns with Ledoit-Wolf shrinkage. Short-term volatility monitoring uses EWMA with λ = 0.94.
 
+- Shrinkage is toward constant correlation (Ledoit and Wolf, 2003): each asset keeps its own volatility and only correlations are pulled toward their average. Shrinking toward the identity matrix would pull every volatility toward the average and distort risk parity.
+- An asset is held only once it has one year (252 days) of returns; until then it is listed as excluded. EMB, HYG and DBC had less than three years of history in 2008.
+- The window is the last three years (756 days) that every included asset shares, so it is shorter while a recently launched asset is in the portfolio.
+
 **Because.** Raw sample covariance is noisy and makes allocations unstable. Shrinkage trades a little bias for much more stability.
 
-**Code.** `plab.risk`, parameters in `plab.config` · **Evidence.** Weight stability across estimation windows · **Status.** Drafted
+**Code.** `plab.covariance` (Step 3), `plab.risk` (Step 5), parameters in `plab.config` · **Evidence.** `tests/test_covariance.py` (matches PyPortfolioOpt's independent implementation); weight stability across estimation windows (Step 5) · **Status.** Coded
 
 ## P7. Target a steady level of risk
 
 **Rule.** Scale the whole portfolio to a 10% annualised volatility target, with gross exposure capped at 2.0×. Any shortfall sits in cash (BIL); any excess is financed at the cash rate plus 0.5%.
 
+This applies to environment risk parity, asset risk parity and mean-variance. Expected volatility is measured on the risky assets; cash is treated as riskless. 60/40 is the benchmark and is not scaled. Borrowing shows as a negative BIL weight.
+
 **Because.** A constant risk level makes outcomes comparable over time and with a balanced portfolio. The cap limits the damage when volatility estimates are wrong.
 
-**Code.** `plab.construct.vol_target` (Step 3) · **Evidence.** Realised vs target volatility in the back-test · **Status.** Drafted
+**Code.** `plab.construct.vol_target` · **Evidence.** Realised vs target volatility in the back-test (Step 4). The 2.0× cap binds in 87 of 227 months for environment risk parity, keeping expected volatility below target then · **Status.** Coded
 
 ## P8. Rebalance on a schedule, and when drift matters
 
@@ -152,3 +163,4 @@ How a month is labelled:
 | 0.2 | 2026-12-19 | P1: validation checks, thresholds and blocking rule written down (Step 1) |
 | 0.3 | 2026-12-19 | P1: cash fund exempt from the stale-price check; archive reconciliation check. P2: first-release growth data before 2011 from Chicago Fed releases. Credit factor uses BAA10Y (FRED now keeps only three years of the ICE BofA high-yield spread) |
 | 0.4 | 2026-12-19 | P3: how months are labelled, ties, gaps, the axis test of P4 and the sensitivity variants written down before coding (Step 2) |
+| 0.5 | 2026-12-19 | P5: how baskets combine, overlapping assets and the comparators; P6: constant-correlation shrinkage, one-year minimum history, shared window; P7: which strategies are scaled (Step 3) |

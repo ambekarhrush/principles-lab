@@ -193,9 +193,7 @@ def validate_prices(prices: pd.DataFrame, universe: list[str]) -> list[Finding]:
         # Volatility uses earlier returns only, so later data cannot change a past flag.
         returns = series.pct_change()
         sigma = (
-            returns.rolling(
-                config.OUTLIER_WINDOW_DAYS, min_periods=config.OUTLIER_MIN_OBSERVATIONS
-            )
+            returns.rolling(config.OUTLIER_WINDOW_DAYS, min_periods=config.OUTLIER_MIN_OBSERVATIONS)
             .std()
             .shift(1)
         )
@@ -470,6 +468,14 @@ def _read_snapshot(data_dir: Path, snapshot: str) -> dict[str, pd.DataFrame]:
     if content_hash(tables) != snapshot:
         raise ValidationError(f"Snapshot {snapshot} no longer matches its hash; rebuild it.")
     return tables
+
+
+def latest_passing_snapshot(data_dir: Path) -> str:
+    manifests = sorted((data_dir / "manifests").glob("*.json"), key=lambda p: p.stat().st_mtime)
+    passing = [p.stem for p in manifests if json.loads(p.read_text())["passed"]]
+    if not passing:
+        raise ValidationError("No snapshot has passed validation. Run `make data`.")
+    return passing[-1]
 
 
 def load_prices(data_dir: Path, snapshot: str) -> pd.DataFrame:

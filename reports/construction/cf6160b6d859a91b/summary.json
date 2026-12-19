@@ -1,0 +1,46 @@
+{
+  "snapshot_hash": "cf6160b6d859a91b",
+  "rebalance_dates": 227,
+  "first_date": "2008-01-31",
+  "last_date": "2026-11-30",
+  "mean_shrinkage": 0.029352829613444386,
+  "first_held": {
+    "EMB": "2008-12-31",
+    "HYG": "2008-04-30"
+  },
+  "strategies": {
+    "environment_risk_parity": {
+      "mean_expected_vol": 0.09643454840460425,
+      "mean_gross": 1.6726729443489152,
+      "mean_cash": -0.672672944348915,
+      "months_cap_binding": 87,
+      "mean_monthly_turnover": 0.02434637907784651,
+      "months_with_note": 0
+    },
+    "asset_risk_parity": {
+      "mean_expected_vol": 0.097969590004032,
+      "mean_gross": 1.6188189003364999,
+      "mean_cash": -0.6188189003364998,
+      "months_cap_binding": 66,
+      "mean_monthly_turnover": 0.028227744976531435,
+      "months_with_note": 0
+    },
+    "mean_variance": {
+      "mean_expected_vol": 0.09827335010782459,
+      "mean_gross": 1.4601565476276939,
+      "mean_cash": -0.4601565476276939,
+      "months_cap_binding": 33,
+      "mean_monthly_turnover": 0.19647280254229502,
+      "months_with_note": 11
+    },
+    "sixty_forty": {
+      "mean_expected_vol": 0.11218065408994597,
+      "mean_gross": 1.0,
+      "mean_cash": 0.0,
+      "months_cap_binding": 0,
+      "mean_monthly_turnover": 0.0,
+      "months_with_note": 0
+    }
+  },
+  "failures": []
+}
