@@ -171,9 +171,17 @@ How it is applied:
 
 **Rule.** Weights sum to 100% (±0.01%). Risk contributions sum to total volatility (±0.01%). Attribution effects sum to active return (±0.5bp). Any failure blocks publication.
 
+How attribution is measured (Step 6), so that its effects can sum exactly:
+
+- **Benchmark.** Step 4's own 60/40 back-test, with its bands, costs and financing. Active return is the strategy's NAV return minus the benchmark's.
+- **Daily Brinson-Fachler.** Each day, the previous close's holdings and that day's returns give allocation (w_p − w_b)(r_b − B), selection w_b(r_p − r_b) and interaction (w_p − w_b)(r_p − r_b) for each segment. B is the benchmark's holdings return. A segment with no benchmark weight takes r_b = r_p, so all its effect is allocation; a segment the strategy does not hold takes r_p = r_b.
+- **Two views of segments.** By asset (the eleven ETFs and the cash/borrowing line), and by environment (the four baskets and cash). Holdings are split across environments as in P6: by environment risk parity's basket positions for that strategy, equally for the others and for 60/40. By asset, strategy and benchmark hold the same ETFs at the same returns, so selection and interaction are zero and every effect is allocation.
+- **Financing and trading costs** are segments of their own: borrowing charged above BIL's return, and the 5bp costs, each the strategy's less the benchmark's, as shares of the previous day's NAV. They are taken from the back-test's own records, and the holdings return plus both must equal the NAV return each day to 1e-10.
+- **Linking.** Daily effects are linked into months, calendar years and the full period with Carino's factors, so that linked effects sum to the period's compounded active return.
+
 **Because.** Numbers that don't add up mean something upstream is wrong, even if each number looks plausible.
 
-**Code.** `plab.quality` (Step 7) and invariant tests across all engines · **Evidence.** Test suite and validation report. The back-test is run twice, by the engine and by a second implementation that finds its own trades; their trade lists must match exactly and their NAVs to 1e-10, or the report is blocked (largest gap 8.4e-14). Daily risk contributions, by asset and by environment, are checked on every day for every strategy; the largest gap is 5.6e-17 (Step 5) · **Status.** Coded
+**Code.** `plab.attribution` (Step 6), `plab.quality` (Step 7) and invariant tests across all engines · **Evidence.** Test suite and validation report. The back-test is run twice, by the engine and by a second implementation that finds its own trades; their trade lists must match exactly and their NAVs to 1e-10, or the report is blocked (largest gap 8.4e-14). Daily risk contributions, by asset and by environment, are checked on every day for every strategy; the largest gap is 5.6e-17 (Step 5). Attribution effects are checked against active return for every month, year and the full period (Step 6) · **Status.** Coded
 
 ## P11. The AI explains; it never invents
 
@@ -204,3 +212,4 @@ How it is applied:
 | 0.5 | 2026-12-19 | P5: how baskets combine, overlapping assets and the comparators; P6: constant-correlation shrinkage, one-year minimum history, shared window; P7: which strategies are scaled (Step 3) |
 | 0.6 | 2026-12-19 | P8: trades one day after the signal; the band covers the cash/borrowing line; what is charged 5bp; EFFR then SOFR for financing. Decided in the Step 4 plan, before the back-test was run (Step 4) |
 | 0.7 | 2026-12-19 | P6: risk measures, factor set, VaR backtest pass criterion, stress replay and risk-change split, written before the risk engine was run. P9: 2013 taper tantrum added as a stress window, chosen after the Step 4 back-test showed 2013 as a loss year. P6's stability claim reworded after the test found no measurable benefit; factor inputs stated as current-vintage (Step 5) |
+| 0.8 | 2026-12-19 | P10: how attribution is measured (benchmark, Brinson-Fachler segments, financing and cost segments, Carino linking), written before the attribution engine was run (Step 6) |

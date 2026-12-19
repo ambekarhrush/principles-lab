@@ -369,7 +369,7 @@ def _measure(w: pd.Series, market: Market, split: pd.DataFrame) -> dict:
     return row
 
 
-def _active_split(
+def active_split(
     name: str, day: pd.Timestamp, schedules: dict, splits_at: dict, included
 ) -> pd.DataFrame:
     """The environment split in force on `day`: environment risk parity's basket split from
@@ -430,7 +430,7 @@ def daily_risk_many(
                 continue
             if set(held[held != 0].index) - set(window.included):
                 raise ValueError(f"{name} holds an asset without a covariance on {day.date()}")
-            split = _active_split(name, day, schedules, splits_at, window.included)
+            split = active_split(name, day, schedules, splits_at, window.included)
             row = _measure(w, market, split)
             row["next_hypothetical"] = np.nan
             if following is not None:
@@ -534,7 +534,7 @@ def _latest(result: dict, name: str) -> dict | None:
     w = result["holdings"][name].loc[day]
     market = result["markets"][day]
     risky = w.reindex(market.shrunk.index, fill_value=0.0)
-    split = _active_split(name, day, result["schedules"], result["splits_at"], market.shrunk.index)
+    split = active_split(name, day, result["schedules"], result["splits_at"], market.shrunk.index)
     out = {
         "date": str(day.date()),
         **{k: float(v) for k, v in table.iloc[-1].items() if not k.startswith("next_")},

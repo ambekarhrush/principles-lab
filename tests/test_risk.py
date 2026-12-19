@@ -245,8 +245,8 @@ def test_a_scheduled_strategy_without_its_split_is_an_error():
     days = pd.bdate_range("2024-01-01", periods=3)
     schedules = {"erp": pd.Series([days[0]], index=[days[1]])}
     with pytest.raises(ValueError, match="split"):
-        risk._active_split("erp", days[2], schedules, {}, ["SPY"])
-    split = risk._active_split("other", days[2], schedules, {}, ["SPY"])
+        risk.active_split("erp", days[2], schedules, {}, ["SPY"])
+    split = risk.active_split("other", days[2], schedules, {}, ["SPY"])
     assert split.sum(axis=1).tolist() == pytest.approx([1.0])
 
 

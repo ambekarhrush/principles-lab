@@ -9,7 +9,7 @@ Formulas, conventions and known limitations. Each section is filled in as its st
 | [Portfolio construction](#portfolio-construction) | 3 | Done |
 | [Back-test mechanics](#back-test-mechanics) | 4 | Done |
 | [Risk measures](#risk-measures) | 5 | Done |
-| Attribution | 6 | Not started |
+| [Attribution](#attribution) | 6 | Done |
 | Reconciliation | 7 | Not started |
 | AI analyst and tools | 8 | Not started |
 | Evaluation | 9 | Not started |
@@ -220,3 +220,55 @@ Rules in [P6](PRINCIPLES.md#p6-estimate-risk-conservatively-and-stably); code in
 - Factor levels (real yield, breakeven, dollar, credit spread) are current-vintage FRED series. They describe risk after the fact and are not used as point-in-time signals. A week in which a source published nothing new is dropped.
 - The VaR backtest uses hypothetical P&L. Actual P&L, which includes trades, costs and financing, is shown alongside: exception counts differ by at most 5.
 - Every measure is one-day or annualised from daily data; there is no liquidity horizon or market-impact model.
+
+## Attribution
+
+Rules in [P10](PRINCIPLES.md#p10-every-number-must-reconcile); code in `plab/attribution.py`; run with `make attribution`. Each vol-targeted strategy is compared with the Step 4 60/40 back-test, so active return is exactly the gap between two reported NAVs.
+
+| Piece | Formula |
+| --- | --- |
+| Daily NAV return | R_t = Σᵢ wᵢ,ₜ₋₁ rᵢ,ₜ + financing_t + costs_t, with w the previous close's weights after its trades (cash line net of borrowing) |
+| Financing | Borrowing counted at BIL's return, less the interest actually accrued: max(−w_cash, 0) r_BIL − interest_t / NAV_{t−1} |
+| Costs | −(5bp trading costs paid at the close) / NAV_{t−1} |
+| Allocation | (w_p − w_b)(r_b − B), B the benchmark's holdings return |
+| Selection | w_b (r_p − r_b) |
+| Interaction | (w_p − w_b)(r_p − r_b) |
+| Missing segment returns | Outside the benchmark, r_b = r_p; not held, r_p = r_b |
+| Carino factor | k = ln((1 + R)/(1 + B))/(R − B), computed as log1p(x)/x/(1 + B) with x = (R − B)/(1 + B); 1/(1 + B) when R = B |
+| Linked effect | Σ_t effect_t k_t / K, with K the factor for the period's compounded R and B |
+
+**Segments.** By asset: the eleven ETFs and the cash/borrowing line. By environment: the four baskets and cash, with each holding split as in P6 (environment risk parity by the basket positions behind the target it holds, the others and 60/40 equally). By asset, strategy and benchmark hold the same ETFs at the same returns, so selection and interaction are zero.
+
+**Checks.** These block the report:
+
+- Each day, holdings, financing and costs must explain the NAV return to 1e-10, for every strategy and the benchmark.
+- Weights must sum to 1 every day.
+- Linked effects must sum to active return within 0.5bp for every month, calendar year and the full period, in both views.
+- A held asset without a full environment split stops the run.
+- A missing value on any day fails these checks; it is never skipped.
+- Environment risk parity's split at each signal is rebuilt from the same covariance (same assets, order and window) as its target, and a test checks that it reproduces the traded target.
+
+**Results (snapshot `cf6160b6d859a91b`, 1 February 2008 to 18 December 2026, environment view):**
+
+| Strategy | Return | 60/40 | Active (points) | Allocation | Selection | Interaction | Financing | Trading costs |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Environment risk parity | 128.0% | 343.2% | −215.3 | +45.0 | −214.0 | −15.6 | −28.9 | −1.6 |
+| Asset risk parity | 141.2% | 343.2% | −202.0 | +145.1 | −221.6 | −96.6 | −27.0 | −2.0 |
+| Mean-variance | 250.3% | 343.2% | −92.9 | +182.3 | −97.3 | −136.7 | −26.1 | −15.0 |
+
+Points are of compounded return over nearly 19 years, so they are large; the yearly tables in `reports/attribution/` are easier to read.
+
+- **Environment risk parity fell behind in most years, not in one crash.** It was ahead of 60/40 in 7 of 19 calendar years (2008 from February, 2026 to 18 December). Its worst years against 60/40 were 2013 (−24.6 points), 2024 (−10.5), 2023 (−10.0) and 2021 (−9.1).
+- **2022 was a small part of the gap.** Environment risk parity lost 20.7% and 60/40 16.6%, so the gap was 4.1 points. Inflation assets helped against 60/40 (commodities +3.2 points, TIPS +1.7, gold +1.0). The borrowing cost 8.1 points: in 2022 cash beat 60/40, so being short cash counted against it.
+- **What lost the most over the full period:**
+  - Rising growth: −159.9 points, mostly selection (−121.8). Alongside US equities, that sleeve holds international and emerging equities, credit, emerging-market bonds and commodities, where 60/40's holds only US equities; together they returned less.
+  - Rising inflation: −108.8 points. 60/40 holds nothing there, so it is all allocation.
+  - By asset: TIPS (−122.8) and the underweight in US equities (−106.8).
+- **The cash line's +226.8 points is not a source of return on its own.** Every allocation is measured against 60/40's return. Borrowing is an underweight in cash, credited in years when 60/40 beat cash; the risky segments' allocations total −181.8 points. Only the sum, +45.0, is meaningful.
+- **Financing above BIL's return cost 28.9 points and trading 1.6.**
+
+**Known limitations.**
+
+- The environment view inherits P6's split of shared assets; another split would move effects between sleeves, though not the total.
+- Brinson-Fachler measures each overweight against the benchmark's return, not against the cash that funds it. For a levered portfolio this puts a large positive effect on the cash line; measuring overweights against cash instead was considered but not adopted, because P10's method was fixed before the run.
+- No currency or yield-curve attribution: every asset is a US-listed ETF priced in dollars.

@@ -142,11 +142,22 @@ FACTOR_WINDOW_WEEKS: Final[int] = 156
 FACTOR_MIN_WEEKS: Final[int] = 52  # fewer than this and no exposures are estimated
 WEEKS_PER_YEAR: Final[int] = 52
 
+# --- Attribution (P10) -----------------------------------------------------------------
+
+# The benchmark is Step 4's own 60/40 back-test (BENCHMARK_WEIGHTS, rebalanced and charged
+# like every strategy), so active return is exactly the gap between two reported NAVs.
+ATTRIBUTION_BENCHMARK: Final[str] = "sixty_forty"
+ATTRIBUTION_STRATEGIES: Final[tuple[str, ...]] = VOL_TARGETED
+# Whose basket positions split assets shared by two environments (P6); others split equally.
+ENVIRONMENT_SPLIT_STRATEGY: Final[str] = "environment_risk_parity"
+ATTRIBUTION_PERIODS: Final[tuple[str, ...]] = ("M", "Y")  # months and years, plus the full run
+
 # --- Reconciliation tolerances (P10) ----------------------------------------------------
 
 WEIGHT_SUM_TOLERANCE: Final[float] = 0.0001
 RISK_CONTRIB_TOLERANCE: Final[float] = 0.0001
 ATTRIBUTION_TOLERANCE: Final[float] = 0.00005  # 0.5 basis points
+DECOMPOSITION_TOLERANCE: Final[float] = 1e-10  # NAV return vs holdings, financing, costs
 
 # --- Data sources and validation (P1, P2) ---------------------------------------------
 

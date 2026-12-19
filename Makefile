@@ -1,4 +1,4 @@
-.PHONY: setup lint test check data cfnai-archive regimes construct backtest risk eval app
+.PHONY: setup lint test check data cfnai-archive regimes construct backtest risk attribution eval app
 
 PYTHON ?= $(if $(wildcard .venv/bin/python),.venv/bin/python,python)
 
@@ -30,6 +30,9 @@ backtest:         ## Step 4: back-test every strategy with costs and financing
 
 risk:             ## Step 5: daily risk, VaR backtest, factors and stress replays
 	$(PYTHON) -m plab.risk $(ARGS)
+
+attribution:      ## Step 6: Brinson-Fachler against 60/40, Carino-linked
+	$(PYTHON) -m plab.attribution $(ARGS)
 
 eval:             ## Step 9: run the AI evaluation suite
 	@echo "Not built yet (Step 9)"

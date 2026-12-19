@@ -247,13 +247,19 @@ def _describe(series: pd.Series, limit: int = 3) -> str:
     return "; ".join(f"{name} {value:+.1%}" for name, value in top.items())
 
 
+def risky_assets(prices: pd.DataFrame) -> list[str]:
+    """The risky assets targets are built from, in universe order. The order matters a little:
+    the covariance estimate and the solvers see assets in this order."""
+    return [t for t in config.UNIVERSE if t != CASH and t in prices]
+
+
 def build_targets(
     prices: pd.DataFrame, start=config.BACKTEST_START, estimator=covariance.ledoit_wolf
 ) -> Targets:
     """Month-end targets for every strategy. `estimator` is swapped only to test P6's claim
     that shrinkage makes weights more stable (`covariance.sample_covariance`)."""
     returns = covariance.daily_returns(prices)
-    risky = [t for t in config.UNIVERSE if t != CASH and t in prices]
+    risky = risky_assets(prices)
     tickers = sorted(config.UNIVERSE)
     rows: dict[str, list[pd.Series]] = {s: [] for s in config.STRATEGIES}
     explanations, failures = [], []
