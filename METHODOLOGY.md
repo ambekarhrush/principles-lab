@@ -7,7 +7,7 @@ Formulas, conventions and known limitations. Each section is filled in as its st
 | [Data sources, validation and versioning](docs/DATA.md) | 1 | Done |
 | [Regime classification](#regime-classification) | 2 | Done |
 | [Portfolio construction](#portfolio-construction) | 3 | Done |
-| Back-test mechanics | 4 | Not started |
+| [Back-test mechanics](#back-test-mechanics) | 4 | Done |
 | Risk measures | 5 | Not started |
 | Attribution | 6 | Not started |
 | Reconciliation | 7 | Not started |
@@ -99,3 +99,83 @@ What the results show:
 Turnover is one-way and includes cash: half the sum of absolute changes in every holding, BIL included, between consecutive month-end targets, excluding the first purchase. Including cash counts gearing up or down as trading. Step 4 measures what is actually traded, after drift and bands.
 
 **Known limitation.** A month counts as finished when the snapshot reaches its last weekday. Exchange holidays are not modelled. So a snapshot ending on the last trading day before a month-end holiday (for example Thursday 28 March 2024, before Good Friday) would leave out that complete month. Leaving out a finished month is the safe direction for this error.
+
+## Back-test mechanics
+
+Rules are in P7 and P8; code is in `plab.backtest` and `plab.metrics`; the latest report is in `reports/backtest/`.
+
+**Start.** The portfolio starts at the first month-end signal's close (31 January 2008) with 1.0 of net asset value (NAV), all in BIL. Each strategy uses the month-end targets from Step 3, rebuilt in the same run from the same snapshot.
+
+**Each trading day, in order:**
+
+1. **Financing.** A loan grows by `rate × nights / 360`. The rate is the previous trading day's EFFR (SOFR from 3 April 2018) plus 0.5%, and nights are calendar nights, so a weekend counts three.
+2. **Valuation.** NAV = Σ units × adjusted close − loan. Adjusted closes include dividends, so cash held in BIL earns BIL's total return.
+3. **Trades.**
+   - A month-end target is traded at the close one trading day after its signal.
+   - Otherwise, a band trade back to the current target is traded the day after the drift was seen.
+   - If both fall on the same day, the month-end trade wins.
+4. **Cost.** A trade costs 5bp × (Σ |change in each risky ETF| + |change in BIL held|), with BIL held = max(cash line, 0). The cost comes out of the cash line. The BIL part is measured before the cost is taken out, which overstates it by 5bp of the cost itself (about 1e-7 of NAV a trade).
+5. **Drift check.** The drift check runs only when no trade is already on its way.
+   - If any weight, the cash line included, is more than 2.5 points from its target, a band trade is scheduled.
+   - A drift exactly equal to the band does not trade.
+
+**Metrics.**
+
+| Metric | Definition |
+| --- | --- |
+| CAGR | `(NAV_end / NAV_start)^(1 / years) − 1`, years = calendar days / 365.25 |
+| Volatility | Sample standard deviation of daily returns × √252 |
+| Sharpe | Mean daily excess return × 252 / (standard deviation of excess × √252) |
+| Sortino | As Sharpe, over downside deviation: √(mean of min(excess, 0)²) × √252, all days in the mean |
+| Risk-free | DTB3 is a discount rate, converted to an actual/360 yield, `360d / (360 − 91d)`, then accrued like financing |
+| Maximum drawdown | Deepest fall from a running peak, with its peak, trough and recovery dates |
+| Calmar | CAGR / |maximum drawdown| |
+| Positive months | Share of month-end to month-end returns above zero; an unfinished final month is dropped |
+| Stress window | From the close before the start date to the last close on or before the end date |
+| By regime | Monthly returns grouped by the Step 2 labels, annualised as mean × 12; unlabelled months counted, not averaged |
+| Realised vs expected volatility | Each daily return belongs to the month-end target held over it; expected volatility is that target's construction estimate |
+| One-way turnover | Half the sum of absolute weight changes, cash line included, after the first purchase |
+| ETF value traded | What the 5bp is charged on, as a share of NAV |
+| Costs or financing a year | The sum of each day's charge as a share of NAV, divided by years |
+
+**Checks.** These block the report:
+
+- A second implementation, `recalculate`, works only from the month-end targets, weights and returns. It finds its own trade dates and band trades.
+  - Its trade list must equal the engine's exactly, and its NAV must match to 1e-10. This applies to the main run and to the same-close sensitivity run.
+  - It writes the cost rule the same way as the engine, so the hand-checked tests pin that rule.
+- No trade may fall on or before its signal.
+- NAV must stay positive.
+- A borrowing or risk-free rate that is missing, or more than 7 days old, stops the run.
+
+**Results (snapshot `cf6160b6d859a91b`, 31 January 2008 to 18 December 2026, after costs and financing):**
+
+| Strategy | CAGR | Volatility | Sharpe | Maximum drawdown | 2022 |
+| --- | --- | --- | --- | --- | --- |
+| Environment risk parity | 4.5% | 10.3% | 0.33 | −30.9% (May–Oct 2008) | −20.7% |
+| Asset risk parity | 4.8% | 10.8% | 0.35 | −33.4% (May–Oct 2008) | −18.6% |
+| Mean-variance | 6.9% | 11.1% | 0.52 | −27.4% (March 2020) | −16.8% |
+| 60/40 | 8.2% | 11.3% | 0.62 | −30.9% (May 2008 – March 2009) | −16.6% |
+
+- **Environment risk parity trails 60/40 by about 3.7 points a year at similar volatility.**
+  - On average it holds bonds worth 129% of NAV, about three-quarters of its 167% gross position, financed by borrowing about 67%.
+  - Its two worst years were bond sell-offs, by a month-end approximation (weights × monthly returns):
+    - 2022, −20.7%: bonds contributed about −20 points.
+    - 2013, −9.0%: bonds contributed about −11 points.
+  - Its other losing years had other causes:
+    - 2015 (−6.9%): mainly commodities, DBC −4.3 points.
+    - 2018 (−8.2%): spread across borrowing cost, developed ex-US equities, EM bonds and commodities.
+  - In the 56 months of falling growth and rising inflation it averaged −7.2% a year; asset risk parity did slightly worse (−7.9%), while 60/40 averaged −0.9%. That is the environment P4's inflation basket is meant to cover. It is consistent with Step 2's finding that the rising-inflation assets did not protect on their own axis.
+- **Volatility was underestimated when leverage was highest.** Over the whole period, environment risk parity realised 10.3% against 9.6% expected.
+  - On the 1,820 days held under a cap-binding target, it realised 10.7% against 9.1%. Asset risk parity realised 12.8% against 9.3%.
+  - Otherwise the estimates were close: 10.1% against 10.0%.
+- **Trading and borrowing costs are small next to those losses.**
+  - Band trades: 4.3 a year.
+  - Trading costs: 0.05% a year for the risk-parity strategies and 0.22% for mean-variance (427% of NAV traded a year).
+  - Financing: 1.10% a year.
+  - Trading at the signal's own close instead of the next day would add 0.15 points a year to environment risk parity's CAGR. It is not used.
+
+**Known limitations.**
+
+- Each ETF trades at its closing price with a flat 5bp. There is no market impact and no bid-ask that widens in a crisis.
+- The financing spread is fixed at 0.5%. Real prime-broker spreads widened in 2008 and 2020.
+- A band trade can fall on a month-end signal day. It goes to the old target and is followed by the month-end trade the next day; this happened 4 times for environment risk parity.

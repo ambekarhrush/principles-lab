@@ -4,7 +4,7 @@
 
 Built by Hrush Ambekar as a public demonstration of investment analytics, systematic portfolio construction and trustworthy applied AI.
 
-> Status: **Step 3 of 12 — construction engine built; equal environment risk on all 227 rebalance dates.** See the [build journal](docs/build-journal/) for how each step was built and why.
+> Status: **Step 4 of 12 — back-test built. From 2008 to 2026, after costs and financing, environment risk parity returned 4.5% a year against 8.2% for 60/40, and lost 20.7% in 2022.** See the [build journal](docs/build-journal/) for how each step was built and why.
 
 ## What it will do
 

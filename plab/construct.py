@@ -467,7 +467,8 @@ def main(
     folder = reports_dir / snapshot
     folder.mkdir(parents=True, exist_ok=True)
     for strategy, frame in targets.weights.items():
-        frame.to_csv(folder / f"{strategy}_weights.csv", index_label="date", float_format="%.8f")
+        # Full precision, so the back-test can be reproduced from these files to 1e-10.
+        frame.to_csv(folder / f"{strategy}_weights.csv", index_label="date", float_format="%.17g")
     # Ten significant figures, so tiny values such as solver gaps stay visible.
     targets.explanations.to_csv(folder / "explanations.csv", index=False, float_format="%.10g")
     summary = {"snapshot_hash": snapshot} | summarise(targets)

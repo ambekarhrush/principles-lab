@@ -91,12 +91,26 @@ FINANCING_SPREAD: Final[float] = 0.005
 
 # --- Rebalancing and costs (P8) ----------------------------------------------------------
 
-REBALANCE_BAND: Final[float] = 0.025
-TRANSACTION_COST_ONE_WAY: Final[float] = 0.0005
+REBALANCE_BAND: Final[float] = 0.025  # any weight, cash and borrowing included
+TRANSACTION_COST_ONE_WAY: Final[float] = 0.0005  # every ETF trade; changes in borrowing are free
+EXECUTION_LAG_DAYS: Final[int] = 1  # trade at the close after the signal, never at its close
 
 # --- Back-test (P9) -------------------------------------------------------------------
 
 BACKTEST_START: Final[date] = date(2008, 1, 1)
+# Borrowing pays the overnight rate plus FINANCING_SPREAD: EFFR until SOFR is published,
+# SOFR after. Interest accrues on calendar days, actual/360, at the rate for the night
+# the loan is carried.
+FINANCING_SERIES: Final[tuple[str, str]] = ("EFFR", "SOFR")
+RISK_FREE_SERIES: Final[str] = "DTB3"  # excess returns for Sharpe and Sortino
+DAY_COUNT_BASIS: Final[int] = 360
+RECALCULATION_TOLERANCE: Final[float] = 1e-10  # engine vs independent recalculation, NAV
+# DTB3 is a discount rate on a 91-day bill; it is converted to a money-market yield
+# (actual/360) before it is accrued.
+TBILL_DAYS: Final[int] = 91
+# A rate older than this (calendar days) on a day it is needed is a failure, not carried on.
+MAX_RATE_AGE_DAYS: Final[int] = 7
+BAND_ROUNDING: Final[float] = 1e-12  # a drift equal to the band, to within rounding, holds
 STRESS_PERIODS: Final[dict[str, tuple[date, date]]] = {
     "gfc_2008": (date(2008, 9, 1), date(2009, 3, 31)),
     "covid_2020": (date(2020, 2, 19), date(2020, 3, 23)),

@@ -111,15 +111,22 @@ This applies to environment risk parity, asset risk parity and mean-variance. Ex
 
 **Because.** A constant risk level makes outcomes comparable over time and with a balanced portfolio. The cap limits the damage when volatility estimates are wrong.
 
-**Code.** `plab.construct.vol_target` · **Evidence.** Realised vs target volatility in the back-test (Step 4). The 2.0× cap binds in 87 of 227 months for environment risk parity, keeping expected volatility below target then · **Status.** Coded
+**Code.** `plab.construct.vol_target`, `plab.backtest.realised_vs_target` · **Evidence.** Back-test 2008–2026 (`reports/backtest/`): environment risk parity realised 10.3% against 9.6% expected. When the 2.0× cap bound (1,820 days), it realised 10.7% against 9.1% expected, so risk was underestimated exactly when leverage was highest; otherwise 10.1% against 10.0% · **Status.** Tested
 
 ## P8. Rebalance on a schedule, and when drift matters
 
 **Rule.** Rebalance at each month-end, or sooner if any weight drifts more than 2.5 percentage points from target. Trades cost 5bp one way.
 
+How it is applied:
+
+- **Timing.** Every trade is made at the close one trading day after its signal: month-end targets the day after the month-end close they were computed at, and band trades the day after the drift is seen. No trade uses a price that was not yet known.
+- **The band.** It covers every weight, the cash/borrowing line included, because leverage creeping up as the portfolio falls is risk drifting. A band trade goes back to the latest month-end target; it does not re-estimate.
+- **Costs.** 5bp of the value of every ETF bought or sold, BIL included when cash is held. Changing the amount borrowed is free. The first purchase, out of cash (BIL), is charged.
+- **Financing.** Borrowing pays EFFR until SOFR is first published (April 2018), then SOFR, plus the 0.5% spread of P7, accrued for every calendar night (actual/360). Cash held earns BIL's own return.
+
 **Because.** Rebalancing keeps risk balanced. Bands avoid paying costs for trades too small to matter.
 
-**Code.** `plab.backtest` (Step 4) · **Evidence.** Turnover and cost reports · **Status.** Drafted
+**Code.** `plab.backtest` · **Evidence.** Back-test report (`reports/backtest/`): environment risk parity made 82 band trades in 19 years (4.3 a year), traded ETFs worth 76% of NAV a year, and paid 0.05% a year in costs and 1.10% in financing · **Status.** Tested
 
 ## P9. Test every principle where it is likely to fail
 
@@ -127,7 +134,7 @@ This applies to environment risk parity, asset risk parity and mean-variance. Ex
 
 **Because.** A principle that only works in one regime is not a principle. Showing the failures is how the logic gets improved.
 
-**Code.** `plab.backtest`, `plab.metrics` (Step 4) · **Evidence.** Back-test report · **Status.** Drafted
+**Code.** `plab.backtest`, `plab.metrics` · **Evidence.** Back-test report (`reports/backtest/`). Environment risk parity returned 4.5% a year against 8.2% for 60/40, with similar volatility. It lost 20.7% in 2022, 9.0% in 2013 and 8.2% in 2018, and averaged −7.2% a year in months of falling growth and rising inflation: the environment its inflation basket is meant to cover. These failures are shown, not tuned away · **Status.** Tested
 
 ## P10. Every number must reconcile
 
@@ -135,7 +142,7 @@ This applies to environment risk parity, asset risk parity and mean-variance. Ex
 
 **Because.** Numbers that don't add up mean something upstream is wrong, even if each number looks plausible.
 
-**Code.** `plab.quality` (Step 7) and invariant tests across all engines · **Evidence.** Test suite and validation report · **Status.** Drafted
+**Code.** `plab.quality` (Step 7) and invariant tests across all engines · **Evidence.** Test suite and validation report. The back-test is run twice, by the engine and by a second implementation that finds its own trades; their trade lists must match exactly and their NAVs to 1e-10, or the report is blocked (largest gap 8.4e-14) · **Status.** Drafted
 
 ## P11. The AI explains; it never invents
 
@@ -164,3 +171,4 @@ This applies to environment risk parity, asset risk parity and mean-variance. Ex
 | 0.3 | 2026-12-19 | P1: cash fund exempt from the stale-price check; archive reconciliation check. P2: first-release growth data before 2011 from Chicago Fed releases. Credit factor uses BAA10Y (FRED now keeps only three years of the ICE BofA high-yield spread) |
 | 0.4 | 2026-12-19 | P3: how months are labelled, ties, gaps, the axis test of P4 and the sensitivity variants written down before coding (Step 2) |
 | 0.5 | 2026-12-19 | P5: how baskets combine, overlapping assets and the comparators; P6: constant-correlation shrinkage, one-year minimum history, shared window; P7: which strategies are scaled (Step 3) |
+| 0.6 | 2026-12-19 | P8: trades one day after the signal; the band covers the cash/borrowing line; what is charged 5bp; EFFR then SOFR for financing. Decided in the Step 4 plan, before the back-test was run (Step 4) |

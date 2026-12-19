@@ -25,8 +25,8 @@ regimes:          ## Step 2: label months and write the regime report
 construct:        ## Step 3: month-end target weights for every strategy
 	$(PYTHON) -m plab.construct $(ARGS)
 
-backtest:         ## Step 4: run all strategies
-	@echo "Not built yet (Step 4)"
+backtest:         ## Step 4: back-test every strategy with costs and financing
+	$(PYTHON) -m plab.backtest $(ARGS)
 
 eval:             ## Step 9: run the AI evaluation suite
 	@echo "Not built yet (Step 9)"

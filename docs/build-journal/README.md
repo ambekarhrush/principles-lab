@@ -16,8 +16,8 @@ Each entry answers the same five questions so a reader can follow the reasoning,
 | 1 | [Data layer](01-data-layer.md) | Done |
 | 2 | [Regime engine](02-regimes.md) | Done |
 | 3 | [Construction engine](03-construction.md) | Done |
-| 4 | Back-test engine | Next |
-| 5 | Risk engine | |
+| 4 | [Back-test engine](04-backtest.md) | Done |
+| 5 | Risk engine | Next |
 | 6 | Attribution engine | |
 | 7 | Data quality and reconciliation | |
 | 8 | MCP server and AI analyst | |
