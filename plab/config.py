@@ -237,6 +237,17 @@ USAGE_SPIKE_FACTOR: Final[float] = 2.0
 USAGE_BASELINE_DAYS: Final[int] = 7  # days before the one checked
 USAGE_MIN_BASELINE: Final[int] = 5  # answers needed before a median means anything
 
+# --- Web app (P10, P11, Step 10) -----------------------------------------------------------
+
+APP_DATA_DIR: Final[str] = "web/public/data"  # exported JSON the pages read
+APP_DRAWDOWN_SAMPLE: Final[str] = "W-FRI"  # the deepest point of each week, for the charts
+APP_FORBIDDEN_COLUMNS: Final[tuple[str, ...]] = ("close", "adj_close", "open", "high", "low",
+                                                 "price", "volume")  # no vendor prices (P10)
+APP_PAGE_BUDGET_SECONDS: Final[float] = 2.0  # every page loads within this (Step 10 spec)
+ASK_MAX_CHARS: Final[int] = 500  # longest question the public endpoint accepts
+ASK_RATE_LIMIT: Final[int] = 10  # questions per visitor per window
+ASK_RATE_WINDOW_SECONDS: Final[int] = 3600
+
 # --- Data sources and validation (P1, P2) ---------------------------------------------
 
 DATA_START: Final[date] = date(2000, 1, 1)

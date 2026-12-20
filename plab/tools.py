@@ -202,6 +202,8 @@ def get_portfolio(pf: Portfolio, strategy: str, date: str | None = None) -> dict
         "gross": float(risky.abs().sum()),
         "cash": float(w[CASH]),
         "borrowed": max(-float(w[CASH]), 0.0),
+        "period": {"date": day},
+        "adds_up": "weights, the cash line included, sum to one; gross sums the risky weights",
         "note": "weights are shares of NAV at the close; a negative cash line is borrowing",
     }
 
@@ -250,6 +252,9 @@ def get_performance(
         "benchmark_name": BENCHMARK,
         # Named for what it is: a model read "active_return" as a yearly figure (Step 9)
         "active_total_return": ours["total_return"] - bench["total_return"],
+        "period": {"start": ours["start"], "end": ours["end"]},
+        "adds_up": "active_total_return is the strategy's total_return minus the benchmark's; "
+        "cagr and volatility are a year, total_return covers the whole period",
         "note": "after costs and financing; total_return is for the whole period, cagr a year; "
         "active_total_return is total_return minus the benchmark's, over the whole period, "
         "not a year",
@@ -285,6 +290,11 @@ def get_risk(pf: Portfolio, strategy: str, date: str | None = None) -> dict:
         for a, c in top.items()
     ]
     out["confidence"] = {"var": config.VAR_CONFIDENCE, "es": list(config.ES_CONFIDENCES)}
+    out["period"] = {"date": day}
+    out["adds_up"] = (
+        "top_contributors lists only the largest contributions, so they do not sum to "
+        "volatility; each share is its contribution divided by volatility"
+    )
     out["note"] = (
         "volatility is annualised; VaR and ES are one-day losses as a share of NAV, by "
         f"historical simulation, a normal distribution and EWMA (lambda {config.EWMA_LAMBDA})"
@@ -304,6 +314,11 @@ def explain_risk_change(
         "date_from": d0,
         "date_to": d1,
         **change,
+        "period": {"start": d0, "end": d1},
+        "adds_up": (
+            "exposure plus market equals total, and by_asset also sums to total: by_asset "
+            "splits the whole change by asset, not the exposure or the market part"
+        ),
         "note": (
             "annualised volatility; exposure = change from holdings, market = change from "
             "the covariance, each averaged over both orders, so they sum to the total"
@@ -343,6 +358,8 @@ def get_risk_contributions(
         "total": total,
         "contributions": _series(values, drop_zero=False),
         "shares": _series(values / total, drop_zero=False),
+        "period": {"date": day},
+        "adds_up": "contributions sum to total and shares sum to one",
         "note": note,
     }
 
@@ -382,6 +399,11 @@ def get_attribution(
         "effects": effects,
         "by_segment": {segment: sum(parts.values()) for segment, parts in effects.items()},
         "by_effect": by_effect,
+        "period": {"start": linked["start"], "end": linked["end"]},
+        "adds_up": (
+            "by_segment sums to active and so does by_effect; active is return minus "
+            "benchmark; the cash line and the risky segments mean something only together"
+        ),
         "note": (
             "Brinson-Fachler, daily, Carino-linked; effects are shares of NAV and sum to "
             "active return; by_segment totals each segment's effects; the cash line and the "
@@ -417,6 +439,8 @@ def run_stress(pf: Portfolio, strategy: str, scenario: str, date: str | None = N
         "total": float(replay.sum()),
         "by_asset": _series(replay),
         "by_environment": by_environment,
+        "period": {"date": day},
+        "adds_up": "by_asset sums to total and so does by_environment, the cash line included",
         "note": "the holdings on the date held through the window, as a share of NAV",
     }
 
@@ -444,12 +468,19 @@ def get_regime(pf: Portfolio, date: str | None = None) -> dict:
         "regime": regime,
         "growth": signal("growth"),
         "inflation": signal("inflation"),
+        "period": {"date": day},
+        "adds_up": "nothing is summed: one month's growth and inflation directions",
         "note": (
             "the latest labelled month on or before the date, from data published by then "
             "(P2); growth is CFNAI-MA3, inflation is CPI year on year; no regime when a "
             "direction is unknown"
         ),
     }
+
+
+def table_start(pf: Portfolio) -> pd.Timestamp:
+    """The first month the regime table covers: the back-test's first close."""
+    return pf.days[0]
 
 
 def regime_history(pf: Portfolio, strategy: str) -> dict:
@@ -466,6 +497,11 @@ def regime_history(pf: Portfolio, strategy: str) -> dict:
         "strategy_name": strategy,
         "benchmark_name": BENCHMARK,
         "by_regime": by_regime,
+        # Run 3 called the regime with the fewest months "the second-most common"
+        "by_months": sorted(by_regime, key=lambda r: -by_regime[r]["months"]),
+        "period": {"start": str(table_start(pf).date()), "end": pf.as_of},
+        "adds_up": "months count the months labelled with each regime; by_months lists the "
+        "regimes from most months to fewest",
         "note": "annualised mean monthly return (mean x 12); unlabelled months counted only",
     }
 
@@ -485,6 +521,14 @@ def _break(record: dict) -> dict:
     return out
 
 
+def _quality_period(summary: dict, as_of: str) -> dict:
+    """The reconciliation window, or the snapshot date when the report gives none."""
+    window = summary.get("window") or {}
+    if window.get("first") and window.get("last"):
+        return {"start": window["first"], "end": window["last"]}
+    return {"date": as_of}
+
+
 def get_data_quality(pf: Portfolio, reports_dir: Path) -> dict:
     path = reports_dir / "quality" / pf.snapshot / "summary.json"
     if not path.exists():
@@ -497,6 +541,8 @@ def get_data_quality(pf: Portfolio, reports_dir: Path) -> dict:
         "score": demo.get("score"),
         "breaks": breaks,
         "validation_status": summary.get("status", []),
+        "period": _quality_period(summary, pf.as_of),
+        "adds_up": "nothing is summed: each break is one difference between the two sources",
         "note": (
             "breaks come from a synthetic administrator file with planted errors (Step 7); "
             "materiality is the largest daily value difference as a share of NAV (material "
@@ -568,6 +614,9 @@ def what_if(pf: Portfolio, strategy: str, changes: dict, date: str | None = None
         "exceeds_gross_cap": out_after["gross"] > config.MAX_GROSS_LEVERAGE,
         "confidence": {"var": config.VAR_CONFIDENCE, "es": list(config.ES_CONFIDENCES)},
         "gross_cap": config.MAX_GROSS_LEVERAGE,
+        "period": {"date": day},
+        "adds_up": "weights sum to one before and after, the cash line paying for the change; "
+        "environment_shares sum to one",
         "note": "funded from cash; measured at that day's covariance; nothing is traded",
     }
 

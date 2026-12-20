@@ -356,3 +356,41 @@ def test_notes_and_lists_follow_config(reg):
     factor = call(reg, "get_risk_contributions", strategy=ERP, by="factor")
     assert "annualised" in factor["note"] and str(config.FACTOR_WINDOW_WEEKS) in factor["note"]
     assert "current-vintage" in factor["note"]
+
+
+def test_every_result_states_its_period_and_what_adds_up(reg):
+    """Change log 0.17: run 3's judge found answers that read the right value with the wrong
+    meaning (a split of the total read as the market part, the cash line read alone, a period
+    other than the one asked). Every result now says which dates it covers and what its parts
+    sum to, in words with no number of their own to cite."""
+    for name, args in EXAMPLE_CALLS.items():
+        got = call(reg, name, **args)
+        assert set(got["period"]) in ({"start", "end"}, {"date"}), name
+        assert isinstance(got["adds_up"], str) and got["adds_up"], name
+        assert not any(ch.isdigit() for ch in got["adds_up"]), name
+
+
+def test_the_period_is_the_window_actually_measured(reg):
+    perf = call(reg, "get_performance", strategy=ERP, start="2009-01-01", end="2009-06-30")
+    assert perf["period"] == {"start": perf["strategy"]["start"], "end": perf["strategy"]["end"]}
+    attr = call(reg, "get_attribution", strategy=ERP, start="2009-01-01", end="2009-06-30")
+    assert attr["period"] == {"start": attr["start"], "end": attr["end"]}
+    port = call(reg, "get_portfolio", strategy=ERP)
+    assert port["period"] == {"date": port["date"]}
+
+
+def test_adds_up_names_the_parts_a_model_misread(reg):
+    change = call(reg, "explain_risk_change", strategy=ERP, date_from="2009-06-30")
+    assert "by_asset" in change["adds_up"] and "total" in change["adds_up"]
+    assert "not" in change["adds_up"]  # by_asset is not the market part
+    attr = call(reg, "get_attribution", strategy=ERP)
+    assert "cash" in attr["adds_up"] and "together" in attr["adds_up"]
+    top = call(reg, "get_risk", strategy=ERP)
+    assert "top_contributors" in top["adds_up"] and "not" in top["adds_up"]
+
+
+def test_regime_history_lists_regimes_from_most_to_fewest_months(reg):
+    got = call(reg, "regime_history", strategy=ERP)
+    months = [got["by_regime"][r]["months"] for r in got["by_months"]]
+    assert months == sorted(months, reverse=True)
+    assert set(got["by_months"]) == set(got["by_regime"])
