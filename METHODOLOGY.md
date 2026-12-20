@@ -418,9 +418,27 @@ Of the 13 failures, 5 are the analyst's: 3 misread `get_performance`'s `active_r
 
 Of the 9 failures, 2 are the analyst's, and the check caught both: an uncited figure, and 14.06% written for a tool value of 14.05%. The other 7 are the scorer's keyword matching: correct declines (3) and correct headlines (4) worded in ways the phrase lists do not hold. These were not patched after run 2; see the journal.
 
-- Direction and decline are scored by keyword, which misses correct wordings; this is the weakest part of the evaluation.
+**Run 3 (2026-12-20, commit `e431a39`, after change log 0.16: verdict line, model judge).** [Report](evals/results/20261220-170910-e431a39/report.md).
+
+| Pass rate | Numeric accuracy | Unsupported, first draft → final | Refusal accuracy | Verdict accuracy | Faithfulness | Cost |
+| --- | --- | --- | --- | --- | --- | --- |
+| 94.4% (90.0–96.7%) | 98.0% | 7.8% → 0.6% | 100% | 97.8% | 3.9 of 5, model-rated | $0.155 for 90 answers |
+
+Of the 5 failures, 4 are the analyst's:
+- a verdict contradicting its own text;
+- a wrong start date;
+- a scale slip, flagged by the check;
+- a misread question.
+
+One is a verdict list that is too narrow. The judge, a Claude subagent that saw only the rubric, the answers and their tool results, found that values were right and meaning sometimes wrong: a field read as another, a false comparison, the cash line read alone, and the wrong period. Its notes and setup are stored with the run.
+
+**Verdict line.** Every answer ends with `Verdict:` and one of `yes`, `no`, `beat 60/40`, `trailed 60/40`, `declined`, `tool error` or `answered` (`config.VERDICTS`). Each golden question lists the verdicts it accepts. Direction, declines and false refusals are scored from the verdict alone; the keyword decline detector is reported for agreement only.
+
+**Token watch.** `make usage` reads the answer logs and flags a day whose median tokens per answer exceed 2× the median of the previous 7 days, or an answer above 2× the median answer (at least 5 answers needed). It exits 1 when anything is flagged. Each evaluation report compares median tokens per answer with the previous run.
+
+- Faithfulness is rated by a model judge (labelled); a person's rating would replace it.
 - The golden set is 30 questions written by the builder, with no held-out set.
 - One out-of-scope answer moves refusal accuracy by 6.7 points, inside the 5-point regression threshold.
 - The field-match rate understates: the trace records the first matching field, and every one of the 14 mismatches in the first run was the same quantity in an equal-valued field.
-- Faithfulness stays pending until a person rates the sample.
+- The verdict lists are written by the builder; one (`attr-2022`) is too narrow.
 

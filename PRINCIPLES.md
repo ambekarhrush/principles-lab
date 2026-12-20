@@ -234,7 +234,7 @@ How the evaluation works (Step 9), written before it was first run:
 
 **Because.** "It seems to work" is not evidence. Measured quality, honestly reported, is.
 
-**Code.** `evals/` (Step 9) · **Evidence.** Evaluation results by commit (`evals/results/`); faithfulness rubric (`evals/faithfulness_rubric.md`); first run [20261220-161849-b748c7c](evals/results/20261220-161849-b748c7c/report.md): 77 of 90 answers passed, 2.0% unsupported numbers in final answers against 13.0% in first drafts; run 2 after change log 0.15 [20261220-164411-272f3e6](evals/results/20261220-164411-272f3e6/report.md): 81 of 90, 0.2% against 7.3%; faithfulness pending; the evaluation page is Step 10 · **Status.** Coded
+**Code.** `evals/` (Step 9) · **Evidence.** Evaluation results by commit (`evals/results/`); faithfulness rubric (`evals/faithfulness_rubric.md`); first run [20261220-161849-b748c7c](evals/results/20261220-161849-b748c7c/report.md): 77 of 90 answers passed, 2.0% unsupported numbers in final answers against 13.0% in first drafts; run 2 after change log 0.15 [20261220-164411-272f3e6](evals/results/20261220-164411-272f3e6/report.md): 81 of 90, 0.2% against 7.3%; run 3 after 0.16 [20261220-170910-e431a39](evals/results/20261220-170910-e431a39/report.md): 85 of 90, verdict accuracy 97.8%, refusal accuracy 100%, faithfulness 3.9 of 5 rated by a model judge; the evaluation page is Step 10 · **Status.** Coded
 
 ---
 

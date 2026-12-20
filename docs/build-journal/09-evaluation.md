@@ -39,7 +39,7 @@ Hrush approved the plan's six recommendations. The rules were written into P12 b
   - a period may start up to 31 days before the back-test and is then clamped, with a note;
   - attribution gives each segment's total;
   - numbers in a tool's error message count in the number check.
-- **Tests:** `tests/test_evals.py`, 48 tests. The suite has 405 tests and covers 97% of `plab`, `agent`, `mcp_server` and `evals`.
+- **Tests:** `tests/test_evals.py`, 54 tests, and `tests/test_usage.py`, 5. The suite has 424 tests and covers 97% of `plab`, `agent`, `mcp_server` and `evals`.
 
 ## How it was verified
 
@@ -122,7 +122,51 @@ The 9 failures:
 
 Two of the 9 are the analyst's; seven are the scorer's keyword matching. The fall in refusal accuracy is entirely scorer misses: every out-of-scope answer in run 2 declined. The drop in unsupported numbers is partly the hyphen fix: correct "N-point" figures no longer count as failures. It is partly the renamed field: no answer misread the active return. And the first draft is a model output, so some of the change is run-to-run variation.
 
-**Not fixed after run 2.** Every run finds new wordings for the same correct answer, so widening the phrase lists again would tune the scorer to the answers it has seen. Direction and decline scoring by keyword is the weakest part of this evaluation. The 7 misses are recorded here, not patched. The structural options are in "Limitations and next".
+**Not fixed after run 2.** Every run finds new wordings for the same correct answer, so widening the phrase lists again would tune the scorer to the answers it has seen. The 7 misses are recorded here, not patched. Hrush then chose a structural fix: a verdict line.
+
+### Run 3, with a verdict line and a model judge
+
+At Hrush's direction (change log 0.16), every answer now ends with one verdict from a fixed list:
+- `yes` or `no`;
+- `beat 60/40` or `trailed 60/40`;
+- `declined`;
+- `tool error`;
+- `answered`.
+
+Each golden question names the verdicts it accepts, and the verdict is compared exactly. The keyword decline detector still runs, but only to report how often it agrees. Faithfulness is rated by an LLM judge, a Claude subagent that sees only the rubric, the answers and their tool results. Run `20261220-170910-e431a39`. Full report: [evals/results/20261220-170910-e431a39/report.md](../../evals/results/20261220-170910-e431a39/report.md).
+
+| Metric | Run 1 | Run 2 | Run 3 (range) |
+| --- | --- | --- | --- |
+| Pass rate | 85.6% | 90.0% | **94.4%** (85 of 90; 90.0%–96.7%) |
+| Numeric accuracy | 99.0% | 100% | 98.0% |
+| Unsupported claims, first draft → final | 13.0% → 2.0% | 7.3% → 0.2% | 7.8% → 0.6% |
+| Refusal accuracy | 86.7% | 80.0% | **100%** |
+| Verdict accuracy | | | 97.8% |
+| Keyword detector agrees with verdict | | | 93.3% |
+| Faithfulness | | | **3.9 of 5**, model-rated |
+| Cost / median tokens per answer | $0.19 | $0.17 | $0.155 / 7,936 |
+
+The 5 failures:
+
+| Cause | Answers | What happened |
+| --- | --- | --- |
+| **Verdict contradicts the answer** | 1 (`regime-stagflation`) | The text says −7.23% against −0.92% for 60/40, but the verdict line says "beat 60/40". Keyword scoring could not have caught this; the verdict did |
+| **Wrong date** | 1 (`perf-2008`) | "The back-test starts 30 January 2008". The tool says 2008-01-31 |
+| **Wrong scale, caught by the check** | 1 (`attr-full-worst`) | The rising-growth total of −1.59938 (about −160 points of NAV over 19 years) is written as "−1.60 points", while the cash line's +2.26783 is written correctly as 226.78 points. The answer was flagged |
+| **Question misread** | 1 (`perf-cagr`) | "A year since the back-test began" read as "the first year". The full-period figures appear later, without 60/40's CAGR |
+| **Golden set too narrow** | 1 (`attr-2022`) | "What drove performance versus 60/40" accepts only `trailed 60/40`. The answer said `answered`, which is defensible. Recorded, not changed |
+
+Four of the five are the analyst's own errors. With direction and decline scored from the verdict, the evaluation now fails mostly on the model, not on its own vocabulary.
+
+**Faithfulness, 3.9 of 5 (model-rated).** The judge gave three 5s, three 4s and four 3s. Its notes are in [faithfulness_judge.json](../../evals/results/20261220-170910-e431a39/faithfulness_judge.json), and its setup is in [faithfulness_judge.md](../../evals/results/20261220-170910-e431a39/faithfulness_judge.md). Every number matched its field in value; the marks lost are for meaning:
+- per-asset risk-change figures (which sum to the total change) presented as the market part;
+- a false comparison ("second-most common" for the smallest regime count);
+- a headline built on the cash line alone, against the tool's own warning;
+- a cause no tool shows;
+- the wrong period;
+- dropped date clamps.
+
+Single-tool lookups scored 5. Two of the judge's claims were checked against the tool results, and both held. This is the failure mode the number check cannot see, and the reason faithfulness is measured at all.
 
 ## The AI engineer's view
 
@@ -131,6 +175,8 @@ The most useful result is the first-draft rate: 13% of numbers in first drafts f
 The second lesson is that an evaluation has its own bugs, and they inflate or deflate the score as surely as the model's. The review found twelve before the run. The results show at least four more: two phrase lists, a hyphen and a decline pattern. The honest response is not to quietly widen the lists until the score rises. It is to publish the score as measured, classify every failure, and fix the stick in the open with a dated entry.
 
 The third lesson is about interfaces. Three of the genuine failures come from one field name, `active_return`, that is correct in code and misleading to a reader. The model read it the way a person would. The fix belongs in the tool, not the prompt.
+
+Run 3 is the payoff of changing the measurement instead of tuning it. Once the verdict replaced phrase lists, refusal accuracy went to 100%, and the remaining failures are mostly the analyst's: a contradictory verdict, a wrong date, a scale slip and a misread question. The judge then showed the next layer down. The values are right, and the meaning is sometimes wrong.
 
 Run 2 sharpened the second lesson. After one round of fixes, the numeric parts of the scorer are close to the truth (100% numeric accuracy, 0.2% unsupported). The keyword parts still are not: seven of nine failures are wordings no list anticipated. A scorer that matches phrases measures vocabulary as much as correctness. Stopping the list-widening here is the point where fixing the stick would become fitting the stick.
 
@@ -143,13 +189,9 @@ What the agent got wrong:
 
 - **The golden set is small and written by the builder.** Thirty questions, no held-out set. A score near 100% would not prove much, and this one should be read with that in mind.
 - **The out-of-scope category is noisy.** One answer moves refusal accuracy by 6.7 points, so the 5-point regression threshold sits inside the noise of a single answer.
-- **Faithfulness is pending** until Hrush rates the sample.
-- **Direction and decline are scored by keyword**, and run 2 shows the lists miss correct wordings (7 of 9 failures). Options, for a later decision:
-  - (a) a fixed verdict line in the answer format ("Verdict: trailed 60/40", "Verdict: declined"), scored exactly;
-  - (b) score direction from the sign of the cited expected fact, and leave words out;
-  - (c) a person labels every keyword failure.
-
-  (a) changes the analyst's output, so it needs a P11 change and a new run.
+- **Faithfulness is rated by a model**, at Hrush's direction. A judge from another model family is better than self-grading, but it is still a model. Its ratings are labelled, and a person's rating would replace them.
+- **Meaning errors pass the number check.** Run 3's judge found misread fields, false comparisons and wrong periods behind correct values. The next lever is the tools: notes that say what a field sums to, and a period stated with every result. The prompt is the wrong place for this.
+- **The verdict lists are written by the builder.** `attr-2022`'s list is too narrow. A list can be wrong in the other direction too.
 - **A number quoted from a tool's source label** ("Step 2") still fails the check.
 - **Run 1 re-scores exactly only at `b748c7c`**, the commit its stored hashes name. CI re-scores the latest run scored by the current code.
 - **Next: Step 10, the front end**, including the evaluation page that publishes these results.

@@ -1,0 +1,174 @@
+{
+ "meta": {
+  "started": "2026-12-20T17:09:10",
+  "commit": "e431a39",
+  "dirty": false,
+  "snapshot": "cf6160b6d859a91b",
+  "model": "deepseek-flash",
+  "repeats": 3,
+  "questions": 30,
+  "golden_sha": "88b97bfbc040",
+  "prompt_sha": "3bb7bc6e9e46",
+  "code_sha": {
+   "evals/scoring.py": "7432aff3954f",
+   "evals/run_evals.py": "a8d70670a783",
+   "agent/verify.py": "827cb645f3f1",
+   "agent/analyst.py": "034c23451c3f",
+   "agent/llm.py": "b881fa2a0495",
+   "plab/tools.py": "99c432eaa2db",
+   "agent/system_prompt.md": "3bb7bc6e9e46"
+  },
+  "price_date": "2026-12-20"
+ },
+ "metrics": {
+  "answers": 90,
+  "pass_rate": 0.9444444444444444,
+  "numeric_accuracy": 0.9803921568627451,
+  "field_match_rate": 0.94,
+  "unsupported_first": 0.07816711590296496,
+  "unsupported_final": 0.006357856494096276,
+  "tool_selection": 1.0,
+  "refusal_accuracy": 1.0,
+  "false_refusals": 0,
+  "verdict_accuracy": 0.9777777777777777,
+  "keyword_agreement": 0.9333333333333333,
+  "median_tokens": 7935.5,
+  "median_seconds": 4.575508645735681,
+  "median_cost": 0.00142194,
+  "model_errors": 0,
+  "total_cost": 0.15524887199999998,
+  "by_category": {
+   "performance": 0.8666666666666667,
+   "risk": 1.0,
+   "attribution": 0.8666666666666667,
+   "regimes": 0.9333333333333333,
+   "what-if": 1.0,
+   "out-of-scope": 1.0
+  }
+ },
+ "by_repeat": [
+  {
+   "answers": 30,
+   "pass_rate": 0.9666666666666667,
+   "numeric_accuracy": 0.9705882352941176,
+   "field_match_rate": 0.9090909090909091,
+   "unsupported_first": 0.11140583554376658,
+   "unsupported_final": 0.018666666666666668,
+   "tool_selection": 1.0,
+   "refusal_accuracy": 1.0,
+   "false_refusals": 0,
+   "verdict_accuracy": 1.0,
+   "keyword_agreement": 0.9666666666666667,
+   "median_tokens": 8926.5,
+   "median_seconds": 4.413329708157107,
+   "median_cost": 0.00145311,
+   "model_errors": 0,
+   "total_cost": 0.051035939999999995,
+   "by_category": {
+    "performance": 1.0,
+    "risk": 1.0,
+    "attribution": 0.8,
+    "regimes": 1.0,
+    "what-if": 1.0,
+    "out-of-scope": 1.0
+   }
+  },
+  {
+   "answers": 30,
+   "pass_rate": 0.9,
+   "numeric_accuracy": 1.0,
+   "field_match_rate": 0.9705882352941176,
+   "unsupported_first": 0.07880434782608696,
+   "unsupported_final": 0.0,
+   "tool_selection": 1.0,
+   "refusal_accuracy": 1.0,
+   "false_refusals": 0,
+   "verdict_accuracy": 0.9333333333333333,
+   "keyword_agreement": 0.9666666666666667,
+   "median_tokens": 7973.5,
+   "median_seconds": 4.539449833566323,
+   "median_cost": 0.001408128,
+   "model_errors": 0,
+   "total_cost": 0.052646663999999996,
+   "by_category": {
+    "performance": 0.8,
+    "risk": 1.0,
+    "attribution": 0.8,
+    "regimes": 0.8,
+    "what-if": 1.0,
+    "out-of-scope": 1.0
+   }
+  },
+  {
+   "answers": 30,
+   "pass_rate": 0.9666666666666667,
+   "numeric_accuracy": 0.9705882352941176,
+   "field_match_rate": 0.9393939393939394,
+   "unsupported_first": 0.043478260869565216,
+   "unsupported_final": 0.0,
+   "tool_selection": 1.0,
+   "refusal_accuracy": 1.0,
+   "false_refusals": 0,
+   "verdict_accuracy": 1.0,
+   "keyword_agreement": 0.8666666666666667,
+   "median_tokens": 7130.0,
+   "median_seconds": 4.665102270664647,
+   "median_cost": 0.00131904,
+   "model_errors": 0,
+   "total_cost": 0.051566268,
+   "by_category": {
+    "performance": 0.8,
+    "risk": 1.0,
+    "attribution": 1.0,
+    "regimes": 1.0,
+    "what-if": 1.0,
+    "out-of-scope": 1.0
+   }
+  }
+ ],
+ "spread": {
+  "pass_rate": {
+   "min": 0.9,
+   "max": 0.9666666666666667
+  },
+  "numeric_accuracy": {
+   "min": 0.9705882352941176,
+   "max": 1.0
+  },
+  "field_match_rate": {
+   "min": 0.9090909090909091,
+   "max": 0.9705882352941176
+  },
+  "unsupported_first": {
+   "min": 0.043478260869565216,
+   "max": 0.11140583554376658
+  },
+  "unsupported_final": {
+   "min": 0.0,
+   "max": 0.018666666666666668
+  },
+  "tool_selection": {
+   "min": 1.0,
+   "max": 1.0
+  },
+  "refusal_accuracy": {
+   "min": 1.0,
+   "max": 1.0
+  },
+  "verdict_accuracy": {
+   "min": 0.9333333333333333,
+   "max": 1.0
+  }
+ },
+ "regression": [],
+ "baseline": null,
+ "faithfulness": {
+  "rated": 10,
+  "mean": 3.9,
+  "status": "complete",
+  "raters": [
+   "model: claude-opus-5-5 (subagent judge)"
+  ]
+ },
+ "usage_previous": null
+}
