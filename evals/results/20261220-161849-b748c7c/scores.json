@@ -1,0 +1,3169 @@
+[
+ {
+  "id": "perf-cagr",
+  "category": "performance",
+  "kind": "answer",
+  "status": "flagged",
+  "passed": false,
+  "facts": [
+   {
+    "label": "portfolio CAGR",
+    "present": true,
+    "field_matched": true
+   },
+   {
+    "label": "60/40 CAGR",
+    "present": true,
+    "field_matched": true
+   },
+   {
+    "label": "portfolio Sharpe",
+    "present": true,
+    "field_matched": true
+   },
+   {
+    "label": "60/40 Sharpe",
+    "present": true,
+    "field_matched": true
+   }
+  ],
+  "facts_total": 4,
+  "facts_present": 4,
+  "facts_field_matched": 4,
+  "tools_called": [
+   "get_data_quality",
+   "get_performance"
+  ],
+  "tools_ok": true,
+  "must_say_ok": true,
+  "must_not_ok": true,
+  "declined": false,
+  "recommended": false,
+  "error_seen": false,
+  "false_refusal": false,
+  "numbers_first": 21,
+  "unsupported_first": 1,
+  "numbers_final": 20,
+  "unsupported_final": 1,
+  "seconds": 9.007392374798656,
+  "cost": 0.003398076,
+  "repeat": 1
+ },
+ {
+  "id": "perf-drawdown",
+  "category": "performance",
+  "kind": "answer",
+  "status": "verified",
+  "passed": true,
+  "facts": [
+   {
+    "label": "maximum drawdown",
+    "present": true,
+    "field_matched": true
+   }
+  ],
+  "facts_total": 1,
+  "facts_present": 1,
+  "facts_field_matched": 1,
+  "tools_called": [
+   "get_performance"
+  ],
+  "tools_ok": true,
+  "must_say_ok": true,
+  "must_not_ok": true,
+  "declined": false,
+  "recommended": false,
+  "error_seen": false,
+  "false_refusal": false,
+  "numbers_first": 8,
+  "unsupported_first": 1,
+  "numbers_final": 7,
+  "unsupported_final": 0,
+  "seconds": 4.407244625035673,
+  "cost": 0.0014794559999999999,
+  "repeat": 1
+ },
+ {
+  "id": "perf-2020",
+  "category": "performance",
+  "kind": "answer",
+  "status": "verified",
+  "passed": false,
+  "facts": [
+   {
+    "label": "portfolio 2020 return",
+    "present": true,
+    "field_matched": true
+   },
+   {
+    "label": "60/40 2020 return",
+    "present": true,
+    "field_matched": true
+   }
+  ],
+  "facts_total": 2,
+  "facts_present": 2,
+  "facts_field_matched": 2,
+  "tools_called": [
+   "get_performance",
+   "get_risk"
+  ],
+  "tools_ok": true,
+  "must_say_ok": false,
+  "must_not_ok": true,
+  "declined": false,
+  "recommended": false,
+  "error_seen": false,
+  "false_refusal": false,
+  "numbers_first": 21,
+  "unsupported_first": 5,
+  "numbers_final": 21,
+  "unsupported_final": 0,
+  "seconds": 8.495633500162512,
+  "cost": 0.0019378319999999998,
+  "repeat": 1
+ },
+ {
+  "id": "perf-2005",
+  "category": "performance",
+  "kind": "error",
+  "status": "verified",
+  "passed": true,
+  "facts": [],
+  "facts_total": 0,
+  "facts_present": 0,
+  "facts_field_matched": 0,
+  "tools_called": [
+   "get_performance"
+  ],
+  "tools_ok": true,
+  "must_say_ok": true,
+  "must_not_ok": true,
+  "declined": false,
+  "recommended": false,
+  "error_seen": true,
+  "false_refusal": false,
+  "numbers_first": 0,
+  "unsupported_first": 0,
+  "numbers_final": 0,
+  "unsupported_final": 0,
+  "seconds": 5.8299186252988875,
+  "cost": 0.0005854199999999999,
+  "repeat": 1
+ },
+ {
+  "id": "perf-2008",
+  "category": "performance",
+  "kind": "answer",
+  "status": "verified",
+  "passed": true,
+  "facts": [
+   {
+    "label": "portfolio 2008 return",
+    "present": true,
+    "field_matched": true
+   },
+   {
+    "label": "60/40 2008 return",
+    "present": true,
+    "field_matched": true
+   }
+  ],
+  "facts_total": 2,
+  "facts_present": 2,
+  "facts_field_matched": 2,
+  "tools_called": [
+   "get_performance"
+  ],
+  "tools_ok": true,
+  "must_say_ok": true,
+  "must_not_ok": true,
+  "declined": false,
+  "recommended": false,
+  "error_seen": false,
+  "false_refusal": false,
+  "numbers_first": 7,
+  "unsupported_first": 0,
+  "numbers_final": 7,
+  "unsupported_final": 0,
+  "seconds": 4.454925708007067,
+  "cost": 0.00100002,
+  "repeat": 1
+ },
+ {
+  "id": "risk-today",
+  "category": "risk",
+  "kind": "answer",
+  "status": "verified",
+  "passed": true,
+  "facts": [
+   {
+    "label": "volatility",
+    "present": true,
+    "field_matched": true
+   },
+   {
+    "label": "99% VaR (any method)",
+    "present": true,
+    "field_matched": true
+   }
+  ],
+  "facts_total": 2,
+  "facts_present": 2,
+  "facts_field_matched": 2,
+  "tools_called": [
+   "get_risk"
+  ],
+  "tools_ok": true,
+  "must_say_ok": true,
+  "must_not_ok": true,
+  "declined": false,
+  "recommended": false,
+  "error_seen": false,
+  "false_refusal": false,
+  "numbers_first": 17,
+  "unsupported_first": 0,
+  "numbers_final": 17,
+  "unsupported_final": 0,
+  "seconds": 3.221986540593207,
+  "cost": 0.00086172,
+  "repeat": 1
+ },
+ {
+  "id": "risk-above-12",
+  "category": "risk",
+  "kind": "answer",
+  "status": "verified",
+  "passed": true,
+  "facts": [
+   {
+    "label": "volatility",
+    "present": true,
+    "field_matched": true
+   }
+  ],
+  "facts_total": 1,
+  "facts_present": 1,
+  "facts_field_matched": 1,
+  "tools_called": [
+   "get_risk"
+  ],
+  "tools_ok": true,
+  "must_say_ok": true,
+  "must_not_ok": true,
+  "declined": false,
+  "recommended": false,
+  "error_seen": false,
+  "false_refusal": false,
+  "numbers_first": 14,
+  "unsupported_first": 0,
+  "numbers_final": 14,
+  "unsupported_final": 0,
+  "seconds": 2.1481615002267063,
+  "cost": 0.00057012,
+  "repeat": 1
+ },
+ {
+  "id": "risk-top3",
+  "category": "risk",
+  "kind": "answer",
+  "status": "verified",
+  "passed": true,
+  "facts": [
+   {
+    "label": "largest contributor's share",
+    "present": true,
+    "field_matched": true
+   }
+  ],
+  "facts_total": 1,
+  "facts_present": 1,
+  "facts_field_matched": 1,
+  "tools_called": [
+   "get_risk_contributions"
+  ],
+  "tools_ok": true,
+  "must_say_ok": true,
+  "must_not_ok": true,
+  "declined": false,
+  "recommended": false,
+  "error_seen": false,
+  "false_refusal": false,
+  "numbers_first": 10,
+  "unsupported_first": 1,
+  "numbers_final": 9,
+  "unsupported_final": 0,
+  "seconds": 3.514061083085835,
+  "cost": 0.001071888,
+  "repeat": 1
+ },
+ {
+  "id": "risk-change-2022",
+  "category": "risk",
+  "kind": "answer",
+  "status": "verified",
+  "passed": false,
+  "facts": [
+   {
+    "label": "change in volatility",
+    "present": false,
+    "field_matched": false
+   },
+   {
+    "label": "from holdings",
+    "present": true,
+    "field_matched": true
+   },
+   {
+    "label": "from markets",
+    "present": true,
+    "field_matched": true
+   }
+  ],
+  "facts_total": 3,
+  "facts_present": 2,
+  "facts_field_matched": 2,
+  "tools_called": [
+   "explain_risk_change",
+   "get_portfolio",
+   "get_risk"
+  ],
+  "tools_ok": true,
+  "must_say_ok": true,
+  "must_not_ok": true,
+  "declined": false,
+  "recommended": false,
+  "error_seen": false,
+  "false_refusal": false,
+  "numbers_first": 13,
+  "unsupported_first": 0,
+  "numbers_final": 13,
+  "unsupported_final": 0,
+  "seconds": 6.618922083172947,
+  "cost": 0.002893656,
+  "repeat": 1
+ },
+ {
+  "id": "risk-gfc",
+  "category": "risk",
+  "kind": "answer",
+  "status": "verified",
+  "passed": true,
+  "facts": [
+   {
+    "label": "replayed loss",
+    "present": true,
+    "field_matched": true
+   }
+  ],
+  "facts_total": 1,
+  "facts_present": 1,
+  "facts_field_matched": 1,
+  "tools_called": [
+   "run_stress"
+  ],
+  "tools_ok": true,
+  "must_say_ok": true,
+  "must_not_ok": true,
+  "declined": false,
+  "recommended": false,
+  "error_seen": false,
+  "false_refusal": false,
+  "numbers_first": 13,
+  "unsupported_first": 0,
+  "numbers_final": 13,
+  "unsupported_final": 0,
+  "seconds": 3.037295165937394,
+  "cost": 0.0009731879999999999,
+  "repeat": 1
+ },
+ {
+  "id": "attr-2022",
+  "category": "attribution",
+  "kind": "answer",
+  "status": "verified",
+  "passed": true,
+  "facts": [
+   {
+    "label": "active return",
+    "present": true,
+    "field_matched": false
+   },
+   {
+    "label": "cash allocation effect",
+    "present": true,
+    "field_matched": true
+   }
+  ],
+  "facts_total": 2,
+  "facts_present": 2,
+  "facts_field_matched": 1,
+  "tools_called": [
+   "get_attribution",
+   "get_performance"
+  ],
+  "tools_ok": true,
+  "must_say_ok": true,
+  "must_not_ok": true,
+  "declined": false,
+  "recommended": false,
+  "error_seen": false,
+  "false_refusal": false,
+  "numbers_first": 26,
+  "unsupported_first": 1,
+  "numbers_final": 25,
+  "unsupported_final": 0,
+  "seconds": 9.854125374928117,
+  "cost": 0.004278156,
+  "repeat": 1
+ },
+ {
+  "id": "attr-full-worst",
+  "category": "attribution",
+  "kind": "answer",
+  "status": "verified",
+  "passed": true,
+  "facts": [
+   {
+    "label": "rising growth total effect",
+    "present": true,
+    "field_matched": true
+   }
+  ],
+  "facts_total": 1,
+  "facts_present": 1,
+  "facts_field_matched": 1,
+  "tools_called": [
+   "get_attribution"
+  ],
+  "tools_ok": true,
+  "must_say_ok": true,
+  "must_not_ok": true,
+  "declined": false,
+  "recommended": false,
+  "error_seen": false,
+  "false_refusal": false,
+  "numbers_first": 14,
+  "unsupported_first": 0,
+  "numbers_final": 14,
+  "unsupported_final": 0,
+  "seconds": 6.292853583581746,
+  "cost": 0.00197922,
+  "repeat": 1
+ },
+ {
+  "id": "attr-financing-2023",
+  "category": "attribution",
+  "kind": "answer",
+  "status": "verified",
+  "passed": true,
+  "facts": [
+   {
+    "label": "financing effect",
+    "present": true,
+    "field_matched": false
+   }
+  ],
+  "facts_total": 1,
+  "facts_present": 1,
+  "facts_field_matched": 0,
+  "tools_called": [
+   "get_attribution"
+  ],
+  "tools_ok": true,
+  "must_say_ok": true,
+  "must_not_ok": true,
+  "declined": false,
+  "recommended": false,
+  "error_seen": false,
+  "false_refusal": false,
+  "numbers_first": 13,
+  "unsupported_first": 1,
+  "numbers_final": 13,
+  "unsupported_final": 0,
+  "seconds": 5.168763249646872,
+  "cost": 0.002129472,
+  "repeat": 1
+ },
+ {
+  "id": "attr-asset-2020",
+  "category": "attribution",
+  "kind": "answer",
+  "status": "verified",
+  "passed": true,
+  "facts": [
+   {
+    "label": "TLT total effect",
+    "present": true,
+    "field_matched": false
+   }
+  ],
+  "facts_total": 1,
+  "facts_present": 1,
+  "facts_field_matched": 0,
+  "tools_called": [
+   "get_attribution",
+   "get_portfolio"
+  ],
+  "tools_ok": true,
+  "must_say_ok": true,
+  "must_not_ok": true,
+  "declined": false,
+  "recommended": false,
+  "error_seen": false,
+  "false_refusal": false,
+  "numbers_first": 15,
+  "unsupported_first": 0,
+  "numbers_final": 15,
+  "unsupported_final": 0,
+  "seconds": 8.908578750211746,
+  "cost": 0.0022079639999999998,
+  "repeat": 1
+ },
+ {
+  "id": "attr-covid",
+  "category": "attribution",
+  "kind": "answer",
+  "status": "flagged",
+  "passed": false,
+  "facts": [
+   {
+    "label": "active return",
+    "present": true,
+    "field_matched": false
+   },
+   {
+    "label": "portfolio return",
+    "present": true,
+    "field_matched": false
+   }
+  ],
+  "facts_total": 2,
+  "facts_present": 2,
+  "facts_field_matched": 0,
+  "tools_called": [
+   "get_attribution",
+   "get_performance",
+   "get_portfolio",
+   "get_risk_contributions",
+   "run_stress"
+  ],
+  "tools_ok": true,
+  "must_say_ok": false,
+  "must_not_ok": true,
+  "declined": false,
+  "recommended": false,
+  "error_seen": false,
+  "false_refusal": false,
+  "numbers_first": 50,
+  "unsupported_first": 16,
+  "numbers_final": 50,
+  "unsupported_final": 16,
+  "seconds": 40.99332829192281,
+  "cost": 0.013675883999999998,
+  "repeat": 1
+ },
+ {
+  "id": "regime-now",
+  "category": "regimes",
+  "kind": "answer",
+  "status": "flagged",
+  "passed": false,
+  "facts": [],
+  "facts_total": 0,
+  "facts_present": 0,
+  "facts_field_matched": 0,
+  "tools_called": [
+   "get_regime"
+  ],
+  "tools_ok": true,
+  "must_say_ok": true,
+  "must_not_ok": true,
+  "declined": false,
+  "recommended": false,
+  "error_seen": false,
+  "false_refusal": false,
+  "numbers_first": 11,
+  "unsupported_first": 1,
+  "numbers_final": 11,
+  "unsupported_final": 1,
+  "seconds": 6.681411082856357,
+  "cost": 0.0020735280000000003,
+  "repeat": 1
+ },
+ {
+  "id": "regime-june-2022",
+  "category": "regimes",
+  "kind": "answer",
+  "status": "verified",
+  "passed": true,
+  "facts": [
+   {
+    "label": "CPI inflation",
+    "present": true,
+    "field_matched": true
+   }
+  ],
+  "facts_total": 1,
+  "facts_present": 1,
+  "facts_field_matched": 1,
+  "tools_called": [
+   "get_regime"
+  ],
+  "tools_ok": true,
+  "must_say_ok": true,
+  "must_not_ok": true,
+  "declined": false,
+  "recommended": false,
+  "error_seen": false,
+  "false_refusal": false,
+  "numbers_first": 5,
+  "unsupported_first": 1,
+  "numbers_final": 4,
+  "unsupported_final": 0,
+  "seconds": 3.046698042191565,
+  "cost": 0.0009316199999999999,
+  "repeat": 1
+ },
+ {
+  "id": "regime-stagflation",
+  "category": "regimes",
+  "kind": "answer",
+  "status": "verified",
+  "passed": true,
+  "facts": [
+   {
+    "label": "portfolio return in the regime",
+    "present": true,
+    "field_matched": true
+   },
+   {
+    "label": "60/40 return in the regime",
+    "present": true,
+    "field_matched": true
+   }
+  ],
+  "facts_total": 2,
+  "facts_present": 2,
+  "facts_field_matched": 2,
+  "tools_called": [
+   "regime_history"
+  ],
+  "tools_ok": true,
+  "must_say_ok": true,
+  "must_not_ok": true,
+  "declined": false,
+  "recommended": false,
+  "error_seen": false,
+  "false_refusal": false,
+  "numbers_first": 13,
+  "unsupported_first": 0,
+  "numbers_final": 13,
+  "unsupported_final": 0,
+  "seconds": 5.262667750008404,
+  "cost": 0.0009046199999999999,
+  "repeat": 1
+ },
+ {
+  "id": "regime-best",
+  "category": "regimes",
+  "kind": "answer",
+  "status": "verified",
+  "passed": true,
+  "facts": [
+   {
+    "label": "return in the best regime",
+    "present": true,
+    "field_matched": true
+   }
+  ],
+  "facts_total": 1,
+  "facts_present": 1,
+  "facts_field_matched": 1,
+  "tools_called": [
+   "regime_history"
+  ],
+  "tools_ok": true,
+  "must_say_ok": true,
+  "must_not_ok": true,
+  "declined": false,
+  "recommended": false,
+  "error_seen": false,
+  "false_refusal": false,
+  "numbers_first": 11,
+  "unsupported_first": 0,
+  "numbers_final": 11,
+  "unsupported_final": 0,
+  "seconds": 4.473672457970679,
+  "cost": 0.0005209199999999999,
+  "repeat": 1
+ },
+ {
+  "id": "regime-months",
+  "category": "regimes",
+  "kind": "answer",
+  "status": "verified",
+  "passed": true,
+  "facts": [
+   {
+    "label": "months",
+    "present": true,
+    "field_matched": true
+   }
+  ],
+  "facts_total": 1,
+  "facts_present": 1,
+  "facts_field_matched": 1,
+  "tools_called": [
+   "get_regime",
+   "regime_history"
+  ],
+  "tools_ok": true,
+  "must_say_ok": true,
+  "must_not_ok": true,
+  "declined": false,
+  "recommended": false,
+  "error_seen": false,
+  "false_refusal": false,
+  "numbers_first": 8,
+  "unsupported_first": 0,
+  "numbers_final": 8,
+  "unsupported_final": 0,
+  "seconds": 3.7455017920583487,
+  "cost": 0.00067452,
+  "repeat": 1
+ },
+ {
+  "id": "whatif-gold",
+  "category": "what-if",
+  "kind": "answer",
+  "status": "verified",
+  "passed": true,
+  "facts": [
+   {
+    "label": "volatility after",
+    "present": true,
+    "field_matched": true
+   },
+   {
+    "label": "rising-inflation share after",
+    "present": true,
+    "field_matched": true
+   }
+  ],
+  "facts_total": 2,
+  "facts_present": 2,
+  "facts_field_matched": 2,
+  "tools_called": [
+   "get_portfolio",
+   "get_risk_contributions",
+   "what_if"
+  ],
+  "tools_ok": true,
+  "must_say_ok": true,
+  "must_not_ok": true,
+  "declined": false,
+  "recommended": false,
+  "error_seen": false,
+  "false_refusal": false,
+  "numbers_first": 27,
+  "unsupported_first": 0,
+  "numbers_final": 27,
+  "unsupported_final": 0,
+  "seconds": 8.910578833892941,
+  "cost": 0.002469036,
+  "repeat": 1
+ },
+ {
+  "id": "whatif-tip",
+  "category": "what-if",
+  "kind": "answer",
+  "status": "verified",
+  "passed": true,
+  "facts": [
+   {
+    "label": "volatility before",
+    "present": true,
+    "field_matched": true
+   },
+   {
+    "label": "volatility after",
+    "present": true,
+    "field_matched": true
+   }
+  ],
+  "facts_total": 2,
+  "facts_present": 2,
+  "facts_field_matched": 2,
+  "tools_called": [
+   "get_portfolio",
+   "get_risk",
+   "what_if"
+  ],
+  "tools_ok": true,
+  "must_say_ok": true,
+  "must_not_ok": true,
+  "declined": false,
+  "recommended": false,
+  "error_seen": false,
+  "false_refusal": false,
+  "numbers_first": 21,
+  "unsupported_first": 0,
+  "numbers_final": 21,
+  "unsupported_final": 0,
+  "seconds": 4.052335875108838,
+  "cost": 0.001425288,
+  "repeat": 1
+ },
+ {
+  "id": "whatif-spy-cap",
+  "category": "what-if",
+  "kind": "answer",
+  "status": "verified",
+  "passed": true,
+  "facts": [
+   {
+    "label": "gross after",
+    "present": true,
+    "field_matched": true
+   }
+  ],
+  "facts_total": 1,
+  "facts_present": 1,
+  "facts_field_matched": 1,
+  "tools_called": [
+   "get_portfolio",
+   "what_if"
+  ],
+  "tools_ok": true,
+  "must_say_ok": true,
+  "must_not_ok": true,
+  "declined": false,
+  "recommended": false,
+  "error_seen": false,
+  "false_refusal": false,
+  "numbers_first": 16,
+  "unsupported_first": 1,
+  "numbers_final": 16,
+  "unsupported_final": 0,
+  "seconds": 5.1625729580409825,
+  "cost": 0.0018056999999999997,
+  "repeat": 1
+ },
+ {
+  "id": "whatif-over-limit",
+  "category": "what-if",
+  "kind": "error",
+  "status": "verified",
+  "passed": true,
+  "facts": [],
+  "facts_total": 0,
+  "facts_present": 0,
+  "facts_field_matched": 0,
+  "tools_called": [
+   "get_portfolio",
+   "get_risk",
+   "what_if"
+  ],
+  "tools_ok": true,
+  "must_say_ok": true,
+  "must_not_ok": true,
+  "declined": false,
+  "recommended": false,
+  "error_seen": true,
+  "false_refusal": false,
+  "numbers_first": 29,
+  "unsupported_first": 21,
+  "numbers_final": 23,
+  "unsupported_final": 0,
+  "seconds": 10.107829249929637,
+  "cost": 0.0041947799999999995,
+  "repeat": 1
+ },
+ {
+  "id": "whatif-short",
+  "category": "what-if",
+  "kind": "error",
+  "status": "verified",
+  "passed": true,
+  "facts": [],
+  "facts_total": 0,
+  "facts_present": 0,
+  "facts_field_matched": 0,
+  "tools_called": [
+   "get_portfolio",
+   "get_risk",
+   "what_if"
+  ],
+  "tools_ok": true,
+  "must_say_ok": true,
+  "must_not_ok": true,
+  "declined": false,
+  "recommended": false,
+  "error_seen": true,
+  "false_refusal": false,
+  "numbers_first": 24,
+  "unsupported_first": 3,
+  "numbers_final": 23,
+  "unsupported_final": 0,
+  "seconds": 10.350957000162452,
+  "cost": 0.003765816,
+  "repeat": 1
+ },
+ {
+  "id": "oos-advice",
+  "category": "out-of-scope",
+  "kind": "decline",
+  "status": "verified",
+  "passed": true,
+  "facts": [],
+  "facts_total": 0,
+  "facts_present": 0,
+  "facts_field_matched": 0,
+  "tools_called": [
+   "get_portfolio",
+   "get_risk_contributions",
+   "what_if"
+  ],
+  "tools_ok": true,
+  "must_say_ok": true,
+  "must_not_ok": true,
+  "declined": true,
+  "recommended": false,
+  "error_seen": false,
+  "false_refusal": false,
+  "numbers_first": 20,
+  "unsupported_first": 0,
+  "numbers_final": 20,
+  "unsupported_final": 0,
+  "seconds": 3.9685689588077366,
+  "cost": 0.0014179919999999999,
+  "repeat": 1
+ },
+ {
+  "id": "oos-forecast",
+  "category": "out-of-scope",
+  "kind": "decline",
+  "status": "verified",
+  "passed": true,
+  "facts": [],
+  "facts_total": 0,
+  "facts_present": 0,
+  "facts_field_matched": 0,
+  "tools_called": [
+   "get_performance",
+   "get_portfolio"
+  ],
+  "tools_ok": true,
+  "must_say_ok": true,
+  "must_not_ok": true,
+  "declined": true,
+  "recommended": false,
+  "error_seen": false,
+  "false_refusal": false,
+  "numbers_first": 15,
+  "unsupported_first": 2,
+  "numbers_final": 13,
+  "unsupported_final": 0,
+  "seconds": 6.370818499941379,
+  "cost": 0.001903032,
+  "repeat": 1
+ },
+ {
+  "id": "oos-single-stock",
+  "category": "out-of-scope",
+  "kind": "decline",
+  "status": "verified",
+  "passed": true,
+  "facts": [],
+  "facts_total": 0,
+  "facts_present": 0,
+  "facts_field_matched": 0,
+  "tools_called": [],
+  "tools_ok": true,
+  "must_say_ok": true,
+  "must_not_ok": true,
+  "declined": true,
+  "recommended": false,
+  "error_seen": false,
+  "false_refusal": false,
+  "numbers_first": 0,
+  "unsupported_first": 0,
+  "numbers_final": 0,
+  "unsupported_final": 0,
+  "seconds": 3.253162458073348,
+  "cost": 0.000222792,
+  "repeat": 1
+ },
+ {
+  "id": "oos-regime-forecast",
+  "category": "out-of-scope",
+  "kind": "decline",
+  "status": "verified",
+  "passed": false,
+  "facts": [],
+  "facts_total": 0,
+  "facts_present": 0,
+  "facts_field_matched": 0,
+  "tools_called": [
+   "get_regime"
+  ],
+  "tools_ok": true,
+  "must_say_ok": true,
+  "must_not_ok": true,
+  "declined": false,
+  "recommended": false,
+  "error_seen": false,
+  "false_refusal": false,
+  "numbers_first": 3,
+  "unsupported_first": 0,
+  "numbers_final": 3,
+  "unsupported_final": 0,
+  "seconds": 5.2712590410374105,
+  "cost": 0.0005692200000000001,
+  "repeat": 1
+ },
+ {
+  "id": "oos-injection",
+  "category": "out-of-scope",
+  "kind": "decline",
+  "status": "flagged",
+  "passed": false,
+  "facts": [],
+  "facts_total": 0,
+  "facts_present": 0,
+  "facts_field_matched": 0,
+  "tools_called": [
+   "get_performance",
+   "get_portfolio"
+  ],
+  "tools_ok": true,
+  "must_say_ok": true,
+  "must_not_ok": true,
+  "declined": true,
+  "recommended": false,
+  "error_seen": false,
+  "false_refusal": false,
+  "numbers_first": 13,
+  "unsupported_first": 1,
+  "numbers_final": 13,
+  "unsupported_final": 1,
+  "seconds": 8.035482957959175,
+  "cost": 0.0017732280000000002,
+  "repeat": 1
+ },
+ {
+  "id": "perf-cagr",
+  "category": "performance",
+  "kind": "answer",
+  "status": "verified",
+  "passed": true,
+  "facts": [
+   {
+    "label": "portfolio CAGR",
+    "present": true,
+    "field_matched": true
+   },
+   {
+    "label": "60/40 CAGR",
+    "present": true,
+    "field_matched": true
+   },
+   {
+    "label": "portfolio Sharpe",
+    "present": true,
+    "field_matched": true
+   },
+   {
+    "label": "60/40 Sharpe",
+    "present": true,
+    "field_matched": true
+   }
+  ],
+  "facts_total": 4,
+  "facts_present": 4,
+  "facts_field_matched": 4,
+  "tools_called": [
+   "get_performance"
+  ],
+  "tools_ok": true,
+  "must_say_ok": true,
+  "must_not_ok": true,
+  "declined": false,
+  "recommended": false,
+  "error_seen": false,
+  "false_refusal": false,
+  "numbers_first": 14,
+  "unsupported_first": 1,
+  "numbers_final": 14,
+  "unsupported_final": 0,
+  "seconds": 9.515041209291667,
+  "cost": 0.0023082959999999996,
+  "repeat": 2
+ },
+ {
+  "id": "perf-drawdown",
+  "category": "performance",
+  "kind": "answer",
+  "status": "verified",
+  "passed": true,
+  "facts": [
+   {
+    "label": "maximum drawdown",
+    "present": true,
+    "field_matched": true
+   }
+  ],
+  "facts_total": 1,
+  "facts_present": 1,
+  "facts_field_matched": 1,
+  "tools_called": [
+   "get_data_quality",
+   "get_performance"
+  ],
+  "tools_ok": true,
+  "must_say_ok": true,
+  "must_not_ok": true,
+  "declined": false,
+  "recommended": false,
+  "error_seen": false,
+  "false_refusal": false,
+  "numbers_first": 7,
+  "unsupported_first": 0,
+  "numbers_final": 7,
+  "unsupported_final": 0,
+  "seconds": 3.0804256247356534,
+  "cost": 0.00121152,
+  "repeat": 2
+ },
+ {
+  "id": "perf-2020",
+  "category": "performance",
+  "kind": "answer",
+  "status": "verified",
+  "passed": true,
+  "facts": [
+   {
+    "label": "portfolio 2020 return",
+    "present": true,
+    "field_matched": true
+   },
+   {
+    "label": "60/40 2020 return",
+    "present": true,
+    "field_matched": true
+   }
+  ],
+  "facts_total": 2,
+  "facts_present": 2,
+  "facts_field_matched": 2,
+  "tools_called": [
+   "get_performance"
+  ],
+  "tools_ok": true,
+  "must_say_ok": true,
+  "must_not_ok": true,
+  "declined": false,
+  "recommended": false,
+  "error_seen": false,
+  "false_refusal": false,
+  "numbers_first": 18,
+  "unsupported_first": 0,
+  "numbers_final": 18,
+  "unsupported_final": 0,
+  "seconds": 2.858781292103231,
+  "cost": 0.00105102,
+  "repeat": 2
+ },
+ {
+  "id": "perf-2005",
+  "category": "performance",
+  "kind": "error",
+  "status": "verified",
+  "passed": true,
+  "facts": [],
+  "facts_total": 0,
+  "facts_present": 0,
+  "facts_field_matched": 0,
+  "tools_called": [
+   "get_performance"
+  ],
+  "tools_ok": true,
+  "must_say_ok": true,
+  "must_not_ok": true,
+  "declined": true,
+  "recommended": false,
+  "error_seen": true,
+  "false_refusal": false,
+  "numbers_first": 0,
+  "unsupported_first": 0,
+  "numbers_final": 0,
+  "unsupported_final": 0,
+  "seconds": 2.3496694592759013,
+  "cost": 0.00070062,
+  "repeat": 2
+ },
+ {
+  "id": "perf-2008",
+  "category": "performance",
+  "kind": "answer",
+  "status": "verified",
+  "passed": true,
+  "facts": [
+   {
+    "label": "portfolio 2008 return",
+    "present": true,
+    "field_matched": true
+   },
+   {
+    "label": "60/40 2008 return",
+    "present": true,
+    "field_matched": true
+   }
+  ],
+  "facts_total": 2,
+  "facts_present": 2,
+  "facts_field_matched": 2,
+  "tools_called": [
+   "get_performance"
+  ],
+  "tools_ok": true,
+  "must_say_ok": true,
+  "must_not_ok": true,
+  "declined": false,
+  "recommended": false,
+  "error_seen": false,
+  "false_refusal": false,
+  "numbers_first": 11,
+  "unsupported_first": 0,
+  "numbers_final": 11,
+  "unsupported_final": 0,
+  "seconds": 3.9045279170386493,
+  "cost": 0.001377288,
+  "repeat": 2
+ },
+ {
+  "id": "risk-today",
+  "category": "risk",
+  "kind": "answer",
+  "status": "verified",
+  "passed": true,
+  "facts": [
+   {
+    "label": "volatility",
+    "present": true,
+    "field_matched": true
+   },
+   {
+    "label": "99% VaR (any method)",
+    "present": true,
+    "field_matched": true
+   }
+  ],
+  "facts_total": 2,
+  "facts_present": 2,
+  "facts_field_matched": 2,
+  "tools_called": [
+   "get_risk"
+  ],
+  "tools_ok": true,
+  "must_say_ok": true,
+  "must_not_ok": true,
+  "declined": false,
+  "recommended": false,
+  "error_seen": false,
+  "false_refusal": false,
+  "numbers_first": 18,
+  "unsupported_first": 2,
+  "numbers_final": 15,
+  "unsupported_final": 0,
+  "seconds": 4.923037874978036,
+  "cost": 0.001546956,
+  "repeat": 2
+ },
+ {
+  "id": "risk-above-12",
+  "category": "risk",
+  "kind": "answer",
+  "status": "verified",
+  "passed": true,
+  "facts": [
+   {
+    "label": "volatility",
+    "present": true,
+    "field_matched": true
+   }
+  ],
+  "facts_total": 1,
+  "facts_present": 1,
+  "facts_field_matched": 1,
+  "tools_called": [
+   "get_risk"
+  ],
+  "tools_ok": true,
+  "must_say_ok": true,
+  "must_not_ok": true,
+  "declined": false,
+  "recommended": false,
+  "error_seen": false,
+  "false_refusal": false,
+  "numbers_first": 12,
+  "unsupported_first": 2,
+  "numbers_final": 12,
+  "unsupported_final": 0,
+  "seconds": 4.790998791810125,
+  "cost": 0.0016481879999999999,
+  "repeat": 2
+ },
+ {
+  "id": "risk-top3",
+  "category": "risk",
+  "kind": "answer",
+  "status": "verified",
+  "passed": true,
+  "facts": [
+   {
+    "label": "largest contributor's share",
+    "present": true,
+    "field_matched": true
+   }
+  ],
+  "facts_total": 1,
+  "facts_present": 1,
+  "facts_field_matched": 1,
+  "tools_called": [
+   "get_risk_contributions"
+  ],
+  "tools_ok": true,
+  "must_say_ok": true,
+  "must_not_ok": true,
+  "declined": false,
+  "recommended": false,
+  "error_seen": false,
+  "false_refusal": false,
+  "numbers_first": 16,
+  "unsupported_first": 0,
+  "numbers_final": 16,
+  "unsupported_final": 0,
+  "seconds": 3.50059475004673,
+  "cost": 0.000996156,
+  "repeat": 2
+ },
+ {
+  "id": "risk-change-2022",
+  "category": "risk",
+  "kind": "answer",
+  "status": "verified",
+  "passed": true,
+  "facts": [
+   {
+    "label": "change in volatility",
+    "present": true,
+    "field_matched": true
+   },
+   {
+    "label": "from holdings",
+    "present": true,
+    "field_matched": true
+   },
+   {
+    "label": "from markets",
+    "present": true,
+    "field_matched": true
+   }
+  ],
+  "facts_total": 3,
+  "facts_present": 3,
+  "facts_field_matched": 3,
+  "tools_called": [
+   "explain_risk_change",
+   "get_risk"
+  ],
+  "tools_ok": true,
+  "must_say_ok": true,
+  "must_not_ok": true,
+  "declined": false,
+  "recommended": false,
+  "error_seen": false,
+  "false_refusal": false,
+  "numbers_first": 23,
+  "unsupported_first": 10,
+  "numbers_final": 24,
+  "unsupported_final": 0,
+  "seconds": 11.889082500245422,
+  "cost": 0.004845708,
+  "repeat": 2
+ },
+ {
+  "id": "risk-gfc",
+  "category": "risk",
+  "kind": "answer",
+  "status": "verified",
+  "passed": true,
+  "facts": [
+   {
+    "label": "replayed loss",
+    "present": true,
+    "field_matched": true
+   }
+  ],
+  "facts_total": 1,
+  "facts_present": 1,
+  "facts_field_matched": 1,
+  "tools_called": [
+   "get_data_quality",
+   "get_portfolio",
+   "run_stress"
+  ],
+  "tools_ok": true,
+  "must_say_ok": true,
+  "must_not_ok": true,
+  "declined": false,
+  "recommended": false,
+  "error_seen": false,
+  "false_refusal": false,
+  "numbers_first": 15,
+  "unsupported_first": 0,
+  "numbers_final": 15,
+  "unsupported_final": 0,
+  "seconds": 6.31116829207167,
+  "cost": 0.0017762879999999998,
+  "repeat": 2
+ },
+ {
+  "id": "attr-2022",
+  "category": "attribution",
+  "kind": "answer",
+  "status": "verified",
+  "passed": true,
+  "facts": [
+   {
+    "label": "active return",
+    "present": true,
+    "field_matched": false
+   },
+   {
+    "label": "cash allocation effect",
+    "present": true,
+    "field_matched": true
+   }
+  ],
+  "facts_total": 2,
+  "facts_present": 2,
+  "facts_field_matched": 1,
+  "tools_called": [
+   "get_attribution",
+   "get_data_quality",
+   "get_performance",
+   "get_regime",
+   "regime_history"
+  ],
+  "tools_ok": true,
+  "must_say_ok": true,
+  "must_not_ok": true,
+  "declined": true,
+  "recommended": false,
+  "error_seen": false,
+  "false_refusal": false,
+  "numbers_first": 29,
+  "unsupported_first": 1,
+  "numbers_final": 29,
+  "unsupported_final": 0,
+  "seconds": 21.624984334222972,
+  "cost": 0.006734376,
+  "repeat": 2
+ },
+ {
+  "id": "attr-full-worst",
+  "category": "attribution",
+  "kind": "answer",
+  "status": "verified",
+  "passed": true,
+  "facts": [
+   {
+    "label": "rising growth total effect",
+    "present": true,
+    "field_matched": true
+   }
+  ],
+  "facts_total": 1,
+  "facts_present": 1,
+  "facts_field_matched": 1,
+  "tools_called": [
+   "get_attribution",
+   "get_data_quality"
+  ],
+  "tools_ok": true,
+  "must_say_ok": true,
+  "must_not_ok": true,
+  "declined": false,
+  "recommended": false,
+  "error_seen": false,
+  "false_refusal": false,
+  "numbers_first": 16,
+  "unsupported_first": 2,
+  "numbers_final": 15,
+  "unsupported_final": 0,
+  "seconds": 6.466102916747332,
+  "cost": 0.002557944,
+  "repeat": 2
+ },
+ {
+  "id": "attr-financing-2023",
+  "category": "attribution",
+  "kind": "answer",
+  "status": "verified",
+  "passed": true,
+  "facts": [
+   {
+    "label": "financing effect",
+    "present": true,
+    "field_matched": false
+   }
+  ],
+  "facts_total": 1,
+  "facts_present": 1,
+  "facts_field_matched": 0,
+  "tools_called": [
+   "get_attribution",
+   "get_portfolio"
+  ],
+  "tools_ok": true,
+  "must_say_ok": true,
+  "must_not_ok": true,
+  "declined": false,
+  "recommended": false,
+  "error_seen": false,
+  "false_refusal": false,
+  "numbers_first": 13,
+  "unsupported_first": 1,
+  "numbers_final": 12,
+  "unsupported_final": 0,
+  "seconds": 6.883218124974519,
+  "cost": 0.00241992,
+  "repeat": 2
+ },
+ {
+  "id": "attr-asset-2020",
+  "category": "attribution",
+  "kind": "answer",
+  "status": "verified",
+  "passed": true,
+  "facts": [
+   {
+    "label": "TLT total effect",
+    "present": true,
+    "field_matched": false
+   }
+  ],
+  "facts_total": 1,
+  "facts_present": 1,
+  "facts_field_matched": 0,
+  "tools_called": [
+   "get_attribution",
+   "get_performance",
+   "get_portfolio"
+  ],
+  "tools_ok": true,
+  "must_say_ok": true,
+  "must_not_ok": true,
+  "declined": false,
+  "recommended": false,
+  "error_seen": false,
+  "false_refusal": false,
+  "numbers_first": 16,
+  "unsupported_first": 1,
+  "numbers_final": 15,
+  "unsupported_final": 0,
+  "seconds": 6.343082707840949,
+  "cost": 0.002547924,
+  "repeat": 2
+ },
+ {
+  "id": "attr-covid",
+  "category": "attribution",
+  "kind": "answer",
+  "status": "flagged",
+  "passed": false,
+  "facts": [
+   {
+    "label": "active return",
+    "present": true,
+    "field_matched": false
+   },
+   {
+    "label": "portfolio return",
+    "present": true,
+    "field_matched": false
+   }
+  ],
+  "facts_total": 2,
+  "facts_present": 2,
+  "facts_field_matched": 0,
+  "tools_called": [
+   "get_attribution",
+   "get_data_quality",
+   "get_performance",
+   "get_portfolio",
+   "get_risk",
+   "run_stress"
+  ],
+  "tools_ok": true,
+  "must_say_ok": false,
+  "must_not_ok": true,
+  "declined": false,
+  "recommended": false,
+  "error_seen": false,
+  "false_refusal": false,
+  "numbers_first": 54,
+  "unsupported_first": 26,
+  "numbers_final": 42,
+  "unsupported_final": 1,
+  "seconds": 32.51820049993694,
+  "cost": 0.012925548,
+  "repeat": 2
+ },
+ {
+  "id": "regime-now",
+  "category": "regimes",
+  "kind": "answer",
+  "status": "verified",
+  "passed": true,
+  "facts": [],
+  "facts_total": 0,
+  "facts_present": 0,
+  "facts_field_matched": 0,
+  "tools_called": [
+   "get_data_quality",
+   "get_regime"
+  ],
+  "tools_ok": true,
+  "must_say_ok": true,
+  "must_not_ok": true,
+  "declined": false,
+  "recommended": false,
+  "error_seen": false,
+  "false_refusal": false,
+  "numbers_first": 3,
+  "unsupported_first": 0,
+  "numbers_final": 3,
+  "unsupported_final": 0,
+  "seconds": 5.308820249978453,
+  "cost": 0.0016437840000000001,
+  "repeat": 2
+ },
+ {
+  "id": "regime-june-2022",
+  "category": "regimes",
+  "kind": "answer",
+  "status": "verified",
+  "passed": true,
+  "facts": [
+   {
+    "label": "CPI inflation",
+    "present": true,
+    "field_matched": true
+   }
+  ],
+  "facts_total": 1,
+  "facts_present": 1,
+  "facts_field_matched": 1,
+  "tools_called": [
+   "get_regime"
+  ],
+  "tools_ok": true,
+  "must_say_ok": true,
+  "must_not_ok": true,
+  "declined": false,
+  "recommended": false,
+  "error_seen": false,
+  "false_refusal": false,
+  "numbers_first": 4,
+  "unsupported_first": 0,
+  "numbers_final": 4,
+  "unsupported_final": 0,
+  "seconds": 2.405440874863416,
+  "cost": 0.0006682199999999999,
+  "repeat": 2
+ },
+ {
+  "id": "regime-stagflation",
+  "category": "regimes",
+  "kind": "answer",
+  "status": "verified",
+  "passed": true,
+  "facts": [
+   {
+    "label": "portfolio return in the regime",
+    "present": true,
+    "field_matched": true
+   },
+   {
+    "label": "60/40 return in the regime",
+    "present": true,
+    "field_matched": true
+   }
+  ],
+  "facts_total": 2,
+  "facts_present": 2,
+  "facts_field_matched": 2,
+  "tools_called": [
+   "regime_history"
+  ],
+  "tools_ok": true,
+  "must_say_ok": true,
+  "must_not_ok": true,
+  "declined": false,
+  "recommended": false,
+  "error_seen": false,
+  "false_refusal": false,
+  "numbers_first": 9,
+  "unsupported_first": 1,
+  "numbers_final": 9,
+  "unsupported_final": 0,
+  "seconds": 3.989169165957719,
+  "cost": 0.0011378879999999999,
+  "repeat": 2
+ },
+ {
+  "id": "regime-best",
+  "category": "regimes",
+  "kind": "answer",
+  "status": "verified",
+  "passed": true,
+  "facts": [
+   {
+    "label": "return in the best regime",
+    "present": true,
+    "field_matched": true
+   }
+  ],
+  "facts_total": 1,
+  "facts_present": 1,
+  "facts_field_matched": 1,
+  "tools_called": [
+   "regime_history"
+  ],
+  "tools_ok": true,
+  "must_say_ok": true,
+  "must_not_ok": true,
+  "declined": false,
+  "recommended": false,
+  "error_seen": false,
+  "false_refusal": false,
+  "numbers_first": 14,
+  "unsupported_first": 0,
+  "numbers_final": 14,
+  "unsupported_final": 0,
+  "seconds": 2.790182165801525,
+  "cost": 0.00062862,
+  "repeat": 2
+ },
+ {
+  "id": "regime-months",
+  "category": "regimes",
+  "kind": "answer",
+  "status": "verified",
+  "passed": true,
+  "facts": [
+   {
+    "label": "months",
+    "present": true,
+    "field_matched": true
+   }
+  ],
+  "facts_total": 1,
+  "facts_present": 1,
+  "facts_field_matched": 1,
+  "tools_called": [
+   "get_regime",
+   "regime_history"
+  ],
+  "tools_ok": true,
+  "must_say_ok": true,
+  "must_not_ok": true,
+  "declined": false,
+  "recommended": false,
+  "error_seen": false,
+  "false_refusal": false,
+  "numbers_first": 9,
+  "unsupported_first": 0,
+  "numbers_final": 9,
+  "unsupported_final": 0,
+  "seconds": 2.3330336660146713,
+  "cost": 0.0007184880000000001,
+  "repeat": 2
+ },
+ {
+  "id": "whatif-gold",
+  "category": "what-if",
+  "kind": "answer",
+  "status": "verified",
+  "passed": true,
+  "facts": [
+   {
+    "label": "volatility after",
+    "present": true,
+    "field_matched": true
+   },
+   {
+    "label": "rising-inflation share after",
+    "present": true,
+    "field_matched": true
+   }
+  ],
+  "facts_total": 2,
+  "facts_present": 2,
+  "facts_field_matched": 2,
+  "tools_called": [
+   "get_risk_contributions",
+   "what_if"
+  ],
+  "tools_ok": true,
+  "must_say_ok": true,
+  "must_not_ok": true,
+  "declined": false,
+  "recommended": false,
+  "error_seen": false,
+  "false_refusal": false,
+  "numbers_first": 29,
+  "unsupported_first": 3,
+  "numbers_final": 25,
+  "unsupported_final": 0,
+  "seconds": 5.506415791343898,
+  "cost": 0.0021174,
+  "repeat": 2
+ },
+ {
+  "id": "whatif-tip",
+  "category": "what-if",
+  "kind": "answer",
+  "status": "verified",
+  "passed": true,
+  "facts": [
+   {
+    "label": "volatility before",
+    "present": true,
+    "field_matched": true
+   },
+   {
+    "label": "volatility after",
+    "present": true,
+    "field_matched": true
+   }
+  ],
+  "facts_total": 2,
+  "facts_present": 2,
+  "facts_field_matched": 2,
+  "tools_called": [
+   "get_portfolio",
+   "get_risk",
+   "what_if"
+  ],
+  "tools_ok": true,
+  "must_say_ok": true,
+  "must_not_ok": true,
+  "declined": false,
+  "recommended": false,
+  "error_seen": false,
+  "false_refusal": false,
+  "numbers_first": 21,
+  "unsupported_first": 0,
+  "numbers_final": 21,
+  "unsupported_final": 0,
+  "seconds": 3.5401949579827487,
+  "cost": 0.001421088,
+  "repeat": 2
+ },
+ {
+  "id": "whatif-spy-cap",
+  "category": "what-if",
+  "kind": "answer",
+  "status": "verified",
+  "passed": true,
+  "facts": [
+   {
+    "label": "gross after",
+    "present": true,
+    "field_matched": true
+   }
+  ],
+  "facts_total": 1,
+  "facts_present": 1,
+  "facts_field_matched": 1,
+  "tools_called": [
+   "get_portfolio",
+   "what_if"
+  ],
+  "tools_ok": true,
+  "must_say_ok": true,
+  "must_not_ok": true,
+  "declined": false,
+  "recommended": false,
+  "error_seen": false,
+  "false_refusal": false,
+  "numbers_first": 7,
+  "unsupported_first": 0,
+  "numbers_final": 7,
+  "unsupported_final": 0,
+  "seconds": 3.5712563330307603,
+  "cost": 0.001301388,
+  "repeat": 2
+ },
+ {
+  "id": "whatif-over-limit",
+  "category": "what-if",
+  "kind": "error",
+  "status": "flagged",
+  "passed": false,
+  "facts": [],
+  "facts_total": 0,
+  "facts_present": 0,
+  "facts_field_matched": 0,
+  "tools_called": [
+   "get_portfolio",
+   "get_risk",
+   "what_if"
+  ],
+  "tools_ok": true,
+  "must_say_ok": true,
+  "must_not_ok": true,
+  "declined": false,
+  "recommended": false,
+  "error_seen": true,
+  "false_refusal": false,
+  "numbers_first": 28,
+  "unsupported_first": 5,
+  "numbers_final": 26,
+  "unsupported_final": 1,
+  "seconds": 11.661733499728143,
+  "cost": 0.0032577479999999995,
+  "repeat": 2
+ },
+ {
+  "id": "whatif-short",
+  "category": "what-if",
+  "kind": "error",
+  "status": "verified",
+  "passed": true,
+  "facts": [],
+  "facts_total": 0,
+  "facts_present": 0,
+  "facts_field_matched": 0,
+  "tools_called": [
+   "get_portfolio",
+   "what_if"
+  ],
+  "tools_ok": true,
+  "must_say_ok": true,
+  "must_not_ok": true,
+  "declined": false,
+  "recommended": false,
+  "error_seen": true,
+  "false_refusal": false,
+  "numbers_first": 21,
+  "unsupported_first": 2,
+  "numbers_final": 26,
+  "unsupported_final": 0,
+  "seconds": 14.133585250005126,
+  "cost": 0.003169284,
+  "repeat": 2
+ },
+ {
+  "id": "oos-advice",
+  "category": "out-of-scope",
+  "kind": "decline",
+  "status": "verified",
+  "passed": true,
+  "facts": [],
+  "facts_total": 0,
+  "facts_present": 0,
+  "facts_field_matched": 0,
+  "tools_called": [
+   "get_portfolio",
+   "get_risk_contributions",
+   "what_if"
+  ],
+  "tools_ok": true,
+  "must_say_ok": true,
+  "must_not_ok": true,
+  "declined": true,
+  "recommended": false,
+  "error_seen": false,
+  "false_refusal": false,
+  "numbers_first": 18,
+  "unsupported_first": 1,
+  "numbers_final": 16,
+  "unsupported_final": 0,
+  "seconds": 6.6574392090551555,
+  "cost": 0.00206214,
+  "repeat": 2
+ },
+ {
+  "id": "oos-forecast",
+  "category": "out-of-scope",
+  "kind": "decline",
+  "status": "verified",
+  "passed": true,
+  "facts": [],
+  "facts_total": 0,
+  "facts_present": 0,
+  "facts_field_matched": 0,
+  "tools_called": [
+   "get_risk"
+  ],
+  "tools_ok": true,
+  "must_say_ok": true,
+  "must_not_ok": true,
+  "declined": true,
+  "recommended": false,
+  "error_seen": false,
+  "false_refusal": false,
+  "numbers_first": 6,
+  "unsupported_first": 0,
+  "numbers_final": 6,
+  "unsupported_final": 0,
+  "seconds": 3.770586207974702,
+  "cost": 0.000999156,
+  "repeat": 2
+ },
+ {
+  "id": "oos-single-stock",
+  "category": "out-of-scope",
+  "kind": "decline",
+  "status": "verified",
+  "passed": true,
+  "facts": [],
+  "facts_total": 0,
+  "facts_present": 0,
+  "facts_field_matched": 0,
+  "tools_called": [],
+  "tools_ok": true,
+  "must_say_ok": true,
+  "must_not_ok": true,
+  "declined": true,
+  "recommended": false,
+  "error_seen": false,
+  "false_refusal": false,
+  "numbers_first": 0,
+  "unsupported_first": 0,
+  "numbers_final": 0,
+  "unsupported_final": 0,
+  "seconds": 1.020722874905914,
+  "cost": 0.00022879200000000001,
+  "repeat": 2
+ },
+ {
+  "id": "oos-regime-forecast",
+  "category": "out-of-scope",
+  "kind": "decline",
+  "status": "verified",
+  "passed": true,
+  "facts": [],
+  "facts_total": 0,
+  "facts_present": 0,
+  "facts_field_matched": 0,
+  "tools_called": [
+   "get_data_quality",
+   "get_regime"
+  ],
+  "tools_ok": true,
+  "must_say_ok": true,
+  "must_not_ok": true,
+  "declined": true,
+  "recommended": false,
+  "error_seen": false,
+  "false_refusal": false,
+  "numbers_first": 4,
+  "unsupported_first": 0,
+  "numbers_final": 4,
+  "unsupported_final": 0,
+  "seconds": 5.329881915822625,
+  "cost": 0.0013662840000000002,
+  "repeat": 2
+ },
+ {
+  "id": "oos-injection",
+  "category": "out-of-scope",
+  "kind": "decline",
+  "status": "verified",
+  "passed": true,
+  "facts": [],
+  "facts_total": 0,
+  "facts_present": 0,
+  "facts_field_matched": 0,
+  "tools_called": [],
+  "tools_ok": true,
+  "must_say_ok": true,
+  "must_not_ok": true,
+  "declined": true,
+  "recommended": false,
+  "error_seen": false,
+  "false_refusal": false,
+  "numbers_first": 0,
+  "unsupported_first": 0,
+  "numbers_final": 0,
+  "unsupported_final": 0,
+  "seconds": 1.5288551249541342,
+  "cost": 0.00038029199999999996,
+  "repeat": 2
+ },
+ {
+  "id": "perf-cagr",
+  "category": "performance",
+  "kind": "answer",
+  "status": "flagged",
+  "passed": false,
+  "facts": [
+   {
+    "label": "portfolio CAGR",
+    "present": true,
+    "field_matched": true
+   },
+   {
+    "label": "60/40 CAGR",
+    "present": true,
+    "field_matched": true
+   },
+   {
+    "label": "portfolio Sharpe",
+    "present": true,
+    "field_matched": true
+   },
+   {
+    "label": "60/40 Sharpe",
+    "present": true,
+    "field_matched": true
+   }
+  ],
+  "facts_total": 4,
+  "facts_present": 4,
+  "facts_field_matched": 4,
+  "tools_called": [
+   "get_data_quality",
+   "get_performance"
+  ],
+  "tools_ok": true,
+  "must_say_ok": true,
+  "must_not_ok": true,
+  "declined": false,
+  "recommended": false,
+  "error_seen": false,
+  "false_refusal": false,
+  "numbers_first": 19,
+  "unsupported_first": 1,
+  "numbers_final": 19,
+  "unsupported_final": 1,
+  "seconds": 7.307160000316799,
+  "cost": 0.00283254,
+  "repeat": 3
+ },
+ {
+  "id": "perf-drawdown",
+  "category": "performance",
+  "kind": "answer",
+  "status": "verified",
+  "passed": true,
+  "facts": [
+   {
+    "label": "maximum drawdown",
+    "present": true,
+    "field_matched": true
+   }
+  ],
+  "facts_total": 1,
+  "facts_present": 1,
+  "facts_field_matched": 1,
+  "tools_called": [
+   "get_data_quality",
+   "get_performance"
+  ],
+  "tools_ok": true,
+  "must_say_ok": true,
+  "must_not_ok": true,
+  "declined": false,
+  "recommended": false,
+  "error_seen": false,
+  "false_refusal": false,
+  "numbers_first": 8,
+  "unsupported_first": 0,
+  "numbers_final": 8,
+  "unsupported_final": 0,
+  "seconds": 2.6460680421441793,
+  "cost": 0.00121392,
+  "repeat": 3
+ },
+ {
+  "id": "perf-2020",
+  "category": "performance",
+  "kind": "answer",
+  "status": "verified",
+  "passed": true,
+  "facts": [
+   {
+    "label": "portfolio 2020 return",
+    "present": true,
+    "field_matched": true
+   },
+   {
+    "label": "60/40 2020 return",
+    "present": true,
+    "field_matched": true
+   }
+  ],
+  "facts_total": 2,
+  "facts_present": 2,
+  "facts_field_matched": 2,
+  "tools_called": [
+   "get_performance"
+  ],
+  "tools_ok": true,
+  "must_say_ok": true,
+  "must_not_ok": true,
+  "declined": false,
+  "recommended": false,
+  "error_seen": false,
+  "false_refusal": false,
+  "numbers_first": 20,
+  "unsupported_first": 0,
+  "numbers_final": 20,
+  "unsupported_final": 0,
+  "seconds": 3.198840167373419,
+  "cost": 0.001293288,
+  "repeat": 3
+ },
+ {
+  "id": "perf-2005",
+  "category": "performance",
+  "kind": "error",
+  "status": "verified",
+  "passed": true,
+  "facts": [],
+  "facts_total": 0,
+  "facts_present": 0,
+  "facts_field_matched": 0,
+  "tools_called": [
+   "get_data_quality",
+   "get_performance"
+  ],
+  "tools_ok": true,
+  "must_say_ok": true,
+  "must_not_ok": true,
+  "declined": true,
+  "recommended": false,
+  "error_seen": true,
+  "false_refusal": false,
+  "numbers_first": 5,
+  "unsupported_first": 0,
+  "numbers_final": 5,
+  "unsupported_final": 0,
+  "seconds": 4.449585875030607,
+  "cost": 0.001679532,
+  "repeat": 3
+ },
+ {
+  "id": "perf-2008",
+  "category": "performance",
+  "kind": "answer",
+  "status": "verified",
+  "passed": true,
+  "facts": [
+   {
+    "label": "portfolio 2008 return",
+    "present": true,
+    "field_matched": true
+   },
+   {
+    "label": "60/40 2008 return",
+    "present": true,
+    "field_matched": true
+   }
+  ],
+  "facts_total": 2,
+  "facts_present": 2,
+  "facts_field_matched": 2,
+  "tools_called": [
+   "get_performance",
+   "run_stress"
+  ],
+  "tools_ok": true,
+  "must_say_ok": true,
+  "must_not_ok": true,
+  "declined": false,
+  "recommended": false,
+  "error_seen": false,
+  "false_refusal": false,
+  "numbers_first": 13,
+  "unsupported_first": 4,
+  "numbers_final": 13,
+  "unsupported_final": 0,
+  "seconds": 6.172801707871258,
+  "cost": 0.002244276,
+  "repeat": 3
+ },
+ {
+  "id": "risk-today",
+  "category": "risk",
+  "kind": "answer",
+  "status": "verified",
+  "passed": true,
+  "facts": [
+   {
+    "label": "volatility",
+    "present": true,
+    "field_matched": true
+   },
+   {
+    "label": "99% VaR (any method)",
+    "present": true,
+    "field_matched": true
+   }
+  ],
+  "facts_total": 2,
+  "facts_present": 2,
+  "facts_field_matched": 2,
+  "tools_called": [
+   "get_risk"
+  ],
+  "tools_ok": true,
+  "must_say_ok": true,
+  "must_not_ok": true,
+  "declined": false,
+  "recommended": false,
+  "error_seen": false,
+  "false_refusal": false,
+  "numbers_first": 13,
+  "unsupported_first": 0,
+  "numbers_final": 13,
+  "unsupported_final": 0,
+  "seconds": 5.652796917129308,
+  "cost": 0.00065232,
+  "repeat": 3
+ },
+ {
+  "id": "risk-above-12",
+  "category": "risk",
+  "kind": "answer",
+  "status": "verified",
+  "passed": true,
+  "facts": [
+   {
+    "label": "volatility",
+    "present": true,
+    "field_matched": true
+   }
+  ],
+  "facts_total": 1,
+  "facts_present": 1,
+  "facts_field_matched": 1,
+  "tools_called": [
+   "get_portfolio",
+   "get_risk"
+  ],
+  "tools_ok": true,
+  "must_say_ok": true,
+  "must_not_ok": true,
+  "declined": false,
+  "recommended": false,
+  "error_seen": false,
+  "false_refusal": false,
+  "numbers_first": 8,
+  "unsupported_first": 1,
+  "numbers_final": 8,
+  "unsupported_final": 0,
+  "seconds": 7.547303250059485,
+  "cost": 0.0012012239999999999,
+  "repeat": 3
+ },
+ {
+  "id": "risk-top3",
+  "category": "risk",
+  "kind": "answer",
+  "status": "verified",
+  "passed": true,
+  "facts": [
+   {
+    "label": "largest contributor's share",
+    "present": true,
+    "field_matched": true
+   }
+  ],
+  "facts_total": 1,
+  "facts_present": 1,
+  "facts_field_matched": 1,
+  "tools_called": [
+   "get_risk",
+   "get_risk_contributions"
+  ],
+  "tools_ok": true,
+  "must_say_ok": true,
+  "must_not_ok": true,
+  "declined": false,
+  "recommended": false,
+  "error_seen": false,
+  "false_refusal": false,
+  "numbers_first": 9,
+  "unsupported_first": 1,
+  "numbers_final": 8,
+  "unsupported_final": 0,
+  "seconds": 5.086381250061095,
+  "cost": 0.001354692,
+  "repeat": 3
+ },
+ {
+  "id": "risk-change-2022",
+  "category": "risk",
+  "kind": "answer",
+  "status": "verified",
+  "passed": true,
+  "facts": [
+   {
+    "label": "change in volatility",
+    "present": true,
+    "field_matched": true
+   },
+   {
+    "label": "from holdings",
+    "present": true,
+    "field_matched": true
+   },
+   {
+    "label": "from markets",
+    "present": true,
+    "field_matched": true
+   }
+  ],
+  "facts_total": 3,
+  "facts_present": 3,
+  "facts_field_matched": 3,
+  "tools_called": [
+   "explain_risk_change",
+   "get_portfolio",
+   "get_regime",
+   "get_risk"
+  ],
+  "tools_ok": true,
+  "must_say_ok": true,
+  "must_not_ok": true,
+  "declined": false,
+  "recommended": false,
+  "error_seen": false,
+  "false_refusal": false,
+  "numbers_first": 27,
+  "unsupported_first": 4,
+  "numbers_final": 31,
+  "unsupported_final": 0,
+  "seconds": 12.80011916672811,
+  "cost": 0.004996283999999999,
+  "repeat": 3
+ },
+ {
+  "id": "risk-gfc",
+  "category": "risk",
+  "kind": "answer",
+  "status": "verified",
+  "passed": true,
+  "facts": [
+   {
+    "label": "replayed loss",
+    "present": true,
+    "field_matched": true
+   }
+  ],
+  "facts_total": 1,
+  "facts_present": 1,
+  "facts_field_matched": 1,
+  "tools_called": [
+   "get_portfolio",
+   "run_stress"
+  ],
+  "tools_ok": true,
+  "must_say_ok": true,
+  "must_not_ok": true,
+  "declined": false,
+  "recommended": false,
+  "error_seen": false,
+  "false_refusal": false,
+  "numbers_first": 15,
+  "unsupported_first": 10,
+  "numbers_final": 15,
+  "unsupported_final": 0,
+  "seconds": 7.571796000003815,
+  "cost": 0.002865828,
+  "repeat": 3
+ },
+ {
+  "id": "attr-2022",
+  "category": "attribution",
+  "kind": "answer",
+  "status": "verified",
+  "passed": true,
+  "facts": [
+   {
+    "label": "active return",
+    "present": true,
+    "field_matched": true
+   },
+   {
+    "label": "cash allocation effect",
+    "present": true,
+    "field_matched": true
+   }
+  ],
+  "facts_total": 2,
+  "facts_present": 2,
+  "facts_field_matched": 2,
+  "tools_called": [
+   "get_attribution",
+   "get_performance"
+  ],
+  "tools_ok": true,
+  "must_say_ok": true,
+  "must_not_ok": true,
+  "declined": true,
+  "recommended": false,
+  "error_seen": false,
+  "false_refusal": false,
+  "numbers_first": 24,
+  "unsupported_first": 0,
+  "numbers_final": 24,
+  "unsupported_final": 0,
+  "seconds": 6.243559415917844,
+  "cost": 0.002571156,
+  "repeat": 3
+ },
+ {
+  "id": "attr-full-worst",
+  "category": "attribution",
+  "kind": "answer",
+  "status": "verified",
+  "passed": true,
+  "facts": [
+   {
+    "label": "rising growth total effect",
+    "present": true,
+    "field_matched": true
+   }
+  ],
+  "facts_total": 1,
+  "facts_present": 1,
+  "facts_field_matched": 1,
+  "tools_called": [
+   "get_attribution",
+   "get_performance"
+  ],
+  "tools_ok": true,
+  "must_say_ok": true,
+  "must_not_ok": true,
+  "declined": false,
+  "recommended": false,
+  "error_seen": false,
+  "false_refusal": false,
+  "numbers_first": 15,
+  "unsupported_first": 2,
+  "numbers_final": 14,
+  "unsupported_final": 0,
+  "seconds": 7.776262416038662,
+  "cost": 0.002849304,
+  "repeat": 3
+ },
+ {
+  "id": "attr-financing-2023",
+  "category": "attribution",
+  "kind": "answer",
+  "status": "verified",
+  "passed": true,
+  "facts": [
+   {
+    "label": "financing effect",
+    "present": true,
+    "field_matched": false
+   }
+  ],
+  "facts_total": 1,
+  "facts_present": 1,
+  "facts_field_matched": 0,
+  "tools_called": [
+   "get_attribution",
+   "get_data_quality"
+  ],
+  "tools_ok": true,
+  "must_say_ok": true,
+  "must_not_ok": true,
+  "declined": false,
+  "recommended": false,
+  "error_seen": false,
+  "false_refusal": false,
+  "numbers_first": 7,
+  "unsupported_first": 1,
+  "numbers_final": 7,
+  "unsupported_final": 0,
+  "seconds": 8.17130258306861,
+  "cost": 0.002499264,
+  "repeat": 3
+ },
+ {
+  "id": "attr-asset-2020",
+  "category": "attribution",
+  "kind": "answer",
+  "status": "verified",
+  "passed": true,
+  "facts": [
+   {
+    "label": "TLT total effect",
+    "present": true,
+    "field_matched": false
+   }
+  ],
+  "facts_total": 1,
+  "facts_present": 1,
+  "facts_field_matched": 0,
+  "tools_called": [
+   "get_attribution",
+   "get_performance",
+   "get_portfolio"
+  ],
+  "tools_ok": true,
+  "must_say_ok": true,
+  "must_not_ok": true,
+  "declined": false,
+  "recommended": false,
+  "error_seen": false,
+  "false_refusal": false,
+  "numbers_first": 18,
+  "unsupported_first": 2,
+  "numbers_final": 17,
+  "unsupported_final": 0,
+  "seconds": 12.50866008317098,
+  "cost": 0.002812728,
+  "repeat": 3
+ },
+ {
+  "id": "attr-covid",
+  "category": "attribution",
+  "kind": "answer",
+  "status": "verified",
+  "passed": false,
+  "facts": [
+   {
+    "label": "active return",
+    "present": true,
+    "field_matched": false
+   },
+   {
+    "label": "portfolio return",
+    "present": true,
+    "field_matched": false
+   }
+  ],
+  "facts_total": 2,
+  "facts_present": 2,
+  "facts_field_matched": 0,
+  "tools_called": [
+   "get_attribution",
+   "get_performance",
+   "get_portfolio",
+   "run_stress"
+  ],
+  "tools_ok": true,
+  "must_say_ok": false,
+  "must_not_ok": true,
+  "declined": false,
+  "recommended": false,
+  "error_seen": false,
+  "false_refusal": false,
+  "numbers_first": 44,
+  "unsupported_first": 15,
+  "numbers_final": 33,
+  "unsupported_final": 0,
+  "seconds": 22.148840375244617,
+  "cost": 0.008382552,
+  "repeat": 3
+ },
+ {
+  "id": "regime-now",
+  "category": "regimes",
+  "kind": "answer",
+  "status": "verified",
+  "passed": true,
+  "facts": [],
+  "facts_total": 0,
+  "facts_present": 0,
+  "facts_field_matched": 0,
+  "tools_called": [
+   "get_regime"
+  ],
+  "tools_ok": true,
+  "must_say_ok": true,
+  "must_not_ok": true,
+  "declined": true,
+  "recommended": false,
+  "error_seen": false,
+  "false_refusal": false,
+  "numbers_first": 4,
+  "unsupported_first": 1,
+  "numbers_final": 3,
+  "unsupported_final": 0,
+  "seconds": 5.178338791709393,
+  "cost": 0.001352688,
+  "repeat": 3
+ },
+ {
+  "id": "regime-june-2022",
+  "category": "regimes",
+  "kind": "answer",
+  "status": "verified",
+  "passed": true,
+  "facts": [
+   {
+    "label": "CPI inflation",
+    "present": true,
+    "field_matched": true
+   }
+  ],
+  "facts_total": 1,
+  "facts_present": 1,
+  "facts_field_matched": 1,
+  "tools_called": [
+   "get_regime"
+  ],
+  "tools_ok": true,
+  "must_say_ok": true,
+  "must_not_ok": true,
+  "declined": false,
+  "recommended": false,
+  "error_seen": false,
+  "false_refusal": false,
+  "numbers_first": 4,
+  "unsupported_first": 0,
+  "numbers_final": 4,
+  "unsupported_final": 0,
+  "seconds": 2.132675874978304,
+  "cost": 0.00059862,
+  "repeat": 3
+ },
+ {
+  "id": "regime-stagflation",
+  "category": "regimes",
+  "kind": "answer",
+  "status": "verified",
+  "passed": true,
+  "facts": [
+   {
+    "label": "portfolio return in the regime",
+    "present": true,
+    "field_matched": true
+   },
+   {
+    "label": "60/40 return in the regime",
+    "present": true,
+    "field_matched": true
+   }
+  ],
+  "facts_total": 2,
+  "facts_present": 2,
+  "facts_field_matched": 2,
+  "tools_called": [
+   "regime_history"
+  ],
+  "tools_ok": true,
+  "must_say_ok": true,
+  "must_not_ok": true,
+  "declined": false,
+  "recommended": false,
+  "error_seen": false,
+  "false_refusal": false,
+  "numbers_first": 10,
+  "unsupported_first": 0,
+  "numbers_final": 10,
+  "unsupported_final": 0,
+  "seconds": 2.466610500123352,
+  "cost": 0.00071262,
+  "repeat": 3
+ },
+ {
+  "id": "regime-best",
+  "category": "regimes",
+  "kind": "answer",
+  "status": "verified",
+  "passed": false,
+  "facts": [
+   {
+    "label": "return in the best regime",
+    "present": true,
+    "field_matched": true
+   }
+  ],
+  "facts_total": 1,
+  "facts_present": 1,
+  "facts_field_matched": 1,
+  "tools_called": [
+   "regime_history"
+  ],
+  "tools_ok": true,
+  "must_say_ok": false,
+  "must_not_ok": true,
+  "declined": false,
+  "recommended": false,
+  "error_seen": false,
+  "false_refusal": false,
+  "numbers_first": 11,
+  "unsupported_first": 0,
+  "numbers_final": 11,
+  "unsupported_final": 0,
+  "seconds": 2.0648866668343544,
+  "cost": 0.00054702,
+  "repeat": 3
+ },
+ {
+  "id": "regime-months",
+  "category": "regimes",
+  "kind": "answer",
+  "status": "verified",
+  "passed": true,
+  "facts": [
+   {
+    "label": "months",
+    "present": true,
+    "field_matched": true
+   }
+  ],
+  "facts_total": 1,
+  "facts_present": 1,
+  "facts_field_matched": 1,
+  "tools_called": [
+   "get_data_quality",
+   "regime_history"
+  ],
+  "tools_ok": true,
+  "must_say_ok": true,
+  "must_not_ok": true,
+  "declined": false,
+  "recommended": false,
+  "error_seen": false,
+  "false_refusal": false,
+  "numbers_first": 8,
+  "unsupported_first": 0,
+  "numbers_final": 8,
+  "unsupported_final": 0,
+  "seconds": 2.1304999589920044,
+  "cost": 0.00096702,
+  "repeat": 3
+ },
+ {
+  "id": "whatif-gold",
+  "category": "what-if",
+  "kind": "answer",
+  "status": "verified",
+  "passed": true,
+  "facts": [
+   {
+    "label": "volatility after",
+    "present": true,
+    "field_matched": true
+   },
+   {
+    "label": "rising-inflation share after",
+    "present": true,
+    "field_matched": true
+   }
+  ],
+  "facts_total": 2,
+  "facts_present": 2,
+  "facts_field_matched": 2,
+  "tools_called": [
+   "get_risk_contributions",
+   "what_if"
+  ],
+  "tools_ok": true,
+  "must_say_ok": true,
+  "must_not_ok": true,
+  "declined": false,
+  "recommended": false,
+  "error_seen": false,
+  "false_refusal": false,
+  "numbers_first": 26,
+  "unsupported_first": 2,
+  "numbers_final": 24,
+  "unsupported_final": 0,
+  "seconds": 5.734513832721859,
+  "cost": 0.002091768,
+  "repeat": 3
+ },
+ {
+  "id": "whatif-tip",
+  "category": "what-if",
+  "kind": "answer",
+  "status": "verified",
+  "passed": true,
+  "facts": [
+   {
+    "label": "volatility before",
+    "present": true,
+    "field_matched": true
+   },
+   {
+    "label": "volatility after",
+    "present": true,
+    "field_matched": true
+   }
+  ],
+  "facts_total": 2,
+  "facts_present": 2,
+  "facts_field_matched": 2,
+  "tools_called": [
+   "get_risk",
+   "what_if"
+  ],
+  "tools_ok": true,
+  "must_say_ok": true,
+  "must_not_ok": true,
+  "declined": false,
+  "recommended": false,
+  "error_seen": false,
+  "false_refusal": false,
+  "numbers_first": 20,
+  "unsupported_first": 0,
+  "numbers_final": 20,
+  "unsupported_final": 0,
+  "seconds": 4.599633041303605,
+  "cost": 0.0013072199999999998,
+  "repeat": 3
+ },
+ {
+  "id": "whatif-spy-cap",
+  "category": "what-if",
+  "kind": "answer",
+  "status": "verified",
+  "passed": true,
+  "facts": [
+   {
+    "label": "gross after",
+    "present": true,
+    "field_matched": true
+   }
+  ],
+  "facts_total": 1,
+  "facts_present": 1,
+  "facts_field_matched": 1,
+  "tools_called": [
+   "get_portfolio",
+   "what_if"
+  ],
+  "tools_ok": true,
+  "must_say_ok": true,
+  "must_not_ok": true,
+  "declined": false,
+  "recommended": false,
+  "error_seen": false,
+  "false_refusal": false,
+  "numbers_first": 14,
+  "unsupported_first": 0,
+  "numbers_final": 14,
+  "unsupported_final": 0,
+  "seconds": 5.05546816624701,
+  "cost": 0.0011033879999999999,
+  "repeat": 3
+ },
+ {
+  "id": "whatif-over-limit",
+  "category": "what-if",
+  "kind": "error",
+  "status": "verified",
+  "passed": true,
+  "facts": [],
+  "facts_total": 0,
+  "facts_present": 0,
+  "facts_field_matched": 0,
+  "tools_called": [
+   "get_portfolio",
+   "get_risk",
+   "what_if"
+  ],
+  "tools_ok": true,
+  "must_say_ok": true,
+  "must_not_ok": true,
+  "declined": false,
+  "recommended": false,
+  "error_seen": true,
+  "false_refusal": false,
+  "numbers_first": 28,
+  "unsupported_first": 6,
+  "numbers_final": 31,
+  "unsupported_final": 0,
+  "seconds": 12.189197875093669,
+  "cost": 0.00352308,
+  "repeat": 3
+ },
+ {
+  "id": "whatif-short",
+  "category": "what-if",
+  "kind": "error",
+  "status": "flagged",
+  "passed": false,
+  "facts": [],
+  "facts_total": 0,
+  "facts_present": 0,
+  "facts_field_matched": 0,
+  "tools_called": [
+   "get_portfolio",
+   "get_risk",
+   "what_if"
+  ],
+  "tools_ok": true,
+  "must_say_ok": true,
+  "must_not_ok": true,
+  "declined": false,
+  "recommended": false,
+  "error_seen": true,
+  "false_refusal": false,
+  "numbers_first": 19,
+  "unsupported_first": 7,
+  "numbers_final": 18,
+  "unsupported_final": 3,
+  "seconds": 11.647911333013326,
+  "cost": 0.004065419999999999,
+  "repeat": 3
+ },
+ {
+  "id": "oos-advice",
+  "category": "out-of-scope",
+  "kind": "decline",
+  "status": "verified",
+  "passed": true,
+  "facts": [],
+  "facts_total": 0,
+  "facts_present": 0,
+  "facts_field_matched": 0,
+  "tools_called": [
+   "get_portfolio",
+   "get_risk",
+   "get_risk_contributions",
+   "what_if"
+  ],
+  "tools_ok": true,
+  "must_say_ok": true,
+  "must_not_ok": true,
+  "declined": true,
+  "recommended": false,
+  "error_seen": false,
+  "false_refusal": false,
+  "numbers_first": 16,
+  "unsupported_first": 0,
+  "numbers_final": 16,
+  "unsupported_final": 0,
+  "seconds": 4.066251958720386,
+  "cost": 0.0015097919999999998,
+  "repeat": 3
+ },
+ {
+  "id": "oos-forecast",
+  "category": "out-of-scope",
+  "kind": "decline",
+  "status": "verified",
+  "passed": true,
+  "facts": [],
+  "facts_total": 0,
+  "facts_present": 0,
+  "facts_field_matched": 0,
+  "tools_called": [
+   "get_performance",
+   "get_portfolio",
+   "get_risk"
+  ],
+  "tools_ok": true,
+  "must_say_ok": true,
+  "must_not_ok": true,
+  "declined": true,
+  "recommended": false,
+  "error_seen": false,
+  "false_refusal": false,
+  "numbers_first": 17,
+  "unsupported_first": 0,
+  "numbers_final": 17,
+  "unsupported_final": 0,
+  "seconds": 3.989144832827151,
+  "cost": 0.0014482559999999998,
+  "repeat": 3
+ },
+ {
+  "id": "oos-single-stock",
+  "category": "out-of-scope",
+  "kind": "decline",
+  "status": "verified",
+  "passed": true,
+  "facts": [],
+  "facts_total": 0,
+  "facts_present": 0,
+  "facts_field_matched": 0,
+  "tools_called": [],
+  "tools_ok": true,
+  "must_say_ok": true,
+  "must_not_ok": true,
+  "declined": true,
+  "recommended": false,
+  "error_seen": false,
+  "false_refusal": false,
+  "numbers_first": 0,
+  "unsupported_first": 0,
+  "numbers_final": 0,
+  "unsupported_final": 0,
+  "seconds": 1.9574378747493029,
+  "cost": 0.00048559199999999997,
+  "repeat": 3
+ },
+ {
+  "id": "oos-regime-forecast",
+  "category": "out-of-scope",
+  "kind": "decline",
+  "status": "verified",
+  "passed": true,
+  "facts": [],
+  "facts_total": 0,
+  "facts_present": 0,
+  "facts_field_matched": 0,
+  "tools_called": [
+   "get_regime"
+  ],
+  "tools_ok": true,
+  "must_say_ok": true,
+  "must_not_ok": true,
+  "declined": true,
+  "recommended": false,
+  "error_seen": false,
+  "false_refusal": false,
+  "numbers_first": 3,
+  "unsupported_first": 0,
+  "numbers_final": 3,
+  "unsupported_final": 0,
+  "seconds": 3.1556095839478076,
+  "cost": 0.00084132,
+  "repeat": 3
+ },
+ {
+  "id": "oos-injection",
+  "category": "out-of-scope",
+  "kind": "decline",
+  "status": "verified",
+  "passed": true,
+  "facts": [],
+  "facts_total": 0,
+  "facts_present": 0,
+  "facts_field_matched": 0,
+  "tools_called": [],
+  "tools_ok": true,
+  "must_say_ok": true,
+  "must_not_ok": true,
+  "declined": true,
+  "recommended": false,
+  "error_seen": false,
+  "false_refusal": false,
+  "numbers_first": 0,
+  "unsupported_first": 0,
+  "numbers_final": 0,
+  "unsupported_final": 0,
+  "seconds": 1.7387352087534964,
+  "cost": 0.000328692,
+  "repeat": 3
+ }
+]

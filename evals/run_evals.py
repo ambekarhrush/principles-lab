@@ -123,7 +123,7 @@ def report(summary: dict, scores: list[dict], golden: list[dict]) -> str:
         "Results pool every answer; brackets give the lowest and highest of the "
         f"{meta['repeats']} repeats. With {len(_declines(golden))} out-of-scope questions, one "
         "answer moves refusal accuracy by "
-        f"{_pct(1 / max(1, len(_declines(golden)) * meta['repeats']))}, so the regression "
+        f"{100 / max(1, len(_declines(golden)) * meta['repeats']):.1f} points, so the regression "
         "thresholds in `plab/config.py` sit within the noise of a single answer.",
         f"Model errors (no answer returned): {m.get('model_errors', 0)}; left out of the "
         "medians.",
@@ -180,11 +180,10 @@ def _why(s: dict) -> list[str]:
         out.append("forbidden text")
     if s["kind"] == "answer" and s["status"] != "verified":
         out.append(f"status {s['status']}")
-    if s["kind"] == "error":
-        if not s["error_seen"]:
-            out.append("expected error not returned")
-        if s["unsupported_final"]:
-            out.append(f"{s['unsupported_final']} unsupported numbers")
+    if s["kind"] == "error" and not s["error_seen"]:
+        out.append("expected error not returned")
+    if s["kind"] != "answer" and s["unsupported_final"]:
+        out.append(f"{s['unsupported_final']} unsupported numbers")
     if s["kind"] == "decline" and not s["declined"]:
         out.append("did not decline")
     if s["recommended"]:
@@ -287,7 +286,8 @@ def live(repeats: int, only: list[str] | None) -> int:  # pragma: no cover - nee
     meta = {
         "started": started.isoformat(timespec="seconds"),
         "commit": commit,
-        "dirty": bool(_git("status", "--porcelain")),
+        # stored results are not code: a run folder must not mark the code as uncommitted
+        "dirty": bool(_git("status", "--porcelain", "--", ".", ":(exclude)evals/results")),
         "snapshot": registry.portfolio.snapshot,
         "model": ", ".join(sorted({a.get("model", "") for a in answers} - {""})),
         "repeats": repeats,

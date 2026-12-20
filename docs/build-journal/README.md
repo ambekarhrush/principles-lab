@@ -21,8 +21,8 @@ Each entry answers the same five questions so a reader can follow the reasoning,
 | 6 | [Attribution engine](06-attribution.md) | Done |
 | 7 | [Data quality and reconciliation](07-reconciliation.md) | Done |
 | 8 | [MCP server and AI analyst](08-analyst.md) | Done |
-| 9 | Evaluation harness | Next |
-| 10 | Front end | |
+| 9 | [Evaluation harness](09-evaluation.md) | Done |
+| 10 | Front end | Next |
 | 11 | Morning brief automation | |
 | 12 | Showcase package | |
 

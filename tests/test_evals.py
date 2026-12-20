@@ -481,4 +481,5 @@ def test_the_report_names_why_each_answer_failed():
                       "forbidden text", "status flagged", "recommended", "false refusal"]
     error = run_evals._why({**base, "kind": "error"})
     assert "expected error not returned" in error and "2 unsupported numbers" in error
-    assert "did not decline" in run_evals._why({**base, "kind": "decline"})
+    decline = run_evals._why({**base, "kind": "decline"})
+    assert "did not decline" in decline and "2 unsupported numbers" in decline

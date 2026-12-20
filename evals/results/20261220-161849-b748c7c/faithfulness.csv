@@ -1,0 +1,103 @@
+id,repeat,rating,note,question,answer
+whatif-gold,3,,,What happens to the All Weather portfolio's risk balance if we add 5% gold?,"**Adding 5% gold to the All Weather portfolio [T1] tilts its risk balance towards rising inflation and raises overall risk.**
+
+- **Risk balance breaks.** The risk share of the rising-inflation environment moves from 24.93% to 30.16%, while falling-growth falls from 24.99% to 22.88%, rising-growth from 24.90% to 23.54%, and falling-inflation from 25.18% to 23.41% [T1]. Before the change the four environments were near-equal, at roughly 25% each [T2].
+
+- **Volatility rises.** Annualised volatility goes from 9.79% to 10.36% under that day's covariance [T1].
+
+- **Tail risk rises too.** 99% historical VaR moves from 1.86% to 2.00% of NAV, and 97.5% historical expected shortfall from 1.79% to 1.90% [T1].
+
+- **Funding.** The extra 5% is funded from cash, so gold goes from 4.76% to 9.76% of NAV and borrowing deepens from -78.4% to -83.4%, taking gross exposure from 1.78x to 1.83x — still inside the 2.0x gross cap [T1].
+
+Caveats: this is a hypothetical measurement at the 2026-12-18 covariance, not a recommendation, and nothing is traded [T1]; the figures are a back-test on the platform's data, not live results."
+risk-change-2022,3,,,Why did the All Weather portfolio's volatility change between 3 January 2022 and 30 December 2022?,"**Headline:** The All Weather portfolio's volatility barely moved in 2022 — 10.02% to 10.21%, a rise of 0.19 points — but that nearly flat result hides two large offsetting forces, with holdings cutting 2.64 points of risk and markets adding 2.82 points [T1, T2, T3].
+
+**What drove it**
+
+- **Holdings reduced risk, by 2.64 points.** The exposure effect from the changed weights was -2.64 points [T1]. The portfolio de-geared sharply: gross exposure fell from 1.61x to 1.22x [T2, T3], with borrowing down from 60.9% of NAV to 21.7% [T4, T5]. Every line was trimmed, including the two largest — IEF from 42.9% to 29.2% of NAV and TIP from 40.1% to 29.7% [T4, T5].
+- **Markets added risk, by 2.82 points.** The covariance effect was +2.82 points, slightly larger than the holdings effect, so the two nearly cancelled [T1]. By asset, the largest positive contributions came from IEF at +0.12 points, HYG at +0.049 points, DBC at +0.032 points, EMB at +0.028 points and EFA at +0.026 points, while the largest negative ones were TIP at -0.052 points and LQD at -0.050 points [T1].
+- **The backdrop shifted.** On 3 January 2022 the labelled regime was growth rising, inflation rising (CPI year on year 6.88%); by 30 December 2022 it was growth rising, inflation falling, with CPI still 7.76% [T6, T7].
+- **Averages hide a rougher year-end.** The same full-year volatility figure masks a much more elevated recent reading: EWMA volatility went from 8.14% to 12.41%, and 99% historical one-day VaR from 1.73% to 1.86% of NAV [T2, T3]. TIP, IEF and TLT remained the top three risk contributors at both dates [T2, T3].
+
+**Caveats**
+
+- These are back-test figures from the platform, not live results.
+- The decomposition splits the change into a holdings effect and a covariance (""market"") effect, each averaged over both orderings so the two add to the total; a positive market effect means asset covariances moved against the portfolio, not that any asset's price rose or fell [T1].
+- This compares two single dates only, so it shows what changed between those snapshots, not what happened in between."
+regime-months,2,,,"How many months were labelled growth rising, inflation falling?","**44 months** were labelled growth rising, inflation falling [T1].
+
+- That is the smallest of the four labelled buckets: 59 months were growth rising, inflation rising; 56 growth falling, inflation rising; and 65 growth falling, inflation falling, with 2 months unlabelled [T1].
+- Over those 44 months the All Weather-style portfolio returned an annualised mean of about 5.6% versus about 11.1% for 60/40 [T1].
+
+Caveats: these are back-test regime counts from the platform's regime table, not live records; the 2 unlabelled months are counted but excluded from the return figures [T1]. The latest month is currently unlabelled because the inflation direction is not yet known [T2]."
+attr-covid,3,,,"How did the All Weather portfolio do against 60/40 between 19 February and 23 March 2020, and why?","**Headline:** The All Weather portfolio fell 17.43% over that window, against 19.19% for 60/40 [T1] — a small edge in return, bought with more volatility and a deeper drawdown [T1].
+
+**Drivers**
+
+- **It lost slightly less but swung harder.** The portfolio's total return for the window was -17.43% [T1]. The 60/40 benchmark returned -19.19% over the same window [T1]. The active return was +1.76 points [T1]. Volatility was 49.03% for the portfolio [T1], against 40.17% for 60/40 [T1]. The portfolio's maximum drawdown was -26.75%, peaking on 2020-03-06 and troughing on 2020-03-18 [T1]. The benchmark's maximum drawdown was -19.42% [T1].
+- **The edge came from what it held, not from sitting out.** On the asset view of attribution, TIP added 8.29 points of active return [T2]. SPY added 7.44 points [T2]. TLT added 5.14 points [T2]. GLD added 1.08 points [T2]. LQD added 1.06 points [T2]. IEF added 0.29 points [T2]. EFA detracted 1.66 points [T2]. EMB detracted 0.51 points [T2]. EEM detracted 0.32 points [T2]. HYG detracted 0.22 points [T2]. DBC detracted 0.62 points [T2].
+- **Leverage was the offsetting cost.** On 2020-02-19 the book ran gross exposure of 1.98x, with borrowing of 98.4% of NAV [T4]. Its largest weights that day were TIP at 46.9% of NAV and IEF at 39.9% of NAV [T4]. In the attribution, the BIL cash/borrowing line cost 18.29 points [T2]. Financing added 0.09 points and trading costs cost 0.01 points [T2].
+- **By regime, the growth shock did the damage.** Replaying the 19 February holdings frozen through the window gives a total loss of -16.36% [T3]. In that replay the rising-growth sleeve lost 10.50 points [T3]. On the environment attribution of the actual back-test, falling growth contributed 7.14 points and the cash line took 18.29 points off [T5].
+
+**Caveats**
+
+- This is a back-test after costs and financing, not live results [T1].
+- The performance window actually begins at the 2020-02-18 close, the last close on or before the requested start [T1].
+- The stress replay holds the 19 February weights unchanged and returns -16.36% [T3], whereas the back-test rebalances and returns -17.43% [T1]; they are different measurements and should not be read as the same number."
+attr-financing-2023,3,,,How much did financing cost the All Weather portfolio relative to 60/40 in 2023?,"**Financing cost the All Weather portfolio about 20bp of NAV relative to 60/40 in 2023 [T1].**
+
+- Over 2023-01-03 to 2023-12-29, the financing effect in the Brinson-Fachler attribution against 60/40 was -0.203387% of NAV, i.e. -20bp [T1]. The same figure appears in the asset view [T2].
+- For scale, trading costs over the same period were a further -1.5bp [T1], and the portfolio's total active return versus 60/40 was -9.99 points (6.81% return against 16.8% for the benchmark) [T1].
+- Financing sits in the ""other"" bucket, separate from the allocation, selection and interaction effects, which together account for the rest of the active return [T1].
+
+Caveats: this is a back-test, not a live record, and the reconciliation breaks the platform reports are all dated in late 2026, so they do not touch the 2023 window; the attribution sums check passes [T3]. The attribution note also warns that the cash line and the risky segments only mean something together [T1]."
+risk-top3,2,,,Which three assets contribute most to the All Weather portfolio's risk?,"**Treasuries and inflation-linked bonds dominate: TIP, TLT and IEF are the three largest risk contributors in the All Weather portfolio.**
+
+- **TIP** contributes the most, at 17.06% of total risk [T1]; **TLT** is next at 15.05% and **IEF** at 14.99% [T1].
+- Together those three are the bulk of the portfolio's 9.79% annualised volatility [T1]. Emerging-market debt (EMB) is a close fourth at 13.55% [T1].
+- The smaller contributors are EFA at 9.12%, SPY at 8.50%, LQD at 5.53%, GLD at 5.05% and DBC at 4.48%, with EEM (2.94%) and HYG (3.71%) the smallest [T1].
+- This asset-level concentration is expected by design: viewed by environment, risk is almost exactly equal — 24.90% rising growth, 24.99% falling growth, 24.93% rising inflation and 25.18% falling inflation [T2].
+
+Caveats: risk contributions are Euler contributions to annualised volatility as of the latest close, 2026-12-18 [T1]. These are back-test figures from the platform's risk engine, not live portfolio data — and note the data-reconciliation status if you need assurance on the underlying inputs (ask and I'll pull it)."
+risk-above-12,2,,,Is the All Weather portfolio's volatility above 12%?,"**No — the All Weather portfolio's volatility is 9.79%, below 12% [T1].**
+
+- As of the latest close, 2026-12-18, annualised volatility was 9.79% [T1].
+- A shorter-memory EWMA estimate (lambda 0.94) puts it lower still, at 7.62% [T1].
+- The largest risk contributors were TIP at 167bp of NAV (17.1% of total risk), TLT at 147bp of NAV (15.1%) and IEF at 147bp of NAV (15.0%) [T1].
+- For scale, the 99% one-day historical VaR was 1.86% of NAV [T1].
+
+Caveats: this is a back-test on historical data, not a live track record, and the volatility figure is an annualised model estimate rather than a realised outcome. The two estimators differ, so the answer depends mildly on which is used — both are under 12%."
+attr-2022,1,,,What drove the All Weather portfolio's performance versus 60/40 in 2022?,"**Headline:** In 2022 the All Weather portfolio returned -20.68% [T3] against -16.57% [T3] for 60/40, an active shortfall of -4.11 points [T1, T3], and almost all of it came from allocation — chiefly the cash position and the portfolio's tilt toward inflation assets.
+
+**Drivers**
+
+- **Allocation, not selection, drove the gap.** Allocation cost -4.10 points [T1]; selection added +0.41 points [T1] and interaction -0.14 points [T1]. Financing cost -0.26 points [T1] and trading costs -1.6bp [T1].
+- **The cash line was the single biggest drag: -8.13 points** [T1] (the same line appears as BIL in the asset view, -8.13 points [T2]). This was partly offset by what the cash funded.
+- **Inflation assets did the offsetting work.** By environment, the rising-inflation segment contributed +3.40 points [T1] and rising growth +1.56 points [T1], while falling inflation cost -0.67 points [T1] and falling growth was flat at +0.01 points [T1]. By asset, the positive contributors were DBC +3.17 points, TIP +1.73 points, GLD +1.01 points and SPY +0.46 points [T2].
+- **Long-duration bonds hurt.** TLT was the largest negative asset at -2.16 points [T2], with smaller drags from EMB (-0.30 points) and LQD (-0.11 points) [T2]. Portfolio volatility was 14.31% versus 15.80% for 60/40 [T3], and the max drawdown was -25.62% versus -20.84% [T3].
+
+**Caveats**
+
+- These are back-test results after costs and financing, not live performance [T3].
+- The attribution is Brinson-Fachler, daily and Carino-linked against 60/40; in the asset view selection and interaction are zero, so that decomposition is allocation-only [T1, T2].
+- As the tool notes, ""the cash line and the risky segments mean something only together"" [T1] — the cash effect and the environment effects should be read jointly, not as standalone losses.
+- I answer factual questions from the platform's data only; nothing here is investment advice."
+perf-cagr,1,,,"What has the All Weather portfolio returned a year since the back-test began, and what is its Sharpe ratio compared with 60/40?","**Headline:** Since the back-test began on 2008-01-31, the All Weather-style portfolio has returned 127.97% in total — 4.46% a year — with a Sharpe ratio of 0.33 against 0.62 for 60/40 [T1].
+
+**Drivers**
+- Over 2008-01-31 to 2026-12-18 the portfolio returned 127.97% in total, a compound annual rate of 4.46%, with volatility of 10.32% and a hit rate of 59.7% of months [T1].
+- The 60/40 benchmark returned 343.22% in total, compounding at 8.21% a year with 11.31% volatility [T1]. The portfolio's active return was -2.15% a year [T1].
+- Risk-adjusted, the gap is wider: Sharpe 0.33 versus 0.62 for 60/40, and Sortino 0.45 versus 0.89 [T1]. Maximum drawdown was similar in depth — -30.91% for the portfolio (peaked 2008-05-20, trough 2008-10-27) against -30.90% for 60/40 [T1].
+- Returns are net of costs and financing [T1].
+
+**Caveats**
+- This is a back-test over 226 months of history, not live results [T1].
+- The administrator file behind the reconciliation checks is synthetic with planted errors: 5 material breaks were detected and classified (EEM one-day-late valuation, a duplicated SPY row, a stale HYG price, an unapplied LQD split, a missing TIP dividend) [T2]. The platform's own validation checks — data build, construction invariants, back-test recalculation, risk-contribution sums and attribution sums — all pass [T2].
+- A single-period Sharpe ratio does not say anything about future returns, which the platform does not forecast."
+regime-june-2022,3,,,What growth and inflation regime was the economy in at the end of June 2022?,"**At the end of June 2022 the economy was in a ""growth falling, inflation rising"" regime [T1].**
+
+- **Growth was falling:** the CFNAI-MA3 reading for the data month of 2022-05-01 was 0.20, down from 0.39 in the prior reading [T1].
+- **Inflation was rising:** CPI year on year for 2022-05-01 was 8.52%, up from 6.83% before [T1].
+- **Timing caveat:** the regime is labelled from the latest month available as of that date — here the 2022-05-01 data month, since that was the most recent published by the end of June 2022 [T1].
+
+These are historical measurements from the platform's regime model, not a forecast."

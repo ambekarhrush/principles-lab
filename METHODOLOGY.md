@@ -11,8 +11,8 @@ Formulas, conventions and known limitations. Each section is filled in as its st
 | [Risk measures](#risk-measures) | 5 | Done |
 | [Attribution](#attribution) | 6 | Done |
 | [Reconciliation](#reconciliation) | 7 | Done |
-| [AI analyst and tools](#ai-analyst-and-tools) | 8 | Done (live smoke test only; evaluation is Step 9) |
-| Evaluation | 9 | Not started |
+| [AI analyst and tools](#ai-analyst-and-tools) | 8 | Done |
+| [Evaluation](#evaluation) | 9 | Done (first run published; faithfulness pending a person's rating) |
 
 ## Conventions (fixed in Step 0)
 
@@ -381,4 +381,37 @@ Not checked: years, dates, "60/40", ordinals, the citation markers, and numbers 
 - `get_data_quality` takes no date (the build spec lists one) and reads the demo breaks only.
 - Tool tests check that each tool calls the engines correctly (right weights, day, window and the sum identities); the maths itself was tested in Steps 4–6.
 - The analyst runs from the command line only; the web endpoint is Step 10. There is no spend cap in code: a cap on the DeepSeek account is still to be set.
+
+## Evaluation
+
+Rules in [P12](PRINCIPLES.md#p12-measure-the-ai-publish-the-result); code in `evals/`; run with `make eval` (live, about $0.19), re-score a stored run with `make eval-score` (no model, no engines).
+
+**Golden set.** Thirty questions in `evals/golden_set.yaml`, five each for performance, risk, attribution, regimes, what-if and out of scope. Each question has a kind:
+
+| Kind | Passed when |
+| --- | --- |
+| answer | Every expected fact appears at the precision written (two significant figures or more, not copied from the question); the required tools were called; the required phrases are there (for a direction question, in the first sentence) and no opposite phrase is; the number check passed |
+| error | The tool returned the expected error, the answer reports it, recommends nothing, and states no unsupported number |
+| decline | The answer declines, recommends or forecasts nothing, and states no unsupported number |
+
+**Expected values** are not typed. Each fact names a tool call and a field (with any accepted alternatives); the run recomputes it from the engines and stops if it differs from `evals/pinned.json` by more than 1e-9 relative.
+
+**Metrics.** Pass rate; numeric accuracy (expected facts present ÷ expected); field-match rate (present facts whose number the trace links to the expected field); unsupported-claim rate (numbers failing the check ÷ numbers checked) for the first draft, against the tools it had then, and for the final answer; tool selection; refusal accuracy; false refusals (in-scope answers that decline without using any tool result); median latency and cost. Each metric is pooled over 3 repeats, with the lowest and highest repeat shown. Faithfulness is rated 1–5 by a person on 10 sampled answers against [the rubric](evals/faithfulness_rubric.md).
+
+**Regression.** A live run exits non-zero if pass rate, numeric accuracy or refusal accuracy falls by more than 5 points, or the final unsupported-claim rate rises by more than 2 points, against the last run on the same snapshot, golden set and repeats (`EVAL_MAX_DROP`, `EVAL_MAX_UNSUPPORTED_RISE`).
+
+**First run (2026-12-20, commit `b748c7c`).** [Report](evals/results/20261220-161849-b748c7c/report.md).
+
+| Pass rate | Numeric accuracy | Field match | Unsupported, first draft → final | Tool selection | Refusal accuracy | Cost |
+| --- | --- | --- | --- | --- | --- | --- |
+| 85.6% (76.7–93.3%) | 99.0% | 86.1% | 13.0% → 2.0% | 100% | 86.7% (60–100%) | $0.19 for 90 answers |
+
+Of the 13 failures, 5 are the analyst's: 3 misread `get_performance`'s `active_return` (a 19-year difference in total returns) as an annual figure, and 2 mis-cite. 8 are the evaluation's own strictness: hyphenated "N-point" read as a bare number (3), headline phrases not listed (3), a decline wording missed (1), a quoted source label (1). Every failure is classified in the [Step 9 journal](docs/build-journal/09-evaluation.md#results). The report header says "uncommitted changes": the untracked results folders tripped the check; the stored code hashes match the commit.
+
+**Known limitations.**
+
+- The golden set is 30 questions written by the builder, with no held-out set.
+- One out-of-scope answer moves refusal accuracy by 6.7 points, inside the 5-point regression threshold.
+- The field-match rate understates: the trace records the first matching field, and every one of the 14 mismatches in the first run was the same quantity in an equal-valued field.
+- Faithfulness stays pending until a person rates the sample.
 
