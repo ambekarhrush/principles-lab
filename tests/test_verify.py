@@ -64,6 +64,12 @@ def test_years_dates_the_benchmark_name_and_numbers_from_the_question_are_exempt
     assert issues("Adding 5% gold helps.", {}, question="What if we add 5% gold?") == []
 
 
+def test_index_names_are_names_not_figures():
+    text = "Nobody can predict the S&P 500, the Russell 2000 or the FTSE 100."
+    assert issues(text, {}) == []
+    assert len(issues("The S&P 500 will return 7%.", {})) == 1  # the 7% still counts
+
+
 def test_citation_markers_and_labels_inside_words_are_not_numbers():
     assert verify.mentions("See [T12] and P11 and W-WED.") == []
 
@@ -146,3 +152,16 @@ def test_scientific_notation_is_read_as_one_number():
     tools = {"T1": result(effect=8.4e-05)}
     assert issues("The effect was 8.4e-05 [T1].", tools) == []
     assert issues("The effect was 8.5e-05 [T1].", tools) == [("8.5e-05", "not in cited tools")]
+
+
+def test_numbers_in_a_tool_error_count_as_tool_text():
+    tools = {"T1": {"tool": "what_if", "error": "DBC: the limit is a change of 25% of NAV"}}
+    assert issues("The limit is 25% of NAV [T1].", tools) == []
+    assert issues("The limit is 30% of NAV [T1].", tools) == [("30%", "not in cited tools")]
+
+
+def test_tool_text_in_percent_matches_points_and_back():
+    # The limit error says "25% of NAV"; the prompt asks for weight changes in points.
+    tools = {"T1": {"tool": "what_if", "error": "DBC: the limit is a change of 25% of NAV"}}
+    assert issues("The limit is 25 points [T1].", tools) == []
+    assert issues("The limit is 25bp [T1].", tools) == [("25bp", "not in cited tools")]

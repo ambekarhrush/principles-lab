@@ -6,9 +6,11 @@ the value in millions, billions or thousands. "4.5%" matches any value within ha
 the last digit written (0.0445 to 0.0455). A whole number with no unit is a count and must
 match exactly, so "a Sharpe of 0" cannot pass against 0.41. The sign is not compared, so
 "lost 20.7%" matches -0.207; whether the direction is right is left to the evaluation
-(Step 9). Only a result's "data" counts: its "inputs" were chosen by the model.
+(Step 9). Only what a tool wrote counts, its data or its error message; its "inputs" were
+chosen by the model.
 
-Exempt: years (plain whole numbers in config.VERIFY_YEARS), dates, "60/40", "2-for-1"-style
+Exempt: years (plain whole numbers in config.VERIFY_YEARS), dates, "60/40", index names
+("S&P 500", "Russell 2000": a name, not a figure), "2-for-1"-style
 ratios, ordinals ("2nd"), the citation markers themselves, and any number that also appears
 in the question. A number inside a cited tool's own text ("60 of 60 differing prices") counts
 when it is written the same way: those sentences are written by code, not the model.
@@ -81,6 +83,7 @@ REMOVE = [
     re.compile(rf"\b\d{{1,2}}(?:st|nd|rd|th)?\s+{_MONTH}(?!\w)"),  # 18 December
     re.compile(rf"\b{_MONTH}\s+\d{{1,2}}(?:st|nd|rd|th)?\b"),  # December 18
     re.compile(r"\b60/40\b"),
+    re.compile(r"\bS&P\s?500\b|\b(?:Russell|Nasdaq|FTSE|Stoxx)\s?\d{2,4}\b", re.IGNORECASE),
     re.compile(r"\b\d+-for-\d+\b"),
 ]
 CITED = re.compile(r"\[\s*(T\d+(?:\s*,\s*T\d+)*)\s*\]")
@@ -174,8 +177,13 @@ def tool_values(result) -> list[float]:
 
 
 def _data(result) -> dict:
-    """The part of a result the tool computed; inputs and error text do not count."""
-    return result.get("data", {}) if isinstance(result, dict) else {}
+    """The part of a result the tool wrote: its data, or its error message (code-written
+    text, so a limit it states can be cited). Inputs never count."""
+    if not isinstance(result, dict):
+        return {}
+    if "error" in result:
+        return {"error": result["error"]}
+    return result.get("data", {})
 
 
 def _tolerance(mention: Mention) -> float:
@@ -201,6 +209,17 @@ def _same(a: Mention, b: Mention) -> bool:
     return a.unit == b.unit and abs(a.value - b.value) < 1e-12
 
 
+SHARE_UNITS = {"%", "points"}  # both are a share of NAV x 100
+
+
+def same(a: Mention, b: Mention) -> bool:
+    """The same number written the same way; percent and points count as one unit, since
+    both are x 100 (a "25% of NAV" limit is a 25-point change)."""
+    if a.unit in SHARE_UNITS and b.unit in SHARE_UNITS:
+        return abs(a.value - b.value) < 1e-12
+    return _same(a, b)
+
+
 def _check(answer: str, results: dict[str, dict], question: str):
     asked = mentions(question)
     issues, traced = [], []
@@ -219,7 +238,7 @@ def _check(answer: str, results: dict[str, dict], question: str):
                 continue
             found = _match(mention, pool) if cited else None
             if not found:
-                found = next(((t, p) for t, p, m in texts if _same(mention, m)), None)
+                found = next(((t, p) for t, p, m in texts if same(mention, m)), None)
             if found:
                 traced.append((mention.text, *found))
                 continue

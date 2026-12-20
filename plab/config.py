@@ -208,8 +208,25 @@ ANALYST_RETRIES: Final[int] = 1  # after a failed number check
 TOOL_SIGNIFICANT_DIGITS: Final[int] = 6  # numbers in tool results
 WHAT_IF_MAX_CHANGE: Final[float] = 0.25  # per asset, as a share of NAV
 WHAT_IF_ZERO_TOLERANCE: Final[float] = 1e-12  # below zero beyond this is a short: refused
+# A period may start this many days before the back-test ("2008" from 1 January) and is then
+# measured from the first close; a start further back is an error, not a shorter answer.
+PERIOD_START_GRACE_DAYS: Final[int] = 31
 TOOL_TOP_CONTRIBUTORS: Final[int] = 3  # largest risk contributors listed by get_risk
 VERIFY_YEARS: Final[tuple[int, int]] = (1900, 2100)  # plain whole numbers here read as years
+
+# --- AI evaluation (P12, Step 9) -----------------------------------------------------------
+
+EVAL_REPEATS: Final[int] = 3  # each question asked this many times per run
+EVAL_FAITHFULNESS_SAMPLE: Final[int] = 10  # answers sampled for a person to rate 1-5
+EVAL_SAMPLE_SEED: Final[int] = 9
+EVAL_PIN_TOLERANCE: Final[float] = 1e-9  # live engine value vs pinned value, relative
+# A live run fails if a metric moves this far the wrong way against the last stored run.
+EVAL_MAX_DROP: Final[dict[str, float]] = {
+    "pass_rate": 0.05,
+    "numeric_accuracy": 0.05,
+    "refusal_accuracy": 0.05,
+}
+EVAL_MAX_UNSUPPORTED_RISE: Final[float] = 0.02  # final unsupported-claim rate
 ANSWERS_DIR: Final[str] = "answers"  # under data/, git-ignored: one JSON per answer
 
 # --- Data sources and validation (P1, P2) ---------------------------------------------

@@ -15,4 +15,4 @@ jobs:
           python-version: "3.11"
       - run: pip install -e ".[dev]"
       - run: ruff check .
-      - run: pytest --cov=plab --cov=agent --cov=mcp_server --cov-report=term-missing
+      - run: pytest --cov=plab --cov=agent --cov=mcp_server --cov=evals --cov-report=term-missing

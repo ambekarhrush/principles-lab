@@ -101,6 +101,22 @@ def test_wrong_number_gets_one_retry_with_the_issues_listed():
     assert "not in cited tools" in retry["content"]
 
 
+def test_the_first_draft_is_kept_for_scoring():
+    client = Script(tool_turn(call()), answer("Volatility is 12.3% [T1]."),
+                    answer("Volatility is 9.87% [T1]."))
+    out = analyst.Analyst(FakeRegistry(), client).ask("q")
+    assert out.first_text == "Volatility is 12.3% [T1]." and out.text.endswith("9.87% [T1].")
+    plain = analyst.Analyst(FakeRegistry(), Script(answer("No numbers."))).ask("q")
+    assert plain.first_text == plain.text == "No numbers."
+
+
+def test_the_calls_made_before_the_first_draft_are_counted():
+    client = Script(tool_turn(call()), answer("Volatility is 12.3% [T1]."),
+                    tool_turn(call(id_="b")), answer("Volatility is 9.87% [T2]."))
+    out = analyst.Analyst(FakeRegistry(), client).ask("q")
+    assert out.first_calls == 1 and len(out.calls) == 2
+
+
 def test_answer_still_wrong_after_retry_is_flagged():
     client = Script(tool_turn(call()), answer("Volatility is 12.3% [T1]."),
                     answer("Volatility is 12% overall."))

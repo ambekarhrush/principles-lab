@@ -206,6 +206,23 @@ def get_portfolio(pf: Portfolio, strategy: str, date: str | None = None) -> dict
     }
 
 
+def _period_start(pf: Portfolio, start: str | None) -> str | None:
+    """Check a period's start. A start up to PERIOD_START_GRACE_DAYS before the back-test
+    ("2008" asked from 1 January) is measured from the first close, and the note returned
+    says so; a start further back is an error, since the answer would cover a different
+    period from the one asked."""
+    if start is None:
+        return None
+    stamp = parse_date(start)
+    if stamp > pf.days[-1]:
+        raise ToolError(f"{start} is after the data end ({pf.as_of})")
+    if stamp < pf.days[0]:
+        if (pf.days[0] - stamp).days > config.PERIOD_START_GRACE_DAYS:
+            raise ToolError(f"{start} is before the back-test starts ({pf.days[0].date()})")
+        return f"the back-test starts {pf.days[0].date()}; the period starts there"
+    return None
+
+
 def _window(nav: pd.Series, start: str | None, end: pd.Timestamp) -> pd.Series:
     """NAV from the close before `start` (so a calendar year starts at the prior year-end)."""
     if start is None:
@@ -223,18 +240,18 @@ def get_performance(
     pf: Portfolio, strategy: str, start: str | None = None, end: str | None = None
 ) -> dict:
     last = pf.day(end)
-    if start is not None:
-        pf.day(start)  # range check
+    period_note = _period_start(pf, start)
     rf = pf.tested.risk_free
     ours = metrics.perf_summary(_window(pf.results[strategy].nav, start, last), rf)
     bench = metrics.perf_summary(_window(pf.results[BENCHMARK].nav, start, last), rf)
-    return {
+    out = {
         "strategy": ours,
         "benchmark": bench,
         "benchmark_name": BENCHMARK,
         "active_return": ours["total_return"] - bench["total_return"],
         "note": "after costs and financing; total_return is for the whole period, cagr a year",
     }
+    return {**out, "period_note": period_note} if period_note else out
 
 
 def _risk_row(pf: Portfolio, strategy: str, w: pd.Series, day: pd.Timestamp) -> dict:
@@ -338,8 +355,7 @@ def get_attribution(
         raise ToolError(f"{strategy} is the benchmark; attribution compares the others with it")
     table = pf.attribution["daily"][strategy][f"by_{view}"]
     last = pf.day(end)
-    if start is not None:
-        pf.day(start)  # range check
+    period_note = _period_start(pf, start)
     piece = table.loc[parse_date(start) if start else table.index[0] : last]
     if piece.empty:
         raise ToolError("no trading days in that period")
@@ -352,7 +368,7 @@ def get_attribution(
     for parts in effects.values():
         for effect, value in parts.items():
             by_effect[effect] = by_effect.get(effect, 0.0) + value
-    return {
+    out = {
         "start": linked["start"],
         "end": linked["end"],
         "view": view,
@@ -361,12 +377,15 @@ def get_attribution(
         "benchmark_name": BENCHMARK,
         "active": linked["active"],
         "effects": effects,
+        "by_segment": {segment: sum(parts.values()) for segment, parts in effects.items()},
         "by_effect": by_effect,
         "note": (
             "Brinson-Fachler, daily, Carino-linked; effects are shares of NAV and sum to "
-            "active return; the cash line and the risky segments mean something only together"
+            "active return; by_segment totals each segment's effects; the cash line and the "
+            "risky segments mean something only together"
         ),
     }
+    return {**out, "period_note": period_note} if period_note else out
 
 
 def run_stress(pf: Portfolio, strategy: str, scenario: str, date: str | None = None) -> dict:

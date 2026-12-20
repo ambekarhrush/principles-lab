@@ -57,6 +57,8 @@ class Answer:
     tool_rounds: int = 0  # requests that ran tools
     matched: list[tuple] = field(default_factory=list)  # (number, citation, field path)
     retried: bool = False
+    first_text: str = ""  # the first draft, before any retry (scored in Step 9)
+    first_calls: int = 0  # tool calls made before the first draft
     first_issues: list[Issue] = field(default_factory=list)  # before the retry, if any
 
 
@@ -80,6 +82,8 @@ class Analyst:
             "tool_rounds": 0,
         }
         text = self._run(state)
+        first_text = text or ""
+        first_calls = len(state["calls"])
         issues = verify(text, state["results"], question) if text is not None else []
         first, retried = [], False
         if text is not None and issues and config.ANALYST_RETRIES > 0:
@@ -109,6 +113,8 @@ class Analyst:
             tool_rounds=state["tool_rounds"],
             matched=trace(text, state["results"], question) if text else [],
             retried=retried,
+            first_text=first_text,
+            first_calls=first_calls,
             first_issues=first,
         )
 

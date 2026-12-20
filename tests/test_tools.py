@@ -107,6 +107,26 @@ def test_dates_resolve_to_the_last_close_and_out_of_range_dates_are_errors(reg):
         assert word in out["error"]
 
 
+def test_a_period_overlapping_the_start_begins_at_the_first_close_and_says_so(reg, portfolio):
+    # "How did it do in 2008?" asks from 1 January; the back-test starts later that month.
+    first = str(portfolio.days[0].date())
+    year = portfolio.days[0].year
+    for name, extra in (("get_performance", {}), ("get_attribution", {})):
+        out = reg.call(name, {"strategy": ERP, "start": f"{year}-01-01", "end": f"{year}-12-31",
+                              **extra})
+        assert "error" not in out, out
+        assert first in out["data"]["period_note"]
+    whole = call(reg, "get_performance", strategy=ERP)
+    assert "period_note" not in whole
+    args = {"strategy": ERP, "start": "2001-01-01", "end": "2001-12-31"}
+    gone = reg.call("get_performance", args)
+    assert "before" in gone["error"]  # wholly before the data: still an error
+    # A start long before the data is an error even when the period runs into it: clamping
+    # 2001 to the back-test would silently answer a different question.
+    far = reg.call("get_performance", {"strategy": ERP, "start": "2001-01-01"})
+    assert "before" in far["error"]
+
+
 def test_bad_arguments_are_errors_not_guesses(reg):
     assert "unknown tool" in reg.call("buy_stock", {})["error"]
     assert "strategy" in reg.call("get_portfolio", {"strategy": "momentum"})["error"]
@@ -173,6 +193,12 @@ def test_attribution_over_a_year_matches_the_linked_report(reg, portfolio):
     assert by_asset["active"] == pytest.approx(got["active"], rel=1e-6)
     out = reg.call("get_attribution", {"strategy": "sixty_forty"})
     assert "benchmark" in out["error"]
+
+
+def test_attribution_gives_each_segments_total_so_the_model_never_adds(reg):
+    got = call(reg, "get_attribution", strategy=ERP, start="2009-01-01", end="2009-12-31")
+    for segment, effects in got["effects"].items():
+        assert got["by_segment"][segment] == pytest.approx(sum(effects.values()), abs=1e-6)
 
 
 def test_stress_replay_adds_up_and_unknown_or_uncovered_scenarios_are_errors(reg):

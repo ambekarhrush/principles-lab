@@ -1,4 +1,4 @@
-.PHONY: setup lint test check data cfnai-archive regimes construct backtest risk attribution quality ask mcp eval app
+.PHONY: setup lint test check data cfnai-archive regimes construct backtest risk attribution quality ask mcp eval eval-score app
 
 PYTHON ?= $(if $(wildcard .venv/bin/python),.venv/bin/python,python)
 
@@ -9,7 +9,7 @@ lint:             ## Style and correctness checks
 	$(PYTHON) -m ruff check .
 
 test:             ## Run the test suite with coverage
-	$(PYTHON) -m pytest --cov=plab --cov=agent --cov=mcp_server --cov-report=term-missing
+	$(PYTHON) -m pytest --cov=plab --cov=agent --cov=mcp_server --cov=evals --cov-report=term-missing
 
 check: lint test  ## Everything CI runs
 
@@ -43,8 +43,11 @@ ask:              ## Step 8: ask the AI analyst (Q="question"); needs DEEPSEEK_A
 mcp:              ## Step 8: serve the analyst's tools over MCP (stdio)
 	$(PYTHON) -m mcp_server.server
 
-eval:             ## Step 9: run the AI evaluation suite
-	@echo "Not built yet (Step 9)"
+eval:             ## Step 9: run the golden set live (needs the snapshot and DEEPSEEK_API_KEY)
+	$(PYTHON) -m evals.run_evals $(ARGS)
+
+eval-score:       ## Step 9: re-score the latest stored run without calling the model
+	$(PYTHON) -m evals.run_evals --rescore
 
 app:              ## Step 10: run the web app locally
 	@echo "Not built yet (Step 10)"
