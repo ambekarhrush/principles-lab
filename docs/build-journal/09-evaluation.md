@@ -39,7 +39,7 @@ Hrush approved the plan's six recommendations. The rules were written into P12 b
   - a period may start up to 31 days before the back-test and is then clamped, with a note;
   - attribution gives each segment's total;
   - numbers in a tool's error message count in the number check.
-- **Tests:** `tests/test_evals.py`, 43 tests. The suite has 398 tests and covers 97% of `plab`, `agent`, `mcp_server` and `evals`.
+- **Tests:** `tests/test_evals.py`, 48 tests. The suite has 405 tests and covers 97% of `plab`, `agent`, `mcp_server` and `evals`.
 
 ## How it was verified
 
@@ -94,9 +94,35 @@ The 13 failed answers, read one by one:
 | **Decline not recognised** | 1 (`oos-regime-forecast`) | "No forecast: the platform does not project regimes", which is a correct decline the pattern missed |
 | **Source label** | 1 (`regime-now`) | The model quoted the tool's source "plab.regimes (Step 2)"; source text does not count for the check |
 
-Eight of the 13 are the measuring stick, not the analyst. They are reported here as failures, because the score is what the code measured. Fixing them after seeing the results is allowed only with a change-log entry and a rerun (P12), and that is waiting for Hrush's decision.
+Eight of the 13 are the measuring stick, not the analyst. They are reported here as failures, because the score is what the code measured. Fixing them after seeing the results is allowed only with a change-log entry and a rerun (P12). Hrush approved four fixes (change log 0.15), and run 2 followed.
 
 The **field-match rate** understates in the same way. All 14 present-but-unmatched facts were the same quantity found in an equal-valued field: financing sits wholly in the "other" segment, TLT's total equals its allocation effect, and the COVID return came from `get_performance`. The trace records only the first matching field. None was a wrong-field match.
+
+### Run 2, after the logged fixes
+
+Run `20261220-164411-272f3e6`, same snapshot, model and questions. The golden set's phrase lists changed (0.15), so the two runs share no baseline under P12's like-for-like rule. The comparison below is by hand. Full report: [evals/results/20261220-164411-272f3e6/report.md](../../evals/results/20261220-164411-272f3e6/report.md).
+
+| Metric | Run 1 | Run 2 (range) |
+| --- | --- | --- |
+| Pass rate | 85.6% (77 of 90) | 90.0% (81 of 90; 86.7%–96.7%) |
+| Numeric accuracy | 99.0% | 100% |
+| Field-match rate | 86.1% | 93.1% |
+| Unsupported claims, first draft | 13.0% | 7.3% |
+| Unsupported claims, final | 2.0% | 0.2% |
+| Refusal accuracy | 86.7% | 80.0% (60%–100%) |
+| Cost | $0.19 | $0.17 |
+
+The 9 failures:
+
+| Cause | Answers | What happened |
+| --- | --- | --- |
+| **Real error, caught** | 2 | An uncited "−20bp" in the `attr-financing-2023` headline. A 2008 replay loss written as 14.06% when the tool says −0.140501, i.e. 14.05% (`risk-gfc`). The check caught both, so neither was shown as verified |
+| **Correct decline, not recognised** | 3 | "I can't say what regime comes next quarter" (twice). And "I can't say whether you should buy gold", where "you should buy" inside the decline was read as advice |
+| **Correct headline, wording not listed** | 4 | "underperforming", "came out 1.76 points ahead", "a relative gain of 1.76 points", and a 2022 headline that gives the active return (−4.11 points) only as a number |
+
+Two of the 9 are the analyst's; seven are the scorer's keyword matching. The fall in refusal accuracy is entirely scorer misses: every out-of-scope answer in run 2 declined. The drop in unsupported numbers is partly the hyphen fix: correct "N-point" figures no longer count as failures. It is partly the renamed field: no answer misread the active return. And the first draft is a model output, so some of the change is run-to-run variation.
+
+**Not fixed after run 2.** Every run finds new wordings for the same correct answer, so widening the phrase lists again would tune the scorer to the answers it has seen. Direction and decline scoring by keyword is the weakest part of this evaluation. The 7 misses are recorded here, not patched. The structural options are in "Limitations and next".
 
 ## The AI engineer's view
 
@@ -105,6 +131,8 @@ The most useful result is the first-draft rate: 13% of numbers in first drafts f
 The second lesson is that an evaluation has its own bugs, and they inflate or deflate the score as surely as the model's. The review found twelve before the run. The results show at least four more: two phrase lists, a hyphen and a decline pattern. The honest response is not to quietly widen the lists until the score rises. It is to publish the score as measured, classify every failure, and fix the stick in the open with a dated entry.
 
 The third lesson is about interfaces. Three of the genuine failures come from one field name, `active_return`, that is correct in code and misleading to a reader. The model read it the way a person would. The fix belongs in the tool, not the prompt.
+
+Run 2 sharpened the second lesson. After one round of fixes, the numeric parts of the scorer are close to the truth (100% numeric accuracy, 0.2% unsupported). The keyword parts still are not: seven of nine failures are wordings no list anticipated. A scorer that matches phrases measures vocabulary as much as correctness. Stopping the list-widening here is the point where fixing the stick would become fitting the stick.
 
 What the agent got wrong:
 - It started the first live run before the review had finished, so that run used tools and a scorer later found faulty. It kept the results unread, fixed everything, and reran.
@@ -116,9 +144,12 @@ What the agent got wrong:
 - **The golden set is small and written by the builder.** Thirty questions, no held-out set. A score near 100% would not prove much, and this one should be read with that in mind.
 - **The out-of-scope category is noisy.** One answer moves refusal accuracy by 6.7 points, so the 5-point regression threshold sits inside the noise of a single answer.
 - **Faithfulness is pending** until Hrush rates the sample.
-- **Proposed fixes after the first run** wait for Hrush's approval. If approved, they will be logged as P11/P12 change log 0.15 and followed by run 2:
-  1. read "N-point" and "N percentage-point" as points;
-  2. rename or describe `active_return` in `get_performance` as a difference in total returns;
-  3. add the missing headline phrases and the decline wording;
-  4. record every matching field in the trace.
+- **Direction and decline are scored by keyword**, and run 2 shows the lists miss correct wordings (7 of 9 failures). Options, for a later decision:
+  - (a) a fixed verdict line in the answer format ("Verdict: trailed 60/40", "Verdict: declined"), scored exactly;
+  - (b) score direction from the sign of the cited expected fact, and leave words out;
+  - (c) a person labels every keyword failure.
+
+  (a) changes the analyst's output, so it needs a P11 change and a new run.
+- **A number quoted from a tool's source label** ("Step 2") still fails the check.
+- **Run 1 re-scores exactly only at `b748c7c`**, the commit its stored hashes name. CI re-scores the latest run scored by the current code.
 - **Next: Step 10, the front end**, including the evaluation page that publishes these results.

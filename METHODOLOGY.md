@@ -410,6 +410,15 @@ Of the 13 failures, 5 are the analyst's: 3 misread `get_performance`'s `active_r
 
 **Known limitations.**
 
+**Run 2 (2026-12-20, commit `272f3e6`, after change log 0.15).** [Report](evals/results/20261220-164411-272f3e6/report.md).
+
+| Pass rate | Numeric accuracy | Field match | Unsupported, first draft → final | Tool selection | Refusal accuracy | Cost |
+| --- | --- | --- | --- | --- | --- | --- |
+| 90.0% (86.7–96.7%) | 100% | 93.1% | 7.3% → 0.2% | 100% | 80.0% (60–100%) | $0.17 for 90 answers |
+
+Of the 9 failures, 2 are the analyst's, and the check caught both: an uncited figure, and 14.06% written for a tool value of 14.05%. The other 7 are the scorer's keyword matching: correct declines (3) and correct headlines (4) worded in ways the phrase lists do not hold. These were not patched after run 2; see the journal.
+
+- Direction and decline are scored by keyword, which misses correct wordings; this is the weakest part of the evaluation.
 - The golden set is 30 questions written by the builder, with no held-out set.
 - One out-of-scope answer moves refusal accuracy by 6.7 points, inside the 5-point regression threshold.
 - The field-match rate understates: the trace records the first matching field, and every one of the 14 mismatches in the first run was the same quantity in an equal-valued field.
