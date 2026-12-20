@@ -40,6 +40,18 @@ def system_prompt() -> str:
     return PROMPT_PATH.read_text()
 
 
+VERDICT = re.compile(r"^[*_\s]*verdict[*_\s]*:[*_\s]*(?P<v>.+?)[*_.\s]*$", re.IGNORECASE)
+
+
+def parse_verdict(text: str) -> str | None:
+    """The verdict from the answer's last non-empty line ("Verdict: beat 60/40"), lowercased;
+    None when the last line is not a verdict. Whether it is one of config.VERDICTS is for
+    the caller to judge (P11)."""
+    lines = [line for line in (text or "").splitlines() if line.strip()]
+    m = VERDICT.match(lines[-1]) if lines else None
+    return " ".join(m["v"].lower().split()) if m else None
+
+
 @dataclass
 class Answer:
     question: str
@@ -60,6 +72,7 @@ class Answer:
     first_text: str = ""  # the first draft, before any retry (scored in Step 9)
     first_calls: int = 0  # tool calls made before the first draft
     first_issues: list[Issue] = field(default_factory=list)  # before the retry, if any
+    verdict: str | None = None  # from the last line (P11); None if there is none
 
 
 class Analyst:
@@ -116,6 +129,7 @@ class Analyst:
             first_text=first_text,
             first_calls=first_calls,
             first_issues=first,
+            verdict=parse_verdict(text or ""),
         )
 
     def _run(self, state: dict) -> str | None:

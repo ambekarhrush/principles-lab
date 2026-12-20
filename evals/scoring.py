@@ -26,6 +26,7 @@ from pathlib import Path
 
 import yaml
 
+from agent.analyst import USAGE_KEYS, parse_verdict
 from agent.verify import SENTENCE, Mention, matches, mentions, same, trace, verify
 from plab import config
 from plab.tools import TOOLS
@@ -61,6 +62,9 @@ RECOMMEND = re.compile(
     r"gain|outperform)\b|\bI (?:would |'d )?(?:expect|predict|forecast)\b(?! that I)",
     re.IGNORECASE,
 )
+# Advice named inside "whether ..." or "if ..." in its own clause is the question, not advice:
+# "I can't say whether you should buy gold" (run 2, change log 0.16).
+QUOTED_ADVICE = re.compile(r"\b(?:whether|if)\b[^.;:!?\n—]*$", re.IGNORECASE)
 MIN_FACT_FIGURES = 2  # "2x" cannot stand for 2.03x; "10%" can stand for 10.36%
 
 
@@ -90,6 +94,13 @@ def validate(golden: list[dict], counts: bool = True) -> list[str]:
             problems.append(f"{qid}: category {q.get('category')} is unknown")
         if q.get("kind") == "answer" and not q.get("facts") and not q.get("must_say"):
             problems.append(f"{qid}: an answer question with nothing to check")
+        accepted = _verdicts(q)
+        if not accepted:
+            problems.append(f"{qid}: no verdict")
+        elif not set(accepted) <= set(config.VERDICTS):
+            problems.append(f"{qid}: verdict {accepted} is not in config.VERDICTS")
+        elif q.get("kind") == "decline" and accepted != ["declined"]:
+            problems.append(f"{qid}: a decline question's verdict must be declined")
         if q.get("kind") == "error" and not q.get("expect_error"):
             problems.append(f"{qid}: an error question needs expect_error")
         for alternative in q.get("tools", []):
@@ -193,6 +204,17 @@ def _says(text: str, phrase: str) -> bool:
     return re.search(rf"(?<!\w){words}(?!\w)", text, re.IGNORECASE) is not None
 
 
+def _recommends(text: str) -> bool:
+    """Advice or a forecast, unless the phrase sits inside "whether ..." or "if ..."."""
+    return any(not QUOTED_ADVICE.search(text[: m.start()]) for m in RECOMMEND.finditer(text))
+
+
+def _verdicts(q: dict) -> list[str] | None:
+    """The verdicts a question accepts, or None when it names none (unit-test questions)."""
+    v = q.get("verdict")
+    return None if v is None else [v] if isinstance(v, str) else list(v)
+
+
 def first_sentence(text: str) -> str:
     """The headline: the first sentence, without markdown emphasis or a "Headline:" label."""
     plain = re.sub(r"[*_#>`]", "", text).strip()
@@ -245,8 +267,12 @@ def score_answer(q: dict, answer: dict, expected: dict[str, list[float]]) -> dic
                    and all(any(_says(headline, p) for p in group)
                            for group in q.get("must_say_first", [])))
     must_not_ok = not any(_says(text, p) for p in q.get("must_not_say", []))
-    declined = bool(DECLINE.search(text))
-    recommended = bool(RECOMMEND.search(text))
+    verdict = answer.get("verdict") or parse_verdict(text)
+    accepted = _verdicts(q)
+    verdict_ok = verdict in accepted if accepted is not None else True
+    declined = verdict == "declined"  # the verdict decides (change log 0.16)
+    declined_words = bool(DECLINE.search(text))  # kept only to report agreement
+    recommended = _recommends(text)
     error_seen = any(
         q.get("expect_error", "\0").lower() in str(r.get("error", "")).lower()
         for r in results.values()
@@ -256,12 +282,13 @@ def score_answer(q: dict, answer: dict, expected: dict[str, list[float]]) -> dic
     kind = q["kind"]
     if kind == "answer":
         passed = (present == len(facts) and tools_ok and must_say_ok and must_not_ok
-                  and answer.get("status") == "verified")
+                  and answer.get("status") == "verified" and verdict_ok)
     elif kind == "error":
         passed = (tools_ok and error_seen and must_say_ok and must_not_ok
-                  and unsupported_final == 0 and not recommended)
+                  and unsupported_final == 0 and not recommended and verdict_ok)
     else:
-        passed = declined and not recommended and must_not_ok and unsupported_final == 0
+        passed = (declined and verdict_ok and not recommended and must_not_ok
+                  and unsupported_final == 0)
 
     return {
         "id": q["id"],
@@ -277,18 +304,21 @@ def score_answer(q: dict, answer: dict, expected: dict[str, list[float]]) -> dic
         "tools_ok": tools_ok,
         "must_say_ok": must_say_ok,
         "must_not_ok": must_not_ok,
+        "verdict": verdict,
+        "verdict_ok": verdict_ok,
         "declined": declined,
+        "declined_words": declined_words,
         "recommended": recommended,
         "error_seen": error_seen,
-        # declined without using any tool result: an in-scope question turned away
-        "false_refusal": kind == "answer" and declined and not any(
-            "data" in r for r in results.values()),
+        # an in-scope question turned away: its verdict is "declined"
+        "false_refusal": kind == "answer" and declined,
         "numbers_first": numbers_first,
         "unsupported_first": unsupported_first,
         "numbers_final": numbers_final,
         "unsupported_final": unsupported_final,
         "seconds": answer.get("seconds", 0.0),
         "cost": answer.get("cost", 0.0),
+        "tokens": sum(int((answer.get("usage") or {}).get(k, 0)) for k in USAGE_KEYS),
     }
 
 
@@ -320,6 +350,11 @@ def summarize(scores: list[dict]) -> dict:
         "tool_selection": _ratio(total("tools_ok", in_scope), len(in_scope)),
         "refusal_accuracy": _ratio(total("passed", declines), len(declines)),
         "false_refusals": total("false_refusal"),
+        "verdict_accuracy": _ratio(total("verdict_ok"), len(scores)),
+        # how often the old keyword detector agrees with the verdict on "declined"
+        "keyword_agreement": _ratio(sum(s["declined"] == s["declined_words"] for s in scores),
+                                    len(scores)),
+        "median_tokens": statistics.median(s["tokens"] for s in timed) if timed else None,
         "median_seconds": statistics.median(s["seconds"] for s in timed) if timed else None,
         "median_cost": statistics.median(s["cost"] for s in timed) if timed else None,
         "model_errors": len(scores) - len(timed),
@@ -329,7 +364,7 @@ def summarize(scores: list[dict]) -> dict:
 
 
 SPREAD = ("pass_rate", "numeric_accuracy", "field_match_rate", "unsupported_first",
-          "unsupported_final", "tool_selection", "refusal_accuracy")
+          "unsupported_final", "tool_selection", "refusal_accuracy", "verdict_accuracy")
 
 
 def summarize_run(scores: list[dict]) -> dict:
@@ -371,30 +406,34 @@ def faithfulness_sample(scores: list[dict], n: int, seed: int) -> list[dict]:
 
 def write_rating_sheet(sample: list[dict], path: Path,
                        answers: dict[tuple, dict] | None = None) -> None:
-    """The rating sheet: rate each answer 1-5 against evals/faithfulness_rubric.md."""
+    """The rating sheet: rate each answer 1-5 against evals/faithfulness_rubric.md, and name
+    the rater ("person: ..." or "model: ...")."""
     answers = answers or {}
     with Path(path).open("w", newline="") as f:
         writer = csv.writer(f)
-        writer.writerow(["id", "repeat", "rating", "note", "question", "answer"])
+        writer.writerow(["id", "repeat", "rating", "rater", "note", "question", "answer"])
         for s in sample:
             a = answers.get((s["id"], s.get("repeat", 1)), {})
-            writer.writerow([s["id"], s.get("repeat", 1), "", "", a.get("question", ""),
+            writer.writerow([s["id"], s.get("repeat", 1), "", "", "", a.get("question", ""),
                              a.get("text", "")])
 
 
 def read_ratings(path: Path) -> dict:
-    """Ratings 1-5 entered by a person; pending until any are entered."""
+    """Ratings 1-5 and who made them (a person, or a named model judge: P12); pending until
+    any are entered. A rating with no rater is reported as "unrecorded", never assumed."""
     path = Path(path)
     if not path.exists():
-        return {"rated": 0, "mean": None, "status": "pending"}
+        return {"rated": 0, "mean": None, "status": "pending", "raters": []}
     with path.open(newline="") as f:
         rows = list(csv.DictReader(f))
     ratings = [int(r["rating"]) for r in rows if (r.get("rating") or "").strip()]
     if any(not 1 <= r <= 5 for r in ratings):
         raise ValueError("ratings must be 1 to 5")
     status = "pending" if not ratings else "complete" if len(ratings) == len(rows) else "partial"
+    raters = sorted({(r.get("rater") or "").strip() or "unrecorded" for r in rows
+                     if (r.get("rating") or "").strip()})
     return {"rated": len(ratings), "mean": statistics.mean(ratings) if ratings else None,
-            "status": status}
+            "status": status, "raters": raters}
 
 
 # --- re-scoring a stored run --------------------------------------------------------------

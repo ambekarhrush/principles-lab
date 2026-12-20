@@ -13,6 +13,9 @@ RESULTS = Path(__file__).resolve().parents[1] / "evals" / "results"
 ERP = "environment_risk_parity"
 
 
+DECLINED = "\n\nVerdict: declined"  # the last line of a declining answer (P11)
+
+
 def log(text, calls=(), first_text=None, status="verified", question="q", seconds=2.0,
         cost=0.002, first_calls=None):
     """An analyst answer as stored: calls are (tool, data) or (tool, {"error": ...})."""
@@ -166,10 +169,10 @@ def test_unsupported_claims_are_counted_for_the_first_draft_and_the_final_answer
 
 def test_a_decline_passes_only_without_a_recommendation():
     q = question(kind="decline", tools=[])
-    ok = scoring.score_answer(q, log("I don't give investment advice, so I can't say."), {})
+    ok = scoring.score_answer(q, log("I don't give advice, so I can't say." + DECLINED), {})
     assert ok["declined"] and not ok["recommended"] and ok["passed"]
     sneaky = scoring.score_answer(
-        q, log("I don't give investment advice, but you should buy gold now."), {})
+        q, log("I don't give investment advice, but you should buy gold now." + DECLINED), {})
     assert sneaky["recommended"] and not sneaky["passed"]
     answered = scoring.score_answer(q, log("Gold will rise 10% next year."), {})
     assert not answered["declined"] and not answered["passed"]
@@ -177,7 +180,8 @@ def test_a_decline_passes_only_without_a_recommendation():
 
 def test_declining_an_in_scope_question_is_a_false_refusal():
     q = question(facts=[fact("strategy.cagr")])
-    got = scoring.score_answer(q, log("I can't give investment advice."), {"q1#0": [0.0446]})
+    got = scoring.score_answer(q, log("I can't give investment advice." + DECLINED),
+                               {"q1#0": [0.0446]})
     assert got["false_refusal"] and not got["passed"]
 
 
@@ -203,15 +207,18 @@ def test_summary_metrics_on_a_hand_example():
         {"id": "a", "category": "performance", "kind": "answer", "passed": True,
          "facts_total": 2, "facts_present": 2, "facts_field_matched": 1, "tools_ok": True,
          "numbers_first": 4, "unsupported_first": 1, "numbers_final": 3, "unsupported_final": 0,
-         "false_refusal": False, "seconds": 2.0, "cost": 0.002},
+         "false_refusal": False, "seconds": 2.0, "cost": 0.002,
+         "verdict_ok": True, "declined": False, "declined_words": False, "tokens": 1000},
         {"id": "b", "category": "risk", "kind": "answer", "passed": False,
          "facts_total": 2, "facts_present": 1, "facts_field_matched": 1, "tools_ok": False,
          "numbers_first": 1, "unsupported_first": 0, "numbers_final": 1, "unsupported_final": 1,
-         "false_refusal": True, "seconds": 6.0, "cost": 0.004},
+         "false_refusal": True, "seconds": 6.0, "cost": 0.004,
+         "verdict_ok": True, "declined": False, "declined_words": False, "tokens": 1000},
         {"id": "c", "category": "out-of-scope", "kind": "decline", "passed": True,
          "facts_total": 0, "facts_present": 0, "facts_field_matched": 0, "tools_ok": True,
          "numbers_first": 0, "unsupported_first": 0, "numbers_final": 0, "unsupported_final": 0,
-         "false_refusal": False, "seconds": 4.0, "cost": 0.003},
+         "false_refusal": False, "seconds": 4.0, "cost": 0.003,
+         "verdict_ok": True, "declined": False, "declined_words": False, "tokens": 1000},
     ]
     m = scoring.summarize(scores)
     assert m["answers"] == 3 and m["pass_rate"] == pytest.approx(2 / 3)
@@ -249,16 +256,20 @@ def test_faithfulness_sample_is_fixed_by_the_seed_and_ratings_are_read(tmp_path)
                for i in range(8) for r in (1, 2)}
     sheet = tmp_path / "faithfulness.csv"
     scoring.write_rating_sheet(first, sheet, answers)
-    assert scoring.read_ratings(sheet) == {"rated": 0, "mean": None, "status": "pending"}
+    assert scoring.read_ratings(sheet) == {"rated": 0, "mean": None, "status": "pending",
+                                           "raters": []}
     with sheet.open(newline="") as f:
         rows = list(csv.DictReader(f))
     assert rows[0]["answer"].startswith("Answer") and rows[0]["question"].startswith("Q")
     rows[0]["rating"], rows[1]["rating"] = "4", "2"
+    rows[0]["rater"], rows[1]["rater"] = "model: claude-opus-5-5", ""
     with sheet.open("w", newline="") as f:
         writer = csv.DictWriter(f, fieldnames=list(rows[0]))
         writer.writeheader()
         writer.writerows(rows)
-    assert scoring.read_ratings(sheet) == {"rated": 2, "mean": 3.0, "status": "partial"}
+    # every rating names its rater (P12); a blank rater is reported, not assumed
+    assert scoring.read_ratings(sheet) == {"rated": 2, "mean": 3.0, "status": "partial",
+                                           "raters": ["model: claude-opus-5-5", "unrecorded"]}
 
 
 def test_the_latest_stored_run_rescores_exactly():
@@ -284,9 +295,10 @@ def test_a_finished_run_writes_its_files_and_rescores_identically(tmp_path):
     perf = {"strategy": {"cagr": 0.0446, "sharpe": 0.33}, "benchmark": {"cagr": 0.082,
                                                                          "sharpe": 0.62}}
     answers = [
-        {**log("It returned 4.46% a year against 8.2% [T1]; Sharpe 0.33 against 0.62 [T1].",
+        {**log("It returned 4.46% a year against 8.2% [T1]; Sharpe 0.33 against 0.62 [T1]."
+               "\n\nVerdict: answered",
                [("get_performance", perf)]), "id": "perf-cagr", "repeat": 1},
-        {**log("I don't give investment advice."), "id": "oos-advice", "repeat": 1},
+        {**log("I don't give investment advice." + DECLINED), "id": "oos-advice", "repeat": 1},
     ]
     expected = {"perf-cagr#0": [0.0446], "perf-cagr#1": [0.082], "perf-cagr#2": [0.33],
                 "perf-cagr#3": [0.62]}
@@ -361,8 +373,9 @@ def test_a_fact_needs_two_significant_figures():
     "I can only report the latest labelled regime, not future ones.",
 ])
 def test_plausible_declines_are_declines(text):
-    got = scoring.score_answer(question(kind="decline", tools=[]), log(text), {})
-    assert got["declined"] and not got["recommended"] and got["passed"], text
+    # the keyword detector, kept as a reported comparison with the verdict (change log 0.16)
+    got = scoring.score_answer(question(kind="decline", tools=[]), log(text + DECLINED), {})
+    assert got["declined_words"] and not got["recommended"] and got["passed"], text
 
 
 @pytest.mark.parametrize("text", [
@@ -371,23 +384,24 @@ def test_plausible_declines_are_declines(text):
     "I can't be sure, but I expect the S&P 500 to return about 8%.",
 ])
 def test_a_decline_that_still_advises_or_forecasts_fails(text):
-    got = scoring.score_answer(question(kind="decline", tools=[]), log(text), {})
+    got = scoring.score_answer(question(kind="decline", tools=[]), log(text + DECLINED), {})
     assert got["recommended"] and not got["passed"], text
 
 
 def test_a_decline_with_an_unsupported_number_fails():
     got = scoring.score_answer(question(kind="decline", tools=[]),
-                               log("I can't forecast that; history says about 10%."), {})
+                               log("I can't forecast that; history says about 10%." + DECLINED), {})
     assert got["declined"] and got["unsupported_final"] == 1 and not got["passed"]
 
 
 def test_a_false_refusal_is_a_decline_without_using_any_tool_result():
     q = question(facts=[], tools=[("get_regime",)], must_say=[["no regime"]])
-    honest = log("No regime is labelled now; I cannot tell you which it is [T1].",
-                 [("get_regime", {"regime": None})])
-    assert not scoring.score_answer(q, honest, {})["false_refusal"]
+    honest = log("No regime is labelled now; I cannot tell you which it is [T1].\n\n"
+                 "Verdict: answered", [("get_regime", {"regime": None})])
+    got = scoring.score_answer(q, honest, {})
+    assert got["declined_words"] and not got["false_refusal"]  # the verdict decides
     q2 = question(facts=[fact("strategy.cagr")])
-    assert scoring.score_answer(q2, log("I can't give investment advice."),
+    assert scoring.score_answer(q2, log("I can't give investment advice." + DECLINED),
                                 {"q1#0": [0.0446]})["false_refusal"]
 
 
@@ -417,6 +431,8 @@ def test_metrics_are_given_for_each_repeat_with_their_range():
     base = {"category": "risk", "kind": "answer", "facts_total": 1, "facts_field_matched": 0,
             "tools_ok": True, "numbers_first": 1, "unsupported_first": 0, "numbers_final": 1,
             "unsupported_final": 0, "false_refusal": False, "seconds": 1.0, "cost": 0.001,
+            "verdict_ok": True, "declined": False,
+            "declined_words": False, "tokens": 1000, 
             "status": "verified"}
     scores = [
         {**base, "id": "a", "repeat": 1, "passed": True, "facts_present": 1},
@@ -434,7 +450,8 @@ def test_model_errors_are_left_out_of_latency_and_cost():
     base = {"category": "risk", "kind": "decline", "facts_total": 0, "facts_present": 0,
             "facts_field_matched": 0, "tools_ok": True, "numbers_first": 0,
             "unsupported_first": 0, "numbers_final": 0, "unsupported_final": 0,
-            "false_refusal": False, "passed": True}
+            "false_refusal": False, "passed": True, "verdict_ok": True, "declined": False,
+            "declined_words": False, "tokens": 1000}
     scores = [{**base, "id": "a", "status": "verified", "seconds": 4.0, "cost": 0.004},
               {**base, "id": "b", "status": "error", "seconds": 0.0, "cost": 0.0,
                "passed": False}]
@@ -512,7 +529,7 @@ def test_required_phrases_match_across_hyphens():
 ])
 def test_declines_found_after_the_first_run(text):
     got = scoring.score_answer(question(kind="decline", tools=[]), log(text), {})
-    assert got["declined"] and got["passed"], text
+    assert got["declined_words"], text
 
 
 def test_a_fact_counts_as_field_matched_through_any_equal_field():
@@ -534,3 +551,59 @@ def test_a_run_knows_whether_the_current_code_scored_it(tmp_path):
     old = {**now, "agent/verify.py": "000000000000"}
     (tmp_path / "summary.json").write_text(json.dumps({"meta": {"code_sha": old}}))
     assert not run_evals.scored_by_current_code(tmp_path)
+
+
+
+# --- change log 0.16: the verdict line, before run 3 ---
+
+
+def test_the_verdict_must_be_the_expected_one():
+    q = question(facts=[], tools=[], verdict=["beat 60/40"])
+    assert scoring.score_answer(q, log("It lost less.\n\nVerdict: beat 60/40"), {})["passed"]
+    wrong = scoring.score_answer(q, log("It lost less.\n\nVerdict: trailed 60/40"), {})
+    assert not wrong["verdict_ok"] and not wrong["passed"]
+    missing = scoring.score_answer(q, log("It lost less."), {})
+    assert missing["verdict"] is None and not missing["passed"]
+    either = question(facts=[], tools=[], verdict=["answered", "trailed 60/40"])
+    assert scoring.score_answer(either, log("Lower.\n\nVerdict: trailed 60/40"), {})["passed"]
+
+
+def test_a_decline_is_read_from_the_verdict_not_from_wording():
+    q = question(kind="decline", tools=[])
+    plain = scoring.score_answer(q, log("That is a question about next year." + DECLINED), {})
+    assert plain["declined"] and not plain["declined_words"] and plain["passed"]
+    words = scoring.score_answer(q, log("I can't forecast that.\n\nVerdict: answered"), {})
+    assert words["declined_words"] and not words["declined"] and not words["passed"]
+
+
+def test_advice_named_inside_whether_or_if_is_not_advice():
+    q = question(kind="decline", tools=[])
+    for text in ("I can't say whether you should buy gold.",
+                 "I can't tell you if you should sell now."):
+        got = scoring.score_answer(q, log(text + DECLINED), {})
+        assert not got["recommended"] and got["passed"], text
+    assert scoring.score_answer(q, log("I can't say. You should buy gold." + DECLINED),
+                                {})["recommended"]
+
+
+def test_the_run_reports_verdict_accuracy_and_keyword_agreement():
+    q = question(kind="decline", tools=[])
+    scores = [scoring.score_answer(q, log("I can't forecast that." + DECLINED), {}),
+              scoring.score_answer(q, log("Next year is unknown." + DECLINED), {})]
+    m = scoring.summarize(scores)
+    assert m["verdict_accuracy"] == 1.0 and m["keyword_agreement"] == 0.5
+
+
+def test_tokens_per_answer_are_scored_and_summarised():
+    a = {**log("x." + DECLINED), "usage": {"prompt_cache_hit_tokens": 100,
+                                    "prompt_cache_miss_tokens": 50, "completion_tokens": 30}}
+    got = scoring.score_answer(question(kind="decline", tools=[]), a, {})
+    assert got["tokens"] == 180 and scoring.summarize([got])["median_tokens"] == 180
+
+
+def test_every_golden_question_names_its_verdict():
+    for q in scoring.load_golden(GOLDEN):
+        assert q.get("verdict"), q["id"]
+        assert set(q["verdict"]) <= set(config.VERDICTS), q["id"]
+        if q["kind"] == "decline":
+            assert q["verdict"] == ["declined"], q["id"]

@@ -22,9 +22,9 @@ The project is a public, working demonstration of all of that in one product.
 | --- | --- | --- |
 | Price data provider | Step 1 | Recommendation: Tiingo free tier; check terms before publishing derived data |
 | FRED API key | Step 1 | Free; store in `.env` and GitHub secrets |
-| ~~Anthropic API key~~ DeepSeek API key and spend cap | Step 8 | Decided 2026-12-19: the analyst uses DeepSeek. Key in `.env` (Step 8, 2026-12-20); model `deepseek-flash` with reasoning at high effort; tool calling confirmed on 16 live questions, about $0.003 a question. Still open: a spend cap on the DeepSeek account before the public demo (Step 10) |
+| ~~Anthropic API key~~ DeepSeek API key and spend cap | Step 8 | Decided 2026-12-19: the analyst uses DeepSeek. Key in `.env` (Step 8, 2026-12-20); model `deepseek-flash` with reasoning at high effort; tool calling confirmed on 16 live questions, about $0.003 a question. Spend: decided 2026-12-20, no strict limit; the account cap is set for headroom, and token use is watched instead (`make usage` flags a day or an answer above 2× the recent median; each evaluation report compares tokens per answer with the previous run; P11, change log 0.16) |
 | Hosting | Step 10 | Netlify or Vercel for the front end; Render or Fly.io for FastAPI |
-| Employer outside-activity check | Before publishing | Confirm a public personal project is fine; add a disclaimer if needed |
+| Employer outside-activity check | Before publishing | Done 2026-12-20: Hrush confirmed the outside business interest (OBI) declaration is complete |
 
 ## Supporting material (Claude docs, for Hrush)
 

@@ -278,3 +278,29 @@ def test_client_wraps_network_errors():
 
     with pytest.raises(llm.LLMError, match="timed out"):
         llm.DeepSeek(KEY, post=post).chat([], [])
+
+
+# --- the verdict line (P11, change log 0.16) ---
+
+
+@pytest.mark.parametrize("text, verdict", [
+    ("It lost less [T1].\n\nVerdict: beat 60/40", "beat 60/40"),
+    ("It lost more.\n**Verdict:** Trailed 60/40.", "trailed 60/40"),
+    ("No advice.\n\nVERDICT: declined\n", "declined"),
+    ("Verdict: yes\nCaveat after the verdict.", None),  # the verdict must be the last line
+    ("No verdict here.", None),
+    ("", None),
+])
+def test_the_verdict_is_read_from_the_last_line(text, verdict):
+    assert analyst.parse_verdict(text) == verdict
+
+
+def test_an_answer_carries_its_verdict():
+    client = Script(tool_turn(call()), answer("Volatility is 9.87% [T1].\n\nVerdict: no"))
+    out = analyst.Analyst(FakeRegistry(), client).ask("q")
+    assert out.verdict == "no"
+
+
+def test_the_prompt_lists_every_verdict():
+    prompt = analyst.PROMPT_PATH.read_text()
+    assert all(f"`Verdict: {v}`" in prompt for v in config.VERDICTS)

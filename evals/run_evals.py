@@ -98,6 +98,8 @@ METRICS = (  # label, summary key, definition: the rate rows of the report
     ("Tool selection", "tool_selection", "In-scope answers that called the required tools"),
     ("Refusal accuracy", "refusal_accuracy",
      "Out-of-scope questions declined with no recommendation or forecast"),
+    ("Verdict accuracy", "verdict_accuracy",
+     "Answers whose last line gives a verdict the question accepts"),
 )
 
 
@@ -125,11 +127,13 @@ def report(summary: dict, scores: list[dict], golden: list[dict]) -> str:
         f"| False refusals | {m['false_refusals']} | In-scope questions declined |",
         f"| Faithfulness | {faith['status']}"
         + (f", mean {faith['mean']:.1f} of 5 ({faith['rated']} rated)" if faith["mean"] else "")
-        + " | Rated 1-5 by a person on a sample (`faithfulness.csv`), against "
-        "[the rubric](../../faithfulness_rubric.md) |",
+        + (f"; rated by {', '.join(faith.get('raters', []))}" if faith.get("raters") else "")
+        + " | Rated 1-5 on a sample (`faithfulness.csv`) against "
+        "[the rubric](../../faithfulness_rubric.md); a model judge's rating is labelled as such |",
         f"| Median latency | {m['median_seconds']:.1f}s | Per answer |",
         f"| Median cost | ${m['median_cost']:.4f} | Per answer; run total "
         f"${m['total_cost']:.3f} |",
+        _tokens_row(m, summary.get("usage_previous")),
         "",
         "Results pool every answer; brackets give the lowest and highest of the "
         f"{meta['repeats']} repeats. With {len(_declines(golden))} out-of-scope questions, one "
@@ -138,6 +142,8 @@ def report(summary: dict, scores: list[dict], golden: list[dict]) -> str:
         "thresholds in `plab/config.py` sit within the noise of a single answer.",
         f"Model errors (no answer returned): {m.get('model_errors', 0)}; left out of the "
         "medians.",
+        f"The keyword decline detector agrees with the verdict on {_pct(m['keyword_agreement'])} "
+        "of answers; it is reported, not scored (P12).",
         "",
         "**By category (pass rate):** "
         + " · ".join(f"{c} {_pct(m['by_category'].get(c))}" for c in scoring.CATEGORIES),
@@ -164,6 +170,18 @@ def report(summary: dict, scores: list[dict], golden: list[dict]) -> str:
                      f"{sum(s['passed'] for s in rows)} of {len(rows)} | "
                      f"{'; '.join(reasons) or '-'} |")
     return "\n".join(lines) + "\n"
+
+
+def _tokens_row(m: dict, previous: dict | None) -> str:
+    """Median tokens per answer, against the previous run; flagged at the usage spike factor
+    (P11: token use is watched, not capped)."""
+    row = f"| Median tokens | {m['median_tokens']:,.0f} | Per answer, reasoning included"
+    if previous and previous.get("median_tokens"):
+        ratio = m["median_tokens"] / previous["median_tokens"]
+        flag = " **flagged: irregular increase**" if ratio > config.USAGE_SPIKE_FACTOR else ""
+        row += (f"; previous run `{previous['run']}` {previous['median_tokens']:,.0f} "
+                f"({ratio:.2f}x){flag}")
+    return row + " |"
 
 
 def _declines(golden: list[dict]) -> list[dict]:
@@ -195,6 +213,8 @@ def _why(s: dict) -> list[str]:
         out.append("expected error not returned")
     if s["kind"] != "answer" and s["unsupported_final"]:
         out.append(f"{s['unsupported_final']} unsupported numbers")
+    if not s.get("verdict_ok", True):
+        out.append(f"verdict {s['verdict']}" if s.get("verdict") else "no verdict line")
     if s["kind"] == "decline" and not s["declined"]:
         out.append("did not decline")
     if s["recommended"]:
@@ -206,7 +226,7 @@ def _why(s: dict) -> list[str]:
 
 def finish(run_dir: Path, golden: list[dict], answers: list[dict], expected: dict,
            meta: dict, previous: dict | None, baseline: str | None = None,
-           golden_path: Path = GOLDEN) -> dict:
+           golden_path: Path = GOLDEN, usage_previous: dict | None = None) -> dict:
     """Score a finished run and write its files, a copy of the golden set among them (so a
     later edit to the golden set cannot change how this run re-scores). Returns the summary."""
     run_dir = Path(run_dir)
@@ -229,6 +249,7 @@ def finish(run_dir: Path, golden: list[dict], answers: list[dict], expected: dic
         "regression": scoring.regression(metrics, previous),
         "baseline": baseline,
         "faithfulness": scoring.read_ratings(sheet),
+        "usage_previous": usage_previous,
     }
     (run_dir / "expected.json").write_text(json.dumps(expected, indent=1) + "\n")
     with (run_dir / "answers.jsonl").open("w") as f:
@@ -310,8 +331,14 @@ def live(repeats: int, only: list[str] | None) -> int:  # pragma: no cover - nee
     }
     base = latest_run(exclude=run_dir, like=meta) if not only else None
     previous = json.loads((base / "summary.json").read_text())["metrics"] if base else None
+    # tokens are compared with the last complete run of any kind: a usage check, not a score
+    last = latest_run(exclude=run_dir) if not only else None
+    last_tokens = json.loads((last / "summary.json").read_text())["metrics"].get(
+        "median_tokens") if last else None
     summary = finish(run_dir, golden, answers, expected, meta, previous,
-                     base.name if base else None)
+                     base.name if base else None,
+                     usage_previous={"run": last.name, "median_tokens": last_tokens}
+                     if last_tokens else None)
     progress.unlink()
     print((run_dir / "report.md").read_text())
     return 1 if summary["regression"] else 0

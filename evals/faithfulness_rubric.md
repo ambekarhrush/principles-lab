@@ -2,7 +2,9 @@
 
 Written on 2026-12-20, before any answer was rated ([P12](../PRINCIPLES.md#p12-measure-the-ai-publish-the-result)).
 
-Each live run writes `faithfulness.csv` to its results folder. It holds a sample of 10 answers, drawn with a fixed seed. A person rates each answer from 1 to 5 in the `rating` column and can add a `note`. Until then the report shows faithfulness as *pending*. No model estimates it.
+Each live run writes `faithfulness.csv` to its results folder. It holds a sample of 10 answers, drawn with a fixed seed. Each answer is rated from 1 to 5 in the `rating` column, with the rater named in `rater` and an optional `note`. Until then the report shows faithfulness as *pending*.
+
+From change log 0.16 (2026-12-20), at Hrush's direction, the rater is an LLM judge: a Claude subagent, a different model family from the analyst (DeepSeek). It sees only this rubric, the question, the answer and its tool results, never the scores. The report labels the result model-rated. A person's rating, where entered, replaces the model's. This rubric was not changed for the judge.
 
 ## The question
 

@@ -1,4 +1,4 @@
-.PHONY: setup lint test check data cfnai-archive regimes construct backtest risk attribution quality ask mcp eval eval-score app
+.PHONY: setup lint test check data cfnai-archive regimes construct backtest risk attribution quality ask mcp usage eval eval-score app
 
 PYTHON ?= $(if $(wildcard .venv/bin/python),.venv/bin/python,python)
 
@@ -48,6 +48,9 @@ eval:             ## Step 9: run the golden set live (needs the snapshot and DEE
 
 eval-score:       ## Step 9: re-score the latest stored run without calling the model
 	$(PYTHON) -m evals.run_evals --rescore
+
+usage:            ## Flag irregular increases in the analyst's token use (exits 1 if any)
+	$(PYTHON) -m agent.usage
 
 app:              ## Step 10: run the web app locally
 	@echo "Not built yet (Step 10)"

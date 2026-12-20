@@ -217,7 +217,7 @@ VERIFY_YEARS: Final[tuple[int, int]] = (1900, 2100)  # plain whole numbers here 
 # --- AI evaluation (P12, Step 9) -----------------------------------------------------------
 
 EVAL_REPEATS: Final[int] = 3  # each question asked this many times per run
-EVAL_FAITHFULNESS_SAMPLE: Final[int] = 10  # answers sampled for a person to rate 1-5
+EVAL_FAITHFULNESS_SAMPLE: Final[int] = 10  # answers sampled for rating 1-5 (P12)
 EVAL_SAMPLE_SEED: Final[int] = 9
 EVAL_PIN_TOLERANCE: Final[float] = 1e-9  # live engine value vs pinned value, relative
 # A live run fails if a metric moves this far the wrong way against the last stored run.
@@ -228,6 +228,14 @@ EVAL_MAX_DROP: Final[dict[str, float]] = {
 }
 EVAL_MAX_UNSUPPORTED_RISE: Final[float] = 0.02  # final unsupported-claim rate
 ANSWERS_DIR: Final[str] = "answers"  # under data/, git-ignored: one JSON per answer
+# The verdict line every answer ends with (P11): the conclusion in a form code can read.
+VERDICTS: Final[tuple[str, ...]] = (
+    "yes", "no", "beat 60/40", "trailed 60/40", "declined", "tool error", "answered",
+)
+# Token use is watched, not capped (P11): flagged at this multiple of the recent median.
+USAGE_SPIKE_FACTOR: Final[float] = 2.0
+USAGE_BASELINE_DAYS: Final[int] = 7  # days before the one checked
+USAGE_MIN_BASELINE: Final[int] = 5  # answers needed before a median means anything
 
 # --- Data sources and validation (P1, P2) ---------------------------------------------
 
