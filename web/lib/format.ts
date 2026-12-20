@@ -1,0 +1,49 @@
+// Number formatting for every page. The rules match plab/export.py, which writes the titles.
+const MINUS = "\u2212";
+const DASH = "–";
+
+type Num = number | null | undefined;
+const missing = (x: Num): x is null | undefined =>
+  x === null || x === undefined || Number.isNaN(x);
+
+function signed(text: string, x: number, plus: boolean): string {
+  if (/^[0.]*$/.test(text.replace(/[^\d.]/g, ""))) return text; // never "−0.0%"
+  if (x < 0) return MINUS + text;
+  return plus && x > 0 ? "+" + text : text;
+}
+
+/** 0.0446 -> "4.5%" */
+export const pct = (x: Num, digits = 1) =>
+  missing(x) ? DASH : signed(`${Math.abs(x * 100).toFixed(digits)}%`, x, false);
+
+/** 0.068 -> "+6.8%" */
+export const signedPct = (x: Num, digits = 1) =>
+  missing(x) ? DASH : signed(`${Math.abs(x * 100).toFixed(digits)}%`, x, true);
+
+/** A difference in percentage points, unsigned: -0.0411 -> "4.11" */
+export const points = (x: Num, digits = 2) =>
+  missing(x) ? DASH : Math.abs(x * 100).toFixed(digits);
+
+/** 0.034 -> "+3.40" */
+export const signedPoints = (x: Num, digits = 2) =>
+  missing(x) ? DASH : signed(Math.abs(x * 100).toFixed(digits), x, true);
+
+/** A share of NAV in basis points: 0.00184665 -> "18.5bp" */
+export const bp = (x: Num, digits = 1) =>
+  missing(x) ? DASH : signed(`${Math.abs(x * 1e4).toFixed(digits)}bp`, x, false);
+
+/** 1.78398 -> "1.78x" */
+export const ratio = (x: Num, digits = 2) => (missing(x) ? DASH : `${x.toFixed(digits)}x`);
+
+/** 2.28 -> "$2.28" */
+export const money = (x: Num) => (missing(x) ? DASH : `$${x.toFixed(2)}`);
+
+/** 0.333 -> "0.33" */
+export const num = (x: Num, digits = 2) =>
+  missing(x) ? DASH : signed(Math.abs(x).toFixed(digits), x, false);
+
+/** "rising_growth" -> "Rising growth" */
+export const label = (key: string) => {
+  const s = key.replace(/_/g, " ");
+  return s.charAt(0).toUpperCase() + s.slice(1);
+};

@@ -247,6 +247,8 @@ APP_PAGE_BUDGET_SECONDS: Final[float] = 2.0  # every page loads within this (Ste
 ASK_MAX_CHARS: Final[int] = 500  # longest question the public endpoint accepts
 ASK_RATE_LIMIT: Final[int] = 10  # questions per visitor per window
 ASK_RATE_WINDOW_SECONDS: Final[int] = 3600
+# Browser origins allowed to call the endpoint; the deployed site's address is added at deploy.
+ASK_ALLOWED_ORIGINS: Final[tuple[str, ...]] = ("http://localhost:3000", "http://127.0.0.1:3000")
 
 # --- Data sources and validation (P1, P2) ---------------------------------------------
 

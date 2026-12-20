@@ -4,7 +4,7 @@
 
 Built by Hrush Ambekar as a public demonstration of investment analytics, systematic portfolio construction and trustworthy applied AI.
 
-> Status: **Step 9 of 12 — AI analyst built and evaluated. It answers questions by calling eleven read-only tools over the engines and cites every number; code checks each number against the cited tool's data before the answer is shown. On a 30-question golden set asked three times, 85 of 90 answers passed every check in the latest run, all 15 out-of-scope questions were declined, and 0.6% of numbers in final answers were unsupported (7.8% in first drafts, before the retry), at a median $0.0014 an answer. An LLM judge rated faithfulness 3.9 of 5: values right, meaning sometimes wrong. Three runs and every failure are [classified in the journal](docs/build-journal/09-evaluation.md#results). Earlier steps: from 2008 to 2026, after costs and financing, environment risk parity returned 4.5% a year against 8.2% for 60/40.** See the [build journal](docs/build-journal/) for how each step was built and why.
+> Status: **Step 10 of 12 — the web app is built and runs locally (not yet deployed). Nine pages show every engine with titles written from the data, each chart with a table view, and every page stamped with its data snapshot; a reader can ask the AI analyst a question and open the tool call behind each cited number. The analyst answers by calling eleven read-only tools and code checks every number before an answer is shown. In the latest evaluation run, 85 of 90 answers passed, 1.1% of numbers in final answers were unsupported (11.4% in first drafts, before the retry) and 14 of 15 out-of-scope questions were declined, down from 15 of 15 in the run before; every failure is [listed](METHODOLOGY.md). From 2008 to 2026, after costs and financing, environment risk parity returned 4.5% a year against 8.2% for 60/40.** See the [build journal](docs/build-journal/) for how each step was built and why.
 
 ## What it will do
 
@@ -37,7 +37,12 @@ cp .env.example .env   # then add your FRED, Tiingo and DeepSeek keys
 make data    # download, validate and snapshot
 make ask Q="What drove performance versus 60/40 in 2022?"   # the AI analyst, cited answer
 make mcp     # serve the analyst's eleven tools to any MCP client (stdio)
+make app     # the web app on http://localhost:3000, built from the committed reports
+make api     # in a second terminal: the live "Ask the portfolio" endpoint on :8000
+make web-test   # unit tests, production build and browser tests (Playwright)
 ```
+
+The web app's pages are static files built from `reports/` by `make export`; only live questions need `make api` and a DeepSeek key.
 
 ## Disclaimer
 

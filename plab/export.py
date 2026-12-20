@@ -1,0 +1,644 @@
+"""Export the committed reports as the JSON files the web app reads (P10, Step 10).
+
+The export only reads: `reports/` for one snapshot, the stored evaluation runs and PRINCIPLES.md.
+No engine is run. The only arithmetic is for display (weekly drawdowns from the published NAV,
+shares from published contributions, a waterfall's running total), and each derived series is
+checked against a published figure; the export stops if one differs. Every chart title states
+its takeaway and is written here from the data, with the formatted numbers it uses kept beside
+it in `facts`, so a test can check that a title never says anything its data does not.
+No price column leaves the repository (P10): `check_no_prices` scans every key before writing.
+
+Run: `make export` (writes web/public/data/*.json).
+"""
+
+from __future__ import annotations
+
+import argparse
+import csv
+import json
+import re
+from pathlib import Path
+
+import pandas as pd
+
+from plab import config
+
+ROOT = Path(__file__).resolve().parents[1]
+PAGES = (
+    "overview", "construction", "risk", "regimes", "attribution",
+    "quality", "evaluation", "principles", "ask",
+)
+ERP, BENCH = "environment_risk_parity", "sixty_forty"
+NAMES = {  # display names, not parameters
+    "environment_risk_parity": "All Weather (environment risk parity)",
+    "asset_risk_parity": "Asset risk parity",
+    "mean_variance": "Mean-variance",
+    "sixty_forty": "60/40",
+}
+SCENARIOS = {  # display names for config.STRESS_PERIODS keys
+    "gfc_2008": "the 2008 financial crisis",
+    "taper_2013": "the 2013 taper tantrum",
+    "covid_2020": "the 2020 Covid crash",
+    "inflation_2022": "the 2022 inflation shock",
+}
+def compare(ours: float, theirs: float) -> str:
+    """How our return compares with theirs, in words: losses compare as losses."""
+    if ours < 0 and theirs < 0:
+        return "lost less" if ours > theirs else "lost more"
+    return "did better" if ours > theirs else "did worse"
+
+
+def event_label(key: str) -> str:
+    """'gfc_2008' -> 'GFC 2008', 'covid_2020' -> 'Covid 2020': a short chart marker."""
+    name, year = key.rsplit("_", 1)
+    return f"{name.upper() if len(name) <= 3 else name.capitalize()} {year}"
+
+
+ENVIRONMENTS = ("rising_growth", "falling_growth", "rising_inflation", "falling_inflation")
+MINUS = "\u2212"
+
+
+# --- formatting (the same rules as the pages' own formatter) ------------------------------
+
+def pct(x: float, digits: int = 1) -> str:
+    """0.0446 -> '4.5%', with a true minus sign."""
+    text = f"{abs(x) * 100:.{digits}f}%"
+    return (MINUS if x < 0 and text.strip("0.%") else "") + text
+
+
+def points(x: float, digits: int = 2) -> str:
+    """A difference of returns in percentage points: -0.0411 -> '4.11' (sign said in words)."""
+    return f"{abs(x) * 100:.{digits}f}"
+
+
+def signed_points(x: float, digits: int = 2) -> str:
+    text = points(x, digits)
+    return ("+" if x > 0 else MINUS if x < 0 else "") + text
+
+
+def chart(title: str, **facts: str | int) -> dict:
+    """A title with the formatted values it states."""
+    return {"title": title, "facts": {k: str(v) for k, v in facts.items()}}
+
+
+# --- guards ------------------------------------------------------------------------------
+
+def check_close(derived: float, published: float, what: str, tol: float = 5e-5) -> None:
+    """Stop the export when a display series disagrees with the report it came from."""
+    if abs(derived - published) > tol:
+        raise ValueError(f"{what}: derived {derived:.6f} but the report says {published:.6f}")
+
+
+def check_no_prices(node, path: str = "") -> None:
+    """Refuse any key that names a vendor price field, anywhere in the tree (P10)."""
+    if isinstance(node, dict):
+        for key, value in node.items():
+            if str(key).lower() in config.APP_FORBIDDEN_COLUMNS:
+                raise ValueError(f"price field {key!r} at {path or '/'}: not exported (P10)")
+            check_no_prices(value, f"{path}/{key}")
+    elif isinstance(node, list):
+        for i, value in enumerate(node):
+            check_no_prices(value, f"{path}[{i}]")
+
+
+# --- inputs ------------------------------------------------------------------------------
+
+class Reports:
+    def __init__(self, root: Path, snapshot: str):
+        self.root, self.snapshot = root, snapshot
+        self.dir = root / "reports"
+
+    def json(self, *parts: str) -> dict:
+        return json.loads(self.dir.joinpath(*parts).read_text())
+
+    def csv(self, *parts: str, **kwargs) -> pd.DataFrame:
+        return pd.read_csv(self.dir.joinpath(*parts), **kwargs)
+
+    def summary(self, engine: str) -> dict:
+        return self.json(engine, self.snapshot, "summary.json")
+
+
+def find_snapshot(root: Path) -> str:
+    found = sorted(p.name for p in (root / "reports" / "backtest").iterdir() if p.is_dir())
+    if len(found) != 1:
+        raise SystemExit(f"pass --snapshot: found {found or 'no snapshot'}")
+    return found[0]
+
+
+def latest_run(results: Path) -> Path:
+    """The newest complete evaluation run (not partial, not the unread pre-review run)."""
+    runs = [p for p in results.iterdir() if p.is_dir() and (p / "summary.json").exists()
+            and not p.name.endswith(("-partial", "-prereview"))]
+    if not runs:
+        raise SystemExit("no evaluation run: run make eval")
+    return max(runs, key=lambda p: p.name)
+
+
+# --- pages -------------------------------------------------------------------------------
+
+def _weekly(series: pd.Series, how: str) -> pd.Series:
+    grouped = series.resample(config.APP_DRAWDOWN_SAMPLE)
+    return (grouped.min() if how == "min" else grouped.last()).dropna()
+
+
+def overview(r: Reports) -> dict:
+    bt = r.summary("backtest")["strategies"]
+    perf = {}
+    for s, v in bt.items():
+        p = v["performance"]
+        perf[s] = {
+            "cagr": p["cagr"], "volatility": p["volatility"], "sharpe": p["sharpe"],
+            "sortino": p["sortino"], "max_drawdown": p["max_drawdown"]["depth"],
+            "drawdown_peak": p["max_drawdown"]["peak"],
+            "drawdown_trough": p["max_drawdown"]["trough"],
+            "drawdown_recovery": p["max_drawdown"]["recovery"],
+            "total_return": p["total_return"], "calmar": p["calmar"], "hit_rate": p["hit_rate"],
+        }
+    nav = r.csv("backtest", r.snapshot, "nav.csv", index_col="date", parse_dates=True)
+    drawdown = nav / nav.cummax() - 1
+    weekly_dd = {s: _weekly(drawdown[s], "min") for s in nav.columns}
+    weekly_nav = {s: _weekly(nav[s], "last") for s in nav.columns}
+    for s in nav.columns:
+        check_close(float(weekly_dd[s].min()), perf[s]["max_drawdown"], f"{s} drawdown")
+        check_close(float(nav[s].iloc[-1] - 1), perf[s]["total_return"], f"{s} total return")
+    index = weekly_dd[ERP].index
+    dates = [d.strftime("%Y-%m-%d") for d in index]
+    years = {s: v["calendar_years"] for s, v in bt.items()}
+    diff = {y: years[ERP][y] - years[BENCH][y] for y in years[ERP]}
+    beat = sum(1 for d in diff.values() if d > 0)
+    worst_year = min(diff, key=diff.get)
+    e, b = perf[ERP], perf[BENCH]
+    same = pct(e["max_drawdown"]) == pct(b["max_drawdown"])
+    fall = (f"for the same {pct(e['max_drawdown'])} worst fall" if same else
+            f"with a worst fall of {pct(e['max_drawdown'])} against {pct(b['max_drawdown'])}")
+    stress = {s: v["stress"] for s, v in bt.items()}
+    s22, b22 = stress[ERP]["inflation_2022"]["return"], stress[BENCH]["inflation_2022"]["return"]
+    end_erp, end_bench = f"${nav[ERP].iloc[-1]:.2f}", f"${nav[BENCH].iloc[-1]:.2f}"
+    start, end = bt[ERP]["performance"]["start"], bt[ERP]["performance"]["end"]
+    return {
+        "hero": chart(
+            f"All Weather earned {pct(e['cagr'])} a year to 60/40's {pct(b['cagr'])}, {fall}",
+            cagr=pct(e["cagr"]), benchmark_cagr=pct(b["cagr"]),
+            drawdown=pct(e["max_drawdown"]), benchmark_drawdown=pct(b["max_drawdown"]),
+        ),
+        "lede": chart(
+            f"From {start} to {end}. It {compare(years[ERP]['2008'], years[BENCH]['2008'])} "
+            f"in 2008 ({pct(years[ERP]['2008'])} against {pct(years[BENCH]['2008'])}) and "
+            f"{compare(years[ERP]['2022'], years[BENCH]['2022'])} in 2022's inflation shock "
+            f"({pct(years[ERP]['2022'])} against {pct(years[BENCH]['2022'])}); over the whole "
+            f"period it {'led' if e['cagr'] > b['cagr'] else 'trailed'} 60/40",
+            start=start, end=end, y2008=pct(years[ERP]["2008"]), b2008=pct(years[BENCH]["2008"]),
+            y2022=pct(years[ERP]["2022"]), b2022=pct(years[BENCH]["2022"]),
+            years="2008 2022",
+        ),
+        "events": [{"label": event_label(k), "date": str(a)}
+                   for k, (a, _) in config.STRESS_PERIODS.items()],
+        "performance": perf,
+        "drawdown": {
+            **chart(
+                f"Its worst fall, {pct(e['max_drawdown'])} from {e['drawdown_peak']} to "
+                f"{e['drawdown_trough']}, was recovered by {e['drawdown_recovery']}",
+                drawdown=pct(e["max_drawdown"]), peak=e["drawdown_peak"],
+                trough=e["drawdown_trough"], recovery=e["drawdown_recovery"],
+            ),
+            "dates": dates,
+            "series": {s: [round(float(x), 5) for x in weekly_dd[s].reindex(index)]
+                       for s in nav.columns},
+        },
+        "growth": {
+            **chart(f"$1 in All Weather became {end_erp}; in 60/40, {end_bench}",
+                    erp=end_erp, bench=end_bench, one="$1"),
+            "dates": dates,
+            "series": {s: [round(float(x), 4) for x in weekly_nav[s].reindex(index)]
+                       for s in nav.columns},
+        },
+        "calendar_years": years,
+        "year_differences": diff,
+        "years_chart": chart(
+            f"It beat 60/40 in {beat} of {len(diff)} calendar years; its biggest shortfall "
+            f"was in {worst_year}",
+            beat=beat, years=len(diff), worst=worst_year,
+        ),
+        "stress": stress,
+        "stress_chart": chart(
+            f"In the 2022 inflation shock it returned {pct(s22)}, against {pct(b22)} for 60/40",
+            erp=pct(s22), bench=pct(b22), year="2022",
+        ),
+        "stress_periods": {k: list(v) for k, v in config.STRESS_PERIODS.items()},
+    }
+
+
+def construction(r: Reports) -> dict:
+    summary = r.summary("construction")
+    weights = {}
+    for s in config.STRATEGIES:
+        table = r.csv("backtest", r.snapshot, f"{s}_month_end_weights.csv", index_col="date")
+        weights[s] = {"dates": list(table.index), "assets": list(table.columns),
+                      "rows": [[round(float(x), 5) for x in row] for row in table.to_numpy()]}
+    explanations = r.csv("construction", r.snapshot, "explanations.csv")
+    latest = explanations.sort_values("date").groupby("strategy").tail(1).set_index("strategy")
+    erp = summary["strategies"][ERP]
+    months = summary["rebalance_dates"]
+    keep = ["date", "expected_vol", "gross", "cash", "cap_binding", "environment_risk",
+            "top_risk", "largest_changes", "turnover", "note"]
+    return {
+        "headline": chart(
+            f"To reach a {pct(config.VOL_TARGET, 0)} volatility target, All Weather held "
+            f"{erp['mean_gross']:.2f}x its capital on average; the "
+            f"{config.MAX_GROSS_LEVERAGE:.0f}x cap bound in {erp['months_cap_binding']} of "
+            f"{months} months",
+            target=pct(config.VOL_TARGET, 0), gross=f"{erp['mean_gross']:.2f}x",
+            cap=f"{config.MAX_GROSS_LEVERAGE:.0f}x", binding=erp["months_cap_binding"],
+            months=months,
+        ),
+        "strategies": summary["strategies"],
+        "weights": weights,
+        "latest": {s: {k: (None if pd.isna(row[k]) else row[k]) for k in keep}
+                   for s, row in latest.iterrows()},
+        "environments": {k: list(v) for k, v in config.ENVIRONMENT_MAP.items()},
+        "vol_target": config.VOL_TARGET,
+        "gross_cap": config.MAX_GROSS_LEVERAGE,
+        "first_held": summary["first_held"],
+    }
+
+
+def risk(r: Reports) -> dict:
+    rs = r.summary("risk")["strategies"]
+    latest = {}
+    for s, v in rs.items():
+        lat = v["latest"]
+        risky = {t: w for t, w in lat["holdings"].items() if t != "BIL"}
+        gross = sum(risky.values())
+        check_close(gross, lat["gross"], f"{s} gross", 1e-9)
+        latest[s] = {
+            "date": lat["date"], "volatility": lat["volatility"],
+            "volatility_ewma": lat["volatility_ewma"], "gross": lat["gross"],
+            "cash": lat["holdings"].get("BIL", 0.0),
+            "var": {m: lat[f"var_{m}"] for m in ("historical", "normal", "ewma")},
+            "es975": lat["es975_historical"], "es990": lat["es990_historical"],
+            "capital_share": {t: w / gross for t, w in risky.items()},
+            "risk_share": {t: c / lat["volatility"] for t, c in lat["by_asset"].items()},
+            "by_environment": lat["by_environment"], "by_factor": lat["by_factor"],
+            "factor_exposure": lat["factor_exposure"],
+        }
+    e = latest[ERP]
+    top = sorted(e["risk_share"], key=lambda t: -e["risk_share"][t])[:3]
+    cap = sum(e["capital_share"][t] for t in top)
+    rsk = sum(e["risk_share"][t] for t in top)
+    var_bt = {s: {m: {"rate": x["rate"], "exceptions": x["exceptions"], "days": x["days"],
+                      "passes": x["passes"], "kupiec_p": x["kupiec"]["p_value"]}
+                  for m, x in v["var_backtest"].items()} for s, v in rs.items()}
+    hist_pass = sum(var_bt[s]["historical"]["passes"] for s in var_bt)
+    other_pass = sum(var_bt[s][m]["passes"] for s in var_bt for m in ("normal", "ewma"))
+    stress = {s: {k: x["total"] for k, x in v["stress"].items()} for s, v in rs.items()}
+    worst = min(stress[ERP], key=stress[ERP].get)
+    env = e["by_environment"]
+    return {
+        "headline": chart(
+            f"{top[0]}, {top[1]} and {top[2]} hold {pct(cap, 0)} of All Weather's capital "
+            f"and carry {pct(rsk, 0)} of its risk",
+            cap=pct(cap, 0), risk=pct(rsk, 0),
+        ),
+        "environment_chart": chart(
+            f"Each environment adds between {pct(min(env.values()))} and "
+            f"{pct(max(env.values()))} to its {pct(e['volatility'])} volatility",
+            least=pct(min(env.values())), most=pct(max(env.values())), vol=pct(e["volatility"]),
+        ),
+        "var_chart": chart(
+            f"Historical VaR passed its backtest for {hist_pass} of {len(var_bt)} strategies; "
+            f"the normal and EWMA methods passed {other_pass} of {2 * len(var_bt)}",
+            passed=hist_pass, strategies=len(var_bt), other=other_pass,
+            other_total=2 * len(var_bt),
+        ),
+        "stress_chart": chart(
+            f"Today's holdings would lose {pct(-stress[ERP][worst])} in a replay of "
+            f"{SCENARIOS[worst]}, their worst scenario",
+            loss=pct(-stress[ERP][worst]), scenario=SCENARIOS[worst],
+        ),
+        "latest": latest,
+        "var_backtest": var_bt,
+        "stress": stress,
+        "settings": r.summary("risk")["settings"],
+    }
+
+
+def regimes(r: Reports) -> dict:
+    rg = r.json("regimes", f"{r.snapshot}.json")
+    bt = r.summary("backtest")["regimes"]
+    quad = r.csv("regimes", f"{r.snapshot}_quadrants.csv")
+    labels = r.csv("regimes", f"{r.snapshot}_labels.csv")
+    labelled = {k: v for k, v in bt.items() if k.startswith("growth")}
+    worst = min(labelled, key=lambda k: labelled[k][ERP])
+    g, f = re.match(r"growth (\w+), inflation (\w+)", worst).groups()
+    holds = sum(1 for a in rg["axis_check"] if a["holds"])
+    return {
+        "headline": chart(
+            f"All Weather's worst environment is {g} growth with {f} inflation: "
+            f"{pct(labelled[worst][ERP])} a year, against {pct(labelled[worst][BENCH])} "
+            "for 60/40",
+            erp=pct(labelled[worst][ERP]), bench=pct(labelled[worst][BENCH]),
+        ),
+        "axis_chart": chart(
+            f"The environment map holds for {holds} of {len(rg['axis_check'])} asset tests",
+            holds=holds, tests=len(rg["axis_check"]),
+        ),
+        "by_regime": bt,
+        "asset_returns": quad.to_dict(orient="records"),
+        "axis_check": rg["axis_check"],
+        "sensitivity": rg["sensitivity"],
+        "months_by_regime": rg["months_by_regime"],
+        "timeline": [{"month": row.month_end,
+                      "regime": row.regime if isinstance(row.regime, str) else None}
+                     for row in labels.itertuples()],
+        # The strategy has no return in its first month, so it counts one month fewer.
+        "months_labelled": len(labels),
+        "months_with_returns": sum(v["months"] for v in bt.values()),
+    }
+
+
+def attribution(r: Reports) -> dict:
+    at = r.summary("attribution")["strategies"]
+    full = {}
+    for s, v in at.items():
+        fp = v["full_period"]
+        env = fp["by_environment"]
+        full[s] = {
+            "return": fp["return"], "benchmark": fp["benchmark"], "active": fp["active"],
+            "segments": {k: sum(x.values()) for k, x in env["segments"].items()},
+            "effects": env["segments"],
+            "financing": env["financing"], "trading_costs": env["trading_costs"],
+        }
+    years = {}
+    for y, v in at[ERP]["years"].items():
+        env = v["by_environment"]
+        segments = {k: sum(x.values()) for k, x in env["segments"].items()}
+        risky = {k: segments[k] for k in ENVIRONMENTS}
+        best, worst = max(risky, key=risky.get), min(risky, key=risky.get)
+        verb = "beat" if v["active"] > 0 else "trailed"
+        years[y] = {
+            **chart(
+                f"In {y} it {verb} 60/40 by {points(v['active'])} points; among the "
+                f"environments, {best.replace('_', ' ')} gave most "
+                f"({signed_points(risky[best])}) and {worst.replace('_', ' ')} least "
+                f"({signed_points(risky[worst])})",
+                year=y, active=points(v["active"]), best=signed_points(risky[best]),
+                worst=signed_points(risky[worst]),
+            ),
+            "start": v["start"], "end": v["end"],
+            "return": v["return"], "benchmark": v["benchmark"], "active": v["active"],
+            "segments": segments, "financing_costs": env["financing"] + env["trading_costs"],
+        }
+    for y, row in years.items():
+        row["bars"] = [{"key": k, "value": row["segments"][k]} for k in (*ENVIRONMENTS, "cash")]
+        row["bars"].append({"key": "financing_costs", "value": row["financing_costs"]})
+        check_close(sum(b["value"] for b in row["bars"]), row["active"], f"{y} attribution")
+    y22 = years["2022"]
+    bars = y22["bars"]
+    erp = full[ERP]
+    infl = signed_points(y22["segments"]["rising_inflation"])
+    return {
+        "headline": chart(
+            f"Over the full period All Weather returned {pct(erp['return'])} against "
+            f"{pct(erp['benchmark'])} for 60/40, trailing by {points(erp['active'])} points",
+            ret=pct(erp["return"]), bench=pct(erp["benchmark"]), active=points(erp["active"]),
+        ),
+        "year_2022": {
+            **chart(
+                f"In 2022 it trailed 60/40 by {points(y22['active'])} points, even though "
+                f"its rising-inflation assets added {infl}",
+                active=points(y22["active"]), inflation=infl, year="2022",
+            ),
+            "active": y22["active"], "bars": bars,
+        },
+        "full_period": full,
+        "years": years,
+    }
+
+
+def quality(r: Reports) -> dict:
+    q = r.summary("quality")
+    score = q["demo"]["score"]
+    with open(r.dir / "quality" / r.snapshot / "break_register.csv") as fh:
+        breaks = list(csv.DictReader(fh))
+    clean = sum(v["positions"] for v in q["clean"]["full_period"].values())
+    keys = ("break_id", "ticker", "first", "last", "days", "check", "kind", "cause",
+            "evidence", "materiality_bp", "material", "action")
+    return {
+        "headline": chart(
+            f"{score['classified']} of {score['planted']} planted breaks were found and "
+            f"correctly classified, with {score['false_alarms']} false alarms",
+            classified=score["classified"], planted=score["planted"],
+            false_alarms=score["false_alarms"],
+        ),
+        "clean_chart": chart(f"The clean file raised no break across {clean:,} position-days",
+                             positions=f"{clean:,}"),
+        "synthetic": q["synthetic"],
+        "score": score,
+        "scenarios": q["scenarios"],
+        "window": {k: v for k, v in q["window"].items() if k != "tickers"},
+        "breaks": [{k: b[k] for k in keys} for b in breaks],
+        "clean": q["clean"],
+        "status": q["status"],
+    }
+
+
+def _faithfulness(run: Path) -> dict | None:
+    path = run / "faithfulness.csv"
+    if not path.exists():
+        return None
+    with open(path) as fh:
+        rows = [row for row in csv.DictReader(fh) if row.get("rating", "").strip()]
+    if not rows:
+        return None
+    raters = sorted({row.get("rater", "") for row in rows})
+    ratings = [int(row["rating"]) for row in rows]
+    return {
+        "run": run.name, "mean": sum(ratings) / len(ratings), "ratings": ratings,
+        "label": "model-rated" if all(x.startswith("model") for x in raters) else "human-rated",
+        "rater": "; ".join(r.removeprefix("model: ") for r in raters),
+        "items": [{"id": row["id"], "repeat": row["repeat"], "rating": int(row["rating"]),
+                   "note": row.get("note", "")} for row in rows],
+    }
+
+
+def _regression_note(found: list[str], baseline: str | None) -> str:
+    """The run's own regression check (evals/scoring.regression), in words."""
+    if not baseline:
+        return "No earlier run to compare with."
+    if not found:
+        return f"No regression against run {baseline}."
+    parts = []
+    for item in found:
+        m = re.match(r"(\w+) (fell|rose) from ([\d.]+) to ([\d.]+)$", item)
+        parts.append(f"{m[1].replace('_', ' ')} {m[2]} from {pct(float(m[3]))} to "
+                     f"{pct(float(m[4]))}" if m else item)
+    return f"The latest run tripped the regression check against run {baseline}: " + \
+        "; ".join(parts) + "."
+
+
+def _faithfulness_note(faith: dict | None, latest: str) -> str:
+    if not faith:
+        return "Faithfulness has not been rated."
+    note = (f"Faithfulness is {faith['label']}: {faith['rater']} rated {len(faith['ratings'])} "
+            f"sampled answers from run {faith['run']} against their tool results.")
+    if faith["label"] == "model-rated":
+        note += " It is not a human rating."
+    if faith["run"] != latest:
+        note += f" It was not repeated for run {latest}."
+    return note
+
+
+def _runs(results: Path) -> list[Path]:
+    return [p for p in sorted(results.iterdir()) if p.is_dir()
+            and (p / "summary.json").exists()
+            and not p.name.endswith(("-partial", "-prereview"))]
+
+
+def evaluation(root: Path) -> dict:
+    results = root / "evals" / "results"
+    run = latest_run(results)
+    summary = json.loads((run / "summary.json").read_text())
+    m = summary["metrics"]
+    history = []
+    for p in _runs(results):
+        s = json.loads((p / "summary.json").read_text())
+        history.append({"id": p.name, "commit": s["meta"].get("commit"),
+                        **{k: s["metrics"].get(k) for k in (
+                            "pass_rate", "unsupported_first", "unsupported_final",
+                            "verdict_accuracy", "refusal_accuracy", "total_cost", "answers")}})
+    scores = json.loads((run / "scores.json").read_text())
+    failures = [{k: x[k] for k in ("id", "repeat", "category", "kind", "status", "verdict",
+                                    "verdict_ok", "reasons") if k in x}
+                for x in scores if not x.get("passed")]
+    faith = next((f for f in (_faithfulness(p) for p in reversed(_runs(results))) if f), None)
+    regression = summary.get("regression", [])
+    baseline = summary.get("baseline")
+    passed = round(m["pass_rate"] * m["answers"])
+    return {
+        "headline": chart(
+            f"{passed} of {m['answers']} answers passed; unsupported numbers fell from "
+            f"{pct(m['unsupported_first'])} in first drafts to {pct(m['unsupported_final'])} "
+            "in final answers",
+            passed=passed, answers=m["answers"], first=pct(m["unsupported_first"]),
+            final=pct(m["unsupported_final"]),
+        ),
+        "history_chart": chart(
+            f"Pass rate across {len(history)} runs went from {pct(history[0]['pass_rate'])} "
+            f"to {pct(history[-1]['pass_rate'])}",
+            runs=len(history), first=pct(history[0]["pass_rate"]),
+            last=pct(history[-1]["pass_rate"]),
+        ),
+        "run": {"id": run.name, **summary["meta"]},
+        "metrics": m,
+        "by_repeat": summary.get("by_repeat", []),
+        "history": history,
+        "failures": failures,
+        "regression": regression,
+        "regression_note": _regression_note(regression, baseline),
+        "faithfulness_note": _faithfulness_note(faith, run.name),
+        "faithfulness": faith,
+    }
+
+
+def _section(body: str, label: str) -> str:
+    match = re.search(rf"\*\*{label}\.\*\*\s*(.+?)(?:\n\n|\s·\s|$)", body, re.S)
+    return match.group(1).strip() if match else ""
+
+
+def principles(root: Path) -> dict:
+    text = (root / "PRINCIPLES.md").read_text()
+    parts = re.split(r"^## (P\d+)\. (.+)$", text, flags=re.M)
+    rules = []
+    for i in range(1, len(parts) - 2, 3):
+        pid, title, body = parts[i], parts[i + 1].strip(), parts[i + 2]
+        status = re.search(r"\*\*Status\.\*\*\s*([^\n·]+)", body)
+        rules.append({"id": pid, "title": title, "rule": _section(body, "Rule"),
+                      "because": _section(body, "Because"),
+                      "status": status.group(1).strip() if status else ""})
+    changes = [{"version": v, "date": d, "change": c.strip()} for v, d, c in
+               re.findall(r"^\| (0\.\d+) \| (\d{4}-\d{2}-\d{2}) \| (.+) \|$", text, flags=re.M)]
+    return {
+        "headline": chart(f"{len(rules)} rules, each with its code, evidence and status, "
+                          f"and {len(changes)} logged changes",
+                          rules=len(rules), changes=len(changes)),
+        "principles": rules,
+        "changes": changes,
+    }
+
+
+def ask(root: Path) -> dict:
+    """Stored answers from the latest run, one passed answer per category, shown before a live
+    question is asked. Labelled stored on the page, never presented as live."""
+    run = latest_run(root / "evals" / "results")
+    scores = {(x["id"], x.get("repeat")): x for x in json.loads((run / "scores.json").read_text())}
+    picked: dict[str, dict] = {}
+    with open(run / "answers.jsonl") as fh:
+        for line in fh:
+            a = json.loads(line)
+            s = scores.get((a["id"], a.get("repeat")), {})
+            cat = s.get("category", "other")
+            if (cat in picked or not s.get("passed") or a.get("status") != "verified"
+                    or s.get("kind") != "answer"):
+                continue
+            picked[cat] = {
+                "id": a["id"], "category": cat, "question": a["question"], "text": a["text"],
+                "verdict": a.get("verdict"), "status": a["status"],
+                "matched": a.get("matched", []),
+                "calls": [{"id": c["id"], "tool": c["tool"], "inputs": c["inputs"],
+                           "result": (c.get("result") or {}).get("data")} for c in a["calls"]],
+                "run": run.name,
+            }
+    return {"stored": list(picked.values()), "max_chars": config.ASK_MAX_CHARS,
+            "rate_limit": config.ASK_RATE_LIMIT,
+            "rate_window_seconds": config.ASK_RATE_WINDOW_SECONDS}
+
+
+# --- assembly ----------------------------------------------------------------------------
+
+def build(root: Path = ROOT, snapshot: str | None = None) -> dict[str, dict]:
+    snapshot = snapshot or find_snapshot(root)
+    r = Reports(root, snapshot)
+    as_of = r.summary("backtest")["strategies"][ERP]["performance"]["end"]
+    pages = {
+        "overview": overview(r), "construction": construction(r), "risk": risk(r),
+        "regimes": regimes(r), "attribution": attribution(r), "quality": quality(r),
+        "evaluation": evaluation(root), "principles": principles(root), "ask": ask(root),
+    }
+    meta = {"snapshot": snapshot, "as_of": as_of, "names": NAMES, "scenarios": SCENARIOS,
+            "methodology": "METHODOLOGY.md"}
+    out = {name: {"meta": meta, **page} for name, page in pages.items()}
+    check_no_prices(out)
+    return clean(out)
+
+
+def clean(node):
+    """NaN (an unlabelled month's mean, a missing week) becomes null: JSON has no NaN."""
+    if isinstance(node, dict):
+        return {k: clean(v) for k, v in node.items()}
+    if isinstance(node, list):
+        return [clean(v) for v in node]
+    if isinstance(node, float) and node != node:
+        return None
+    return node
+
+
+def write(pages: dict[str, dict], folder: Path) -> list[Path]:
+    folder.mkdir(parents=True, exist_ok=True)
+    paths = []
+    for name, page in pages.items():
+        path = folder / f"{name}.json"
+        path.write_text(json.dumps(page, separators=(",", ":"), allow_nan=False, default=str))
+        paths.append(path)
+    return paths
+
+
+def main(argv: list[str] | None = None) -> None:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--snapshot")
+    args = parser.parse_args(argv)
+    for p in write(build(ROOT, args.snapshot), ROOT / config.APP_DATA_DIR):
+        print(f"{p.relative_to(ROOT)}  {p.stat().st_size / 1024:.0f} KB")
+
+
+if __name__ == "__main__":
+    main()

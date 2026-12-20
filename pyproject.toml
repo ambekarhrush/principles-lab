@@ -20,6 +20,7 @@ dependencies = [
 [project.optional-dependencies]
 archive = ["pypdf>=4"]  # only to rebuild data/reference/cfnai_ma3_releases.csv
 ai = ["mcp>=2.4", "pyyaml>=6"]  # the MCP server (Step 8) and the golden set (Step 9)
+app = ["fastapi>=0.110", "uvicorn>=0.29"]  # the Ask endpoint (Step 10)
 dev = [
     "pytest>=8",
     "pytest-cov>=5",
@@ -28,10 +29,12 @@ dev = [
     "scikit-learn>=1.3",  # required by pyportfolioopt's shrinkage class
     "mcp>=2.4",  # MCP server tests
     "pyyaml>=6",  # the evaluation golden set (Step 9)
+    "fastapi>=0.110",  # the Ask endpoint tests (Step 10)
+    "httpx>=0.27",  # FastAPI's test client
 ]
 
 [tool.setuptools.packages.find]
-include = ["plab*", "agent*", "mcp_server*", "evals*"]
+include = ["plab*", "agent*", "mcp_server*", "evals*", "api*"]
 
 [tool.setuptools.package-data]
 agent = ["system_prompt.md"]

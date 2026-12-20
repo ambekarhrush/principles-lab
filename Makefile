@@ -1,15 +1,16 @@
-.PHONY: setup lint test check data cfnai-archive regimes construct backtest risk attribution quality ask mcp usage eval eval-score app
+.PHONY: setup lint test check data cfnai-archive regimes construct backtest risk attribution quality ask mcp usage eval eval-score export api app web-test
 
 PYTHON ?= $(if $(wildcard .venv/bin/python),.venv/bin/python,python)
 
-setup:            ## Install the package and dev tools
-	pip install -e ".[dev]"
+setup:            ## Install the package, dev tools and the web app's packages
+	pip install -e ".[dev,app]"
+	cd web && npm ci
 
 lint:             ## Style and correctness checks
 	$(PYTHON) -m ruff check .
 
 test:             ## Run the test suite with coverage
-	$(PYTHON) -m pytest --cov=plab --cov=agent --cov=mcp_server --cov=evals --cov-report=term-missing
+	$(PYTHON) -m pytest --cov=plab --cov=agent --cov=mcp_server --cov=evals --cov=api --cov-report=term-missing
 
 check: lint test  ## Everything CI runs
 
@@ -52,5 +53,14 @@ eval-score:       ## Step 9: re-score the latest stored run without calling the 
 usage:            ## Flag irregular increases in the analyst's token use (exits 1 if any)
 	$(PYTHON) -m agent.usage
 
-app:              ## Step 10: run the web app locally
-	@echo "Not built yet (Step 10)"
+export:           ## Step 10: write the pages' data from the committed reports (web/public/data)
+	$(PYTHON) -m plab.export $(ARGS)
+
+api:              ## Step 10: serve the Ask endpoint on :8000 (needs DEEPSEEK_API_KEY in .env)
+	$(PYTHON) -m uvicorn api.main:app --port 8000
+
+app: export       ## Step 10: export, then run the web app on :3000 (start `make api` for Ask)
+	cd web && npm run dev
+
+web-test:         ## Step 10: web unit tests, production build and browser checks
+	cd web && npm test && npm run build && npx playwright test

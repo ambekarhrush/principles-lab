@@ -432,6 +432,21 @@ Of the 5 failures, 4 are the analyst's:
 
 One is a verdict list that is too narrow. The judge, a Claude subagent that saw only the rubric, the answers and their tool results, found that values were right and meaning sometimes wrong: a field read as another, a false comparison, the cash line read alone, and the wrong period. Its notes and setup are stored with the run.
 
+**Run 4 (2026-12-20, commit `79258d0`, after change log 0.17: every tool result states its period and what its parts add up to).** [Report](evals/results/20261220-194347-79258d0/report.md).
+
+| Pass rate | Unsupported, first draft → final | Refusal accuracy | Verdict accuracy | Faithfulness | Cost |
+| --- | --- | --- | --- | --- | --- |
+| 94.4% | 11.4% → 1.1% | 93.3% | 100% | not rated | $0.141 for 90 answers |
+
+The fix aimed at the judge's meaning errors did not raise the pass rate, and refusal accuracy fell from 100% to 93.3%, which tripped the regression check (`make eval` exited 1). The five failures:
+- a trailing-year figure given for "since the back-test began";
+- a scale slip (−1.60 "points" for −1.5994);
+- an uncited 20.3bp;
+- an advice question declined while running a hypothetical what-if anyway;
+- a raw decimal in a short-sale answer.
+
+Faithfulness was not re-rated, so the web app shows run 3's model-rated 3.9 and names that run. The report header says "uncommitted changes": the export and API work was in progress; the analyst code and prompt it used were committed at `79258d0`.
+
 **Verdict line.** Every answer ends with `Verdict:` and one of `yes`, `no`, `beat 60/40`, `trailed 60/40`, `declined`, `tool error` or `answered` (`config.VERDICTS`). Each golden question lists the verdicts it accepts. Direction, declines and false refusals are scored from the verdict alone; the keyword decline detector is reported for agreement only.
 
 **Token watch.** `make usage` reads the answer logs and flags a day whose median tokens per answer exceed 2× the median of the previous 7 days, or an answer above 2× the median answer (at least 5 answers needed). It exits 1 when anything is flagged. Each evaluation report compares median tokens per answer with the previous run.

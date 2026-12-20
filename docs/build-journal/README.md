@@ -22,8 +22,8 @@ Each entry answers the same five questions so a reader can follow the reasoning,
 | 7 | [Data quality and reconciliation](07-reconciliation.md) | Done |
 | 8 | [MCP server and AI analyst](08-analyst.md) | Done |
 | 9 | [Evaluation harness](09-evaluation.md) | Done |
-| 10 | Front end | Next |
-| 11 | Morning brief automation | |
+| 10 | [Front end](10-front-end.md) | Done |
+| 11 | Morning brief automation | Next |
 | 12 | Showcase package | |
 
 The agent harness used to build it, and a log of what the agent got wrong and how it was corrected, is in [HARNESS.md](HARNESS.md).
