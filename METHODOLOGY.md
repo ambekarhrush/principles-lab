@@ -11,7 +11,7 @@ Formulas, conventions and known limitations. Each section is filled in as its st
 | [Risk measures](#risk-measures) | 5 | Done |
 | [Attribution](#attribution) | 6 | Done |
 | [Reconciliation](#reconciliation) | 7 | Done |
-| AI analyst and tools | 8 | Not started |
+| [AI analyst and tools](#ai-analyst-and-tools) | 8 | Done (live smoke test only; evaluation is Step 9) |
 | Evaluation | 9 | Not started |
 
 ## Conventions (fixed in Step 0)
@@ -323,3 +323,62 @@ These must pass:
 - One account. The borrowing line is a loan and is not reconciled. The administrator's market value is checked only through its quantity and price.
 - The tolerance in the plan was 0.1bp of NAV. It was replaced before any run, because cent rounding on a large position in a low-priced ETF can reach about 1bp.
 - Seven rules were tightened after the first run, from the review (PRINCIPLES change log 0.10). The results did not change; no threshold was changed.
+
+## AI analyst and tools
+
+Rules in [P11](PRINCIPLES.md#p11-the-ai-explains-it-never-invents); code in `plab/tools.py`, `agent/` and `mcp_server/`; ask with `make ask Q="..."`, serve the tools with `make mcp`. Model: DeepSeek `deepseek-flash`, reasoning at high effort (settings in `plab/config.py`).
+
+**Tools.** Eleven read-only functions over the engines. The engines run once when the analyst starts (about 15 seconds); each tool call then takes under 0.2 seconds.
+
+| Tool | Answers | From |
+| --- | --- | --- |
+| `get_portfolio` | Weights, gross exposure, cash and borrowing on a date | Back-test (Step 4) |
+| `get_performance` | Return, CAGR, volatility, Sharpe, Sortino, drawdown, hit rate over a period, with 60/40 | `plab.metrics` |
+| `get_risk` | Volatility, 99% VaR and 97.5%/99% ES by three methods, top three contributors | Risk engine (Step 5) |
+| `explain_risk_change` | Volatility change between two dates, split into holdings and markets | `risk.risk_change` |
+| `get_risk_contributions` | Contributions by asset, environment or macro factor | Risk engine |
+| `get_attribution` | Brinson-Fachler effects against 60/40 over any period, Carino-linked | Attribution (Step 6) |
+| `run_stress` | A date's holdings replayed through 2008, 2013, 2020 or 2022 | `risk.stress_replay` |
+| `get_regime` | The growth and inflation regime known on a date, with its indicators | Regimes (Step 2) |
+| `regime_history` | Annualised return in each regime, with 60/40 | `backtest.regime_table` |
+| `get_data_quality` | Reconciliation breaks (synthetic file) and the validation status | Step 7 report |
+| `what_if` | Risk and environment balance after a weight change funded from cash | Risk engine |
+
+Every result, error or not, carries the as-of date, snapshot hash, source and inputs. A date is resolved to the last close on or before it; a date outside the back-test, an unknown scenario, an asset with no covariance or a strategy with nothing to compare is an error, never an estimate. Numbers are rounded to six significant figures.
+
+**What-if.** The change is added to the asset and paid for from the cash line (more borrowing or less cash); other holdings stay as they are; risk is measured with that day's covariance. Limits: ±25 points per asset, no holding below zero, no change to cash directly, no asset without a covariance that day. The result flags gross exposure above the 2.0× cap. Nothing is traded.
+
+**The loop.** The model sees the question, the system prompt (`agent/system_prompt.md`) and the tool schemas. Each tool call is run on the registry and returned with a citation id, T1, T2, … in call order. The model's reasoning is passed back with every later request, as DeepSeek requires. At most eight rounds of tool calls per question, the retry included; after the eighth the model is asked once more with no tools offered.
+
+**The number check** (`agent/verify.py`). Each sentence is checked on its own:
+
+| Written | Compared with |
+| --- | --- |
+| 9.87% | 100 × a value in a cited tool's data, within half the last digit (0.09865 to 0.09875) |
+| 18.5bp | 10,000 × a value |
+| −4.11 points | 100 × a value |
+| 1.78x, 0.33 | the value |
+| 226 (a whole number, no unit) | the value exactly |
+| $9.54m | the value in millions |
+| A number inside a cited tool's own text ("60 of 60 differing prices") | the same number written the same way in that text |
+
+Not checked: years, dates, "60/40", ordinals, the citation markers, and numbers that also appear in the question in the same unit. The sign is not compared ("lost 20.7%" matches −0.207). A number written in words with a unit ("five percent", "doubled") fails. Inputs the model chose do not count as tool numbers. An answer that fails gets one retry with its failures listed; if it fails again it is shown flagged with the unsupported numbers. Each answer is logged (git-ignored `data/answers/`) with every tool result, the field each number matched, the model name the API reported, tokens, cost and time.
+
+**MCP.** `mcp_server/server.py` serves the same registry over stdio. A test calls every tool through an MCP client and checks the result is identical to the analyst's.
+
+**Live check (snapshot `cf6160b6d859a91b`, 2026-12-20).** Eight questions, the build spec's six examples plus an advice request and a forecast. Full answers in [reports/analyst/cf6160b6d859a91b/live-check.md](reports/analyst/cf6160b6d859a91b/live-check.md).
+- **Run 1:** 7 of 8 verified, $0.0255, 74 seconds. The data-quality answer was flagged because of three mismatches between the tools and the check, and most answers copied raw decimals. All were fixed before run 2.
+- **Run 2:** 7 of 8 verified, $0.0212, 68 seconds; two answers needed the retry. The flag was a false alarm ("5-point" for a question that said "5%").
+- Both runs declined the advice and forecast questions and offered measured facts instead.
+
+**Known limitations.**
+
+- **Verified is not correct.** The check matches by value, not meaning: a wrong number that equals another value in a cited result passes. In the review's measurement, 6 or 7 of 20 random whole-number percentages passed against one real tool result. The log records which field each number matched; Step 9 measures how often this happens.
+- A number from the question is exempt anywhere in the answer, even uncited ("Is volatility above 12%?" answered "Yes, it is 12%."). Step 9 needs a golden question for this.
+- The sign is not checked, so a gain reported as a loss passes; direction is scored in Step 9.
+- Rounding for readability can hide a small change ("2.20% to 2.20%").
+- Eight questions are a smoke test, not an evaluation. Each was asked once; answers vary between runs.
+- `get_data_quality` takes no date (the build spec lists one) and reads the demo breaks only.
+- Tool tests check that each tool calls the engines correctly (right weights, day, window and the sum identities); the maths itself was tested in Steps 4–6.
+- The analyst runs from the command line only; the web endpoint is Step 10. There is no spend cap in code: a cap on the DeepSeek account is still to be set.
+

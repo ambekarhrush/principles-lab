@@ -304,7 +304,7 @@ def run(prices: pd.DataFrame, macro: dict[str, pd.DataFrame]) -> dict:
         return by_split if name == splitter else (lambda _: equal)
 
     bench_env = environment_segments(bench.weights, bench.returns, split_for(bench_name))
-    periods = {}
+    periods, daily = {}, {}
     for name in config.ATTRIBUTION_STRATEGIES:
         p = parts[name]
         require_same_days(name, p, bench)
@@ -313,12 +313,20 @@ def run(prices: pd.DataFrame, macro: dict[str, pd.DataFrame]) -> dict:
             "by_environment": daily_effects(*env, *bench_env, p, bench),
             "by_asset": daily_effects(p.weights, p.returns, bench.weights, bench.returns, p, bench),
         }
+        daily[name] = views
         periods[name] = {
             freq: {v: linked(t, p.total, bench.total, freq) for v, t in views.items()}
             for freq in (*config.ATTRIBUTION_PERIODS, None)
         }
         failures += check_periods(name, periods[name])
-    return {"tested": tested, "periods": periods, "failures": failures}
+    totals = {n: p.total for n, p in parts.items()}
+    return {
+        "tested": tested,
+        "periods": periods,
+        "failures": failures,
+        "daily": daily,  # daily effects by strategy and view, for linking any period (Step 8)
+        "totals": totals,  # daily NAV returns, strategies and benchmark
+    }
 
 
 def summarise(snapshot: str, result: dict) -> dict:

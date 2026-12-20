@@ -343,7 +343,9 @@ class Market:
     ewma: pd.DataFrame  # daily
 
 
-def _measure(w: pd.Series, market: Market, split: pd.DataFrame) -> dict:
+def measure(w: pd.Series, market: Market, split: pd.DataFrame) -> dict:
+    """Every risk measure of holdings `w` at one close: volatility (shrunk and EWMA), gross,
+    99% VaR and 97.5%/99% ES by three methods, and the two contribution gaps."""
     risky = w.reindex(market.shrunk.index, fill_value=0.0)
     vol = _vol(risky, market.shrunk)
     daily = vol / ROOT_YEAR
@@ -431,7 +433,7 @@ def daily_risk_many(
             if set(held[held != 0].index) - set(window.included):
                 raise ValueError(f"{name} holds an asset without a covariance on {day.date()}")
             split = active_split(name, day, schedules, splits_at, window.included)
-            row = _measure(w, market, split)
+            row = measure(w, market, split)
             row["next_hypothetical"] = np.nan
             if following is not None:
                 move = following.reindex(w.index)

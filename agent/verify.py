@@ -1,0 +1,244 @@
+"""The analyst's number check (P11): every number in an answer must appear in the data of a
+tool result that the same sentence cites, at the precision the answer writes it.
+
+A percentage is the tool value x 100, basis points x 10,000, points x 100, "m" / "bn" / "k"
+the value in millions, billions or thousands. "4.5%" matches any value within half a unit of
+the last digit written (0.0445 to 0.0455). A whole number with no unit is a count and must
+match exactly, so "a Sharpe of 0" cannot pass against 0.41. The sign is not compared, so
+"lost 20.7%" matches -0.207; whether the direction is right is left to the evaluation
+(Step 9). Only a result's "data" counts: its "inputs" were chosen by the model.
+
+Exempt: years (plain whole numbers in config.VERIFY_YEARS), dates, "60/40", "2-for-1"-style
+ratios, ordinals ("2nd"), the citation markers themselves, and any number that also appears
+in the question. A number inside a cited tool's own text ("60 of 60 differing prices") counts
+when it is written the same way: those sentences are written by code, not the model.
+A number written in words with a unit ("five percent", "doubled") is flagged: it must be
+written in digits and cited.
+
+What the check cannot see: it matches by value, not by meaning, so a wrong number that
+happens to equal another value in a cited result passes. `trace` records which field each
+number matched, so a reader (and Step 9) can see when that happened.
+"""
+
+from __future__ import annotations
+
+import re
+from dataclasses import dataclass
+
+from plab import config
+
+UNITS = {
+    "%": "%",
+    "percent": "%",
+    "per cent": "%",
+    "pct": "%",
+    "pc": "%",
+    "bp": "bp",
+    "bps": "bp",
+    "basis points": "bp",
+    "percentage points": "points",
+    "points": "points",
+    "pts": "points",
+    "pp": "points",
+    "x": "x",
+    "×": "x",
+    "bn": "bn",
+    "billion": "bn",
+    "m": "m",
+    "mn": "m",
+    "million": "m",
+    "k": "k",
+}
+SCALE = {
+    None: 1.0,
+    "%": 100.0,
+    "bp": 1e4,
+    "points": 100.0,
+    "x": 1.0,
+    "bn": 1e-9,
+    "m": 1e-6,
+    "k": 1e-3,
+}
+
+_UNIT = (
+    r"%|×|percentage points\b|per cent\b|percent\b|pct\b|pc\b|basis points\b|points\b|pts\b"
+    r"|pp\b|bps?\b|x\b|bn\b|billion\b|million\b|mn\b|m\b|k\b"
+)
+NUMBER = re.compile(
+    r"(?<![\w.])(?P<sign>[−\-+]?)(?P<dollar>\$?)(?P<int>\d{1,3}(?:,\d{3})+|\d+)"
+    r"(?:\.(?P<dec>\d+))?(?:[eE](?P<exp>[−\-+]?\d+))?(?!\d)(?![.,]\d)"
+    rf"(?:\s?(?P<unit>{_UNIT})|(?P<rest>[A-Za-z]+))?"
+)
+ORDINALS = {"st", "nd", "rd", "th"}
+_MONTH = (
+    r"(?:January|February|March|April|May|June|July|August|September|October|November"
+    r"|December|Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sept|Sep|Oct|Nov|Dec)\.?"
+)
+MARKER = r"\[\s*T\d+(?:\s*,\s*T\d+)*\s*\]"
+REMOVE = [
+    re.compile(MARKER),  # citation markers, and nothing else in brackets
+    re.compile(r"\b\d{4}-\d{2}-\d{2}\b"),  # ISO dates
+    re.compile(rf"\b\d{{1,2}}(?:st|nd|rd|th)?\s+{_MONTH}(?!\w)"),  # 18 December
+    re.compile(rf"\b{_MONTH}\s+\d{{1,2}}(?:st|nd|rd|th)?\b"),  # December 18
+    re.compile(r"\b60/40\b"),
+    re.compile(r"\b\d+-for-\d+\b"),
+]
+CITED = re.compile(r"\[\s*(T\d+(?:\s*,\s*T\d+)*)\s*\]")
+_SMALL = (
+    "zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen"
+    "|fifteen|sixteen|seventeen|eighteen|nineteen"
+)
+_TENS = "twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred"
+WORDS = re.compile(
+    rf"\b(?:(?:(?:{_TENS})(?:[- ](?:{_SMALL}))?|{_SMALL}|half|a third|a quarter)\s+"
+    r"(?:percentage points|per cent|percent|basis points|points|bps?|times)\b"
+    r"|\b(?:doubled|tripled|quadrupled|halved)\b)",
+    re.IGNORECASE,
+)
+ABBREVIATIONS = re.compile(r"\b(e\.g|i\.e|vs|etc|approx|cf)\.", re.IGNORECASE)
+SENTENCE = re.compile(r"(?<=[.!?])\s+|\n+")
+
+
+@dataclass(frozen=True)
+class Mention:
+    text: str  # as written
+    value: float  # magnitude as written, without sign
+    decimals: int
+    unit: str | None
+
+
+@dataclass(frozen=True)
+class Issue:
+    number: str
+    sentence: str
+    reason: str
+
+
+def mentions(text: str) -> list[Mention]:
+    """The numbers a reader would check, with years and the exempt patterns left out."""
+    for pattern in REMOVE:
+        text = pattern.sub(" ", text)
+    out = []
+    for m in NUMBER.finditer(text):
+        rest = (m["rest"] or "").lower()
+        if rest in ORDINALS:
+            continue
+        unit = UNITS[m["unit"].lower()] if m["unit"] else None
+        digits = m["int"].replace(",", "")
+        decimals = len(m["dec"] or "")
+        value = float(f"{digits}.{m['dec']}" if decimals else digits)
+        if m["exp"]:  # 8.4e-05: precision is the mantissa's, shifted by the exponent
+            exp = int(m["exp"].replace("−", "-"))
+            value *= 10.0**exp
+            decimals -= exp
+        low, high = config.VERIFY_YEARS
+        plain = not (unit or decimals or m["sign"] or m["dollar"] or rest or m["exp"]
+                     or "," in m["int"])
+        if plain and low <= value <= high:
+            continue  # a year
+        out.append(Mention(m.group(0).strip(), value, decimals, unit))
+    return out
+
+
+def tool_paths(result, prefix: str = "") -> list[tuple[str, float]]:
+    """Every number in a result with its path (e.g. "top.0.share"); booleans and text are
+    not numbers."""
+    if isinstance(result, bool):
+        return []
+    if isinstance(result, int | float):
+        return [(prefix, float(result))]
+    if isinstance(result, dict):
+        items = result.items()
+    elif isinstance(result, list | tuple):
+        items = enumerate(result)
+    else:
+        return []
+    return [p for k, v in items for p in tool_paths(v, f"{prefix}.{k}" if prefix else str(k))]
+
+
+def tool_texts(result, prefix: str = "") -> list[tuple[str, str]]:
+    """Every text value in a result with its path."""
+    if isinstance(result, str):
+        return [(prefix, result)]
+    if isinstance(result, dict):
+        items = result.items()
+    elif isinstance(result, list | tuple):
+        items = enumerate(result)
+    else:
+        return []
+    return [p for k, v in items for p in tool_texts(v, f"{prefix}.{k}" if prefix else str(k))]
+
+
+def tool_values(result) -> list[float]:
+    return [v for _, v in tool_paths(result)]
+
+
+def _data(result) -> dict:
+    """The part of a result the tool computed; inputs and error text do not count."""
+    return result.get("data", {}) if isinstance(result, dict) else {}
+
+
+def _tolerance(mention: Mention) -> float:
+    if mention.unit is None and mention.decimals == 0:
+        return 1e-9  # a count: exact
+    return 0.5 * 10 ** (-mention.decimals) + 1e-9
+
+
+def matches(mention: Mention, values: list[float]) -> bool:
+    scale, tol = SCALE[mention.unit], _tolerance(mention)
+    return any(abs(abs(v) * scale - mention.value) <= tol for v in values)
+
+
+def _match(mention: Mention, pool: list[tuple[str, str, float]]) -> tuple[str, str] | None:
+    scale, tol = SCALE[mention.unit], _tolerance(mention)
+    for citation, path, v in pool:
+        if abs(abs(v) * scale - mention.value) <= tol:
+            return citation, path
+    return None
+
+
+def _same(a: Mention, b: Mention) -> bool:
+    return a.unit == b.unit and abs(a.value - b.value) < 1e-12
+
+
+def _check(answer: str, results: dict[str, dict], question: str):
+    asked = mentions(question)
+    issues, traced = [], []
+    answer = ABBREVIATIONS.sub(lambda m: m.group(1).replace(".", ""), answer)
+    for sentence in filter(None, (s.strip() for s in SENTENCE.split(answer))):
+        issues += [Issue(w.group(0), sentence, "number in words") for w in WORDS.finditer(sentence)]
+        cited = [t for group in CITED.findall(sentence) for t in re.findall(r"T\d+", group)]
+        unknown = [t for t in cited if t not in results]
+        pool = [(t, p, v) for t in cited if t in results for p, v in tool_paths(_data(results[t]))]
+        # Numbers inside a cited tool's own text ("60 of 60 differing prices") are written by
+        # code too; they match only as written: same value, same unit.
+        texts = [(t, p, m) for t in cited if t in results
+                 for p, text in tool_texts(_data(results[t])) for m in mentions(text)]
+        for mention in mentions(sentence):
+            if any(_same(mention, q) for q in asked):
+                continue
+            found = _match(mention, pool) if cited else None
+            if not found:
+                found = next(((t, p) for t, p, m in texts if _same(mention, m)), None)
+            if found:
+                traced.append((mention.text, *found))
+                continue
+            if not cited:
+                reason = "uncited"
+            elif unknown:
+                reason = f"cites {unknown[0]}, which was never called"
+            else:
+                reason = "not in cited tools"
+            issues.append(Issue(mention.text, sentence, reason))
+    return issues, traced
+
+
+def verify(answer: str, results: dict[str, dict], question: str = "") -> list[Issue]:
+    """Issues with an answer's numbers: uncited, citing a tool never called, not found in
+    any cited tool's data, or written in words."""
+    return _check(answer, results, question)[0]
+
+
+def trace(answer: str, results: dict[str, dict], question: str = "") -> list[tuple]:
+    """(number as written, citation, field path) for every number that matched."""
+    return _check(answer, results, question)[1]

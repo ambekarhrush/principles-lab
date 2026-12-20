@@ -1,4 +1,4 @@
-.PHONY: setup lint test check data cfnai-archive regimes construct backtest risk attribution quality eval app
+.PHONY: setup lint test check data cfnai-archive regimes construct backtest risk attribution quality ask mcp eval app
 
 PYTHON ?= $(if $(wildcard .venv/bin/python),.venv/bin/python,python)
 
@@ -9,7 +9,7 @@ lint:             ## Style and correctness checks
 	$(PYTHON) -m ruff check .
 
 test:             ## Run the test suite with coverage
-	$(PYTHON) -m pytest --cov=plab --cov-report=term-missing
+	$(PYTHON) -m pytest --cov=plab --cov=agent --cov=mcp_server --cov-report=term-missing
 
 check: lint test  ## Everything CI runs
 
@@ -36,6 +36,12 @@ attribution:      ## Step 6: Brinson-Fachler against 60/40, Carino-linked
 
 quality:          ## Step 7: reconcile against a synthetic administrator with planted breaks
 	$(PYTHON) -m plab.quality $(ARGS)
+
+ask:              ## Step 8: ask the AI analyst (Q="question"); needs DEEPSEEK_API_KEY in .env
+	$(PYTHON) -m agent.analyst "$(Q)"
+
+mcp:              ## Step 8: serve the analyst's tools over MCP (stdio)
+	$(PYTHON) -m mcp_server.server
 
 eval:             ## Step 9: run the AI evaluation suite
 	@echo "Not built yet (Step 9)"

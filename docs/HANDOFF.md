@@ -22,7 +22,7 @@ The project is a public, working demonstration of all of that in one product.
 | --- | --- | --- |
 | Price data provider | Step 1 | Recommendation: Tiingo free tier; check terms before publishing derived data |
 | FRED API key | Step 1 | Free; store in `.env` and GitHub secrets |
-| ~~Anthropic API key~~ DeepSeek API key and spend cap | Step 8 | Decided 2026-12-19: the analyst uses DeepSeek's reasoning model. Server-side only; cap the public demo. Confirm tool calling works with the reasoning model before Step 8 |
+| ~~Anthropic API key~~ DeepSeek API key and spend cap | Step 8 | Decided 2026-12-19: the analyst uses DeepSeek. Key in `.env` (Step 8, 2026-12-20); model `deepseek-flash` with reasoning at high effort; tool calling confirmed on 16 live questions, about $0.003 a question. Still open: a spend cap on the DeepSeek account before the public demo (Step 10) |
 | Hosting | Step 10 | Netlify or Vercel for the front end; Render or Fly.io for FastAPI |
 | Employer outside-activity check | Before publishing | Confirm a public personal project is fine; add a disclaimer if needed |
 

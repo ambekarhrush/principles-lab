@@ -4,7 +4,7 @@
 
 Built by Hrush Ambekar as a public demonstration of investment analytics, systematic portfolio construction and trustworthy applied AI.
 
-> Status: **Step 7 of 12 — reconciliation built. Against a synthetic administrator file with five planted breaks (a missed split, a stale price, one-day-late pricing, a missing dividend, a duplicate record), it found and correctly classified all five, in the demo and in 50 random placements, with no false alarms on 151,894 clean position-days. Earlier steps: from 2008 to 2026, after costs and financing, environment risk parity returned 4.5% a year against 8.2% for 60/40.** See the [build journal](docs/build-journal/) for how each step was built and why.
+> Status: **Step 8 of 12 — AI analyst built. It answers questions by calling eleven read-only tools over the engines and cites every number; code checks each number against the cited tool's data before the answer is shown. On eight live questions it verified 7 (one false alarm) and declined the advice and forecast questions, for about $0.003 a question; scored evaluation is Step 9. Earlier steps: from 2008 to 2026, after costs and financing, environment risk parity returned 4.5% a year against 8.2% for 60/40.** See the [build journal](docs/build-journal/) for how each step was built and why.
 
 ## What it will do
 
@@ -33,8 +33,10 @@ Built with Claude Code as the coding agent, with every step planned, reviewed an
 ```bash
 make setup   # install
 make check   # lint and tests
-cp .env.example .env   # then add your FRED and Tiingo keys
+cp .env.example .env   # then add your FRED, Tiingo and DeepSeek keys
 make data    # download, validate and snapshot
+make ask Q="What drove performance versus 60/40 in 2022?"   # the AI analyst, cited answer
+make mcp     # serve the analyst's eleven tools to any MCP client (stdio)
 ```
 
 ## Disclaimer

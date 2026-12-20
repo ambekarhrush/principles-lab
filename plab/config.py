@@ -188,6 +188,30 @@ RECON_STALE_REDRAWS: Final[int] = 100  # tries to place a stale run where our pr
 RECON_DEMO_SEED: Final[int] = 7
 RECON_SCENARIOS: Final[int] = 50  # seeds 1..50, random tickers and dates
 
+# --- AI analyst (P11, Step 8) ------------------------------------------------------------
+
+LLM_BASE_URL: Final[str] = "https://api.deepseek.com"  # OpenAI-compatible chat API
+LLM_MODEL: Final[str] = "deepseek-flash"  # V4.1 Flash; reasoning is a request setting
+LLM_REASONING_EFFORT: Final[str] = "high"
+LLM_KEY_NAME: Final[str] = "DEEPSEEK_API_KEY"  # read from .env, never committed
+LLM_MAX_TOKENS: Final[int] = 8000  # per response, reasoning included
+LLM_TIMEOUT_SECONDS: Final[int] = 180
+# Peak-hour list prices, USD per million tokens, read 2026-12-20 (off-peak is half).
+LLM_PRICE_DATE: Final[date] = date(2026, 12, 20)
+LLM_PRICES: Final[dict[str, float]] = {
+    "input_cache_hit": 0.006,
+    "input_cache_miss": 0.30,
+    "output": 1.20,
+}
+ANALYST_MAX_TOOL_ROUNDS: Final[int] = 8
+ANALYST_RETRIES: Final[int] = 1  # after a failed number check
+TOOL_SIGNIFICANT_DIGITS: Final[int] = 6  # numbers in tool results
+WHAT_IF_MAX_CHANGE: Final[float] = 0.25  # per asset, as a share of NAV
+WHAT_IF_ZERO_TOLERANCE: Final[float] = 1e-12  # below zero beyond this is a short: refused
+TOOL_TOP_CONTRIBUTORS: Final[int] = 3  # largest risk contributors listed by get_risk
+VERIFY_YEARS: Final[tuple[int, int]] = (1900, 2100)  # plain whole numbers here read as years
+ANSWERS_DIR: Final[str] = "answers"  # under data/, git-ignored: one JSON per answer
+
 # --- Data sources and validation (P1, P2) ---------------------------------------------
 
 DATA_START: Final[date] = date(2000, 1, 1)

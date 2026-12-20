@@ -14,3 +14,4 @@ data/clean/*
 data/quality/
 !data/raw/.gitkeep
 !data/clean/.gitkeep
+data/answers/
