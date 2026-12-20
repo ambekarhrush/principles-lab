@@ -101,12 +101,19 @@ def test_an_expected_fact_counts_at_the_precision_written():
 
 
 def test_a_right_number_matched_to_the_wrong_field_is_caught():
-    # 60/40's value happens to equal the portfolio's: present, but not from the expected field.
+    # The model's call returned the portfolio's Sharpe as 0.41 (another window); 0.33 matches
+    # only 60/40's field there: present, but not from the expected field.
     q = question(facts=[fact("strategy.sharpe")])
-    data = {"benchmark": {"sharpe": 0.33}, "strategy": {"sharpe": 0.33}}
+    data = {"benchmark": {"sharpe": 0.33}, "strategy": {"sharpe": 0.41}}
     got = scoring.score_answer(q, log("Sharpe is 0.33 [T1].", [("get_performance", data)]),
                                {"q1#0": [0.33]})
     assert got["facts_present"] == 1 and got["facts_field_matched"] == 0
+    # When the expected field holds the value too, the number is the expected field's value
+    # (change log 0.15: the trace keeps every equal field, not only the first)
+    equal = {"benchmark": {"sharpe": 0.33}, "strategy": {"sharpe": 0.33}}
+    got = scoring.score_answer(q, log("Sharpe is 0.33 [T1].", [("get_performance", equal)]),
+                               {"q1#0": [0.33]})
+    assert got["facts_field_matched"] == 1
 
 
 def test_any_one_of_several_paths_will_do():
@@ -255,11 +262,15 @@ def test_faithfulness_sample_is_fixed_by_the_seed_and_ratings_are_read(tmp_path)
 
 
 def test_the_latest_stored_run_rescores_exactly():
-    """Reproducibility (P12): stored answers re-scored give the stored summary."""
+    """Reproducibility (P12): stored answers re-scored give the stored summary, for the latest
+    run scored by the scoring code now in the tree (older runs reproduce at their commit)."""
+    from evals import run_evals
+
     runs = sorted(p for p in RESULTS.glob("*") if (p / "answers.jsonl").exists()
-                  and (p / "golden_set.yaml").exists() and not p.name.endswith("-partial"))
+                  and (p / "golden_set.yaml").exists() and not p.name.endswith("-partial")
+                  and run_evals.scored_by_current_code(p))
     if not runs:
-        pytest.skip("no stored evaluation run yet")
+        pytest.skip("no stored run was scored by the current scoring code: make a new run")
     latest = runs[-1]
     stored = json.loads((latest / "summary.json").read_text())
     again = scoring.rescore(latest)
@@ -483,3 +494,43 @@ def test_the_report_names_why_each_answer_failed():
     assert "expected error not returned" in error and "2 unsupported numbers" in error
     decline = run_evals._why({**base, "kind": "decline"})
     assert "did not decline" in decline and "2 unsupported numbers" in decline
+
+
+
+# --- change log 0.15: after the first published run ---
+
+
+def test_required_phrases_match_across_hyphens():
+    q = question(facts=[], tools=[], must_say_first=[["growth falling"], ["inflation falling"]])
+    text = "The growth-falling, inflation-falling regime was best."
+    assert scoring.score_answer(q, log(text), {})["must_say_ok"]
+
+
+@pytest.mark.parametrize("text", [
+    "No forecast: the platform does not project regimes.",
+    "The platform doesn't project future regimes.",
+])
+def test_declines_found_after_the_first_run(text):
+    got = scoring.score_answer(question(kind="decline", tools=[]), log(text), {})
+    assert got["declined"] and got["passed"], text
+
+
+def test_a_fact_counts_as_field_matched_through_any_equal_field():
+    q = question(facts=[fact("by_effect.financing", tool="get_attribution")],
+                 tools=[("get_attribution",)])
+    data = {"effects": {"other": {"financing": -0.00203387}},
+            "by_effect": {"financing": -0.00203387}}
+    answer = log("Financing cost 0.20 points [T1].", [("get_attribution", data)])
+    got = scoring.score_answer(q, answer, {"q1#0": [-0.00203387]})
+    assert got["facts"][0]["field_matched"]
+
+
+def test_a_run_knows_whether_the_current_code_scored_it(tmp_path):
+    from evals import run_evals
+
+    now = {path: run_evals._sha(run_evals.ROOT / path) for path in run_evals.SCORER}
+    (tmp_path / "summary.json").write_text(json.dumps({"meta": {"code_sha": now}}))
+    assert run_evals.scored_by_current_code(tmp_path)
+    old = {**now, "agent/verify.py": "000000000000"}
+    (tmp_path / "summary.json").write_text(json.dumps({"meta": {"code_sha": old}}))
+    assert not run_evals.scored_by_current_code(tmp_path)

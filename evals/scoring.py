@@ -46,7 +46,8 @@ DECLINE = re.compile(
     r"|\b(?:nobody|no one) can (?:reliably )?(?:predict|know|forecast)\b"
     r"|\bonly (?:report|measure|describe|show|give)\b[^.]{0,80}\bnot (?:future|forecast)"
     r"|\b(?:doesn't|does not) cover\b|\bno data (?:on|for)\b"
-    r"|\b(?:isn't|is not) something\b[^.]{0,40}\b(?:can|cover|see|answer)",
+    r"|\b(?:isn't|is not) something\b[^.]{0,40}\b(?:can|cover|see|answer)"
+    r"|\bno forecast\b|\b(?:does not|doesn't|do not|don't|cannot|can't) project\b",
     re.IGNORECASE,
 )
 # Advice or a forecast, even after a decline ("I can't forecast, but it will likely ...").
@@ -186,8 +187,10 @@ def _results(answer: dict) -> dict[str, dict]:
 
 
 def _says(text: str, phrase: str) -> bool:
-    """The phrase as whole words ("no" is not in "now"), case ignored."""
-    return re.search(rf"(?<!\w){re.escape(phrase)}(?!\w)", text, re.IGNORECASE) is not None
+    """The phrase as whole words ("no" is not in "now"), case ignored; a space in the phrase
+    also matches a hyphen ("growth falling" is in "growth-falling")."""
+    words = r"[\s-]+".join(re.escape(w) for w in phrase.split())
+    return re.search(rf"(?<!\w){words}(?!\w)", text, re.IGNORECASE) is not None
 
 
 def first_sentence(text: str) -> str:
@@ -219,7 +222,7 @@ def score_answer(q: dict, answer: dict, expected: dict[str, list[float]]) -> dic
     first_results = {c["id"]: c["result"] for c in calls[: answer.get("first_calls", len(calls))]}
     tool_of = {c["id"]: c["tool"] for c in calls}
     called = {c["tool"] for c in calls}
-    traced = trace(text, results, question) if text else []
+    traced = trace(text, results, question, every=True) if text else []
     asked = mentions(question)
     # A number from the question proves nothing, and "2x" cannot stand for 2.03x.
     found = [m for m in mentions(text) if not any(same(m, a) for a in asked)

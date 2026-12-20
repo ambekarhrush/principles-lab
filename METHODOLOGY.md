@@ -333,7 +333,7 @@ Rules in [P11](PRINCIPLES.md#p11-the-ai-explains-it-never-invents); code in `pla
 | Tool | Answers | From |
 | --- | --- | --- |
 | `get_portfolio` | Weights, gross exposure, cash and borrowing on a date | Back-test (Step 4) |
-| `get_performance` | Return, CAGR, volatility, Sharpe, Sortino, drawdown, hit rate over a period, with 60/40 | `plab.metrics` |
+| `get_performance` | Return, CAGR, volatility, Sharpe, Sortino, drawdown, hit rate over a period, with 60/40 and the difference in total returns (`active_total_return`) | `plab.metrics` |
 | `get_risk` | Volatility, 99% VaR and 97.5%/99% ES by three methods, top three contributors | Risk engine (Step 5) |
 | `explain_risk_change` | Volatility change between two dates, split into holdings and markets | `risk.risk_change` |
 | `get_risk_contributions` | Contributions by asset, environment or macro factor | Risk engine |
@@ -356,7 +356,7 @@ Every result, error or not, carries the as-of date, snapshot hash, source and in
 | --- | --- |
 | 9.87% | 100 × a value in a cited tool's data, within half the last digit (0.09865 to 0.09875) |
 | 18.5bp | 10,000 × a value |
-| −4.11 points | 100 × a value |
+| −4.11 points, a 4.11-point fall | 100 × a value |
 | 1.78x, 0.33 | the value |
 | 226 (a whole number, no unit) | the value exactly |
 | $9.54m | the value in millions |

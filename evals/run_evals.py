@@ -54,6 +54,17 @@ def _git(*args: str) -> str:
         return ""
 
 
+SCORER = ("evals/scoring.py", "agent/verify.py")  # the code a re-score runs
+
+
+def scored_by_current_code(run_dir: Path) -> bool:
+    """Whether a stored run was scored by the scoring code now in the tree. An older run
+    re-scores exactly at the commit its stored hashes name, not necessarily today."""
+    meta = json.loads((Path(run_dir) / "summary.json").read_text()).get("meta", {})
+    stored = meta.get("code_sha", {})
+    return all(stored.get(path) == _sha(ROOT / path) for path in SCORER)
+
+
 BASELINE_KEYS = ("snapshot", "golden_sha", "repeats")
 
 
@@ -318,7 +329,8 @@ def rescore_latest(run_dir: Path | None = None) -> int:
     if again["metrics"] != summary["metrics"]:
         # The published report stays as it was produced; a scorer change is logged and a
         # new run made, never a silent rewrite of an old result.
-        print(f"{run_dir.name}: re-scored DIFFERENTLY; stored files left unchanged")
+        changed = "" if scored_by_current_code(run_dir) else " (the scoring code has changed since)"
+        print(f"{run_dir.name}: re-scored DIFFERENTLY{changed}; stored files left unchanged")
         return 1
     summary["faithfulness"] = scoring.read_ratings(run_dir / "faithfulness.csv")
     copy = run_dir / "golden_set.yaml"

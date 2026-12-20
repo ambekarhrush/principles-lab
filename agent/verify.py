@@ -14,6 +14,7 @@ Exempt: years (plain whole numbers in config.VERIFY_YEARS), dates, "60/40", inde
 ratios, ordinals ("2nd"), the citation markers themselves, and any number that also appears
 in the question. A number inside a cited tool's own text ("60 of 60 differing prices") counts
 when it is written the same way: those sentences are written by code, not the model.
+"Points" may be joined by a hyphen ("a 20-point cut", "0.19 percentage-point").
 A number written in words with a unit ("five percent", "doubled") is flagged: it must be
 written in digits and cited.
 
@@ -39,7 +40,9 @@ UNITS = {
     "bps": "bp",
     "basis points": "bp",
     "percentage points": "points",
+    "percentage point": "points",
     "points": "points",
+    "point": "points",
     "pts": "points",
     "pp": "points",
     "x": "x",
@@ -63,13 +66,14 @@ SCALE = {
 }
 
 _UNIT = (
-    r"%|×|percentage points\b|per cent\b|percent\b|pct\b|pc\b|basis points\b|points\b|pts\b"
+    r"%|×|percentage[\s-]points?\b|per cent\b|percent\b|pct\b|pc\b|basis points\b|points?\b|pts\b"
     r"|pp\b|bps?\b|x\b|bn\b|billion\b|million\b|mn\b|m\b|k\b"
 )
 NUMBER = re.compile(
     r"(?<![\w.])(?P<sign>[−\-+]?)(?P<dollar>\$?)(?P<int>\d{1,3}(?:,\d{3})+|\d+)"
     r"(?:\.(?P<dec>\d+))?(?:[eE](?P<exp>[−\-+]?\d+))?(?!\d)(?![.,]\d)"
-    rf"(?:\s?(?P<unit>{_UNIT})|(?P<rest>[A-Za-z]+))?"
+    # a hyphen joins only a points unit ("a 20-point cut"), never "10-year"
+    rf"(?:(?:\s|-(?=(?:percentage[\s-])?points?\b))?(?P<unit>{_UNIT})|(?P<rest>[A-Za-z]+))?"
 )
 ORDINALS = {"st", "nd", "rd", "th"}
 _MONTH = (
@@ -126,7 +130,7 @@ def mentions(text: str) -> list[Mention]:
         rest = (m["rest"] or "").lower()
         if rest in ORDINALS:
             continue
-        unit = UNITS[m["unit"].lower()] if m["unit"] else None
+        unit = UNITS[re.sub(r"[\s-]+", " ", m["unit"].lower())] if m["unit"] else None
         digits = m["int"].replace(",", "")
         decimals = len(m["dec"] or "")
         value = float(f"{digits}.{m['dec']}" if decimals else digits)
@@ -197,12 +201,11 @@ def matches(mention: Mention, values: list[float]) -> bool:
     return any(abs(abs(v) * scale - mention.value) <= tol for v in values)
 
 
-def _match(mention: Mention, pool: list[tuple[str, str, float]]) -> tuple[str, str] | None:
+def _match_all(mention: Mention, pool: list[tuple[str, str, float]]) -> list[tuple[str, str]]:
+    """Every (citation, field) whose value the mention matches, in tool and field order."""
     scale, tol = SCALE[mention.unit], _tolerance(mention)
-    for citation, path, v in pool:
-        if abs(abs(v) * scale - mention.value) <= tol:
-            return citation, path
-    return None
+    return [(citation, path) for citation, path, v in pool
+            if abs(abs(v) * scale - mention.value) <= tol]
 
 
 def _same(a: Mention, b: Mention) -> bool:
@@ -220,7 +223,7 @@ def same(a: Mention, b: Mention) -> bool:
     return _same(a, b)
 
 
-def _check(answer: str, results: dict[str, dict], question: str):
+def _check(answer: str, results: dict[str, dict], question: str, every: bool = False):
     asked = mentions(question)
     issues, traced = [], []
     answer = ABBREVIATIONS.sub(lambda m: m.group(1).replace(".", ""), answer)
@@ -236,11 +239,11 @@ def _check(answer: str, results: dict[str, dict], question: str):
         for mention in mentions(sentence):
             if any(_same(mention, q) for q in asked):
                 continue
-            found = _match(mention, pool) if cited else None
+            found = _match_all(mention, pool) if cited else []
             if not found:
-                found = next(((t, p) for t, p, m in texts if same(mention, m)), None)
+                found = [(t, p) for t, p, m in texts if same(mention, m)]
             if found:
-                traced.append((mention.text, *found))
+                traced += [(mention.text, *f) for f in (found if every else found[:1])]
                 continue
             if not cited:
                 reason = "uncited"
@@ -258,6 +261,9 @@ def verify(answer: str, results: dict[str, dict], question: str = "") -> list[Is
     return _check(answer, results, question)[0]
 
 
-def trace(answer: str, results: dict[str, dict], question: str = "") -> list[tuple]:
-    """(number as written, citation, field path) for every number that matched."""
-    return _check(answer, results, question)[1]
+def trace(answer: str, results: dict[str, dict], question: str = "",
+          every: bool = False) -> list[tuple]:
+    """(number as written, citation, field path) for every number that matched: its first
+    matching field, or with `every` each field it matches (one number can equal several
+    fields, such as a total and its only part)."""
+    return _check(answer, results, question, every)[1]

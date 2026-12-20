@@ -142,7 +142,10 @@ def test_performance_over_a_calendar_year_matches_the_nav(reg, portfolio):
     bench = portfolio.results["sixty_forty"].nav
     b = bench.loc[:"2009-12-31"].iloc[-1] / bench.loc[:"2008-12-31"].iloc[-1] - 1
     assert got["benchmark"]["total_return"] == pytest.approx(b, rel=1e-5)
-    assert got["active_return"] == pytest.approx(expected - b, rel=1e-4)
+    # named for what it is: a difference in total returns over the period, not a year
+    assert "active_return" not in got
+    assert got["active_total_return"] == pytest.approx(expected - b, rel=1e-4)
+    assert "active_total_return" in got["note"]
 
 
 def independent_vol(portfolio, weights: pd.Series, day) -> float:

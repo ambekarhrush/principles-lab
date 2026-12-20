@@ -165,3 +165,21 @@ def test_tool_text_in_percent_matches_points_and_back():
     tools = {"T1": {"tool": "what_if", "error": "DBC: the limit is a change of 25% of NAV"}}
     assert issues("The limit is 25 points [T1].", tools) == []
     assert issues("The limit is 25bp [T1].", tools) == [("25bp", "not in cited tools")]
+
+
+def test_hyphenated_points_are_points():
+    """Change log 0.15, after the first evaluation run: "a 20-point cut" was read as a bare 20."""
+    tools = {"T1": result(weight=0.0476, change=0.00186532)}
+    assert issues("A 4.76-point cut [T1].", tools) == []
+    assert issues("A 0.19 percentage-point rise [T1].", tools) == []
+    assert issues("A 0.19 percentage point rise [T1].", tools) == []
+    assert issues("A 7-point cut [T1].", tools) == [("7-point", "not in cited tools")]
+    assert verify.mentions("a 10-year bond")[0].unit is None  # only points take a hyphen
+
+
+def test_every_matching_field_can_be_traced():
+    tools = {"T1": result(total=-0.00203387, other={"financing": -0.00203387})}
+    assert verify.trace("Financing cost 0.20 points [T1].", tools) == [
+        ("0.20 points", "T1", "total")]
+    assert verify.trace("Financing cost 0.20 points [T1].", tools, every=True) == [
+        ("0.20 points", "T1", "total"), ("0.20 points", "T1", "other.financing")]

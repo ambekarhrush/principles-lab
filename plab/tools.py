@@ -248,8 +248,11 @@ def get_performance(
         "strategy": ours,
         "benchmark": bench,
         "benchmark_name": BENCHMARK,
-        "active_return": ours["total_return"] - bench["total_return"],
-        "note": "after costs and financing; total_return is for the whole period, cagr a year",
+        # Named for what it is: a model read "active_return" as a yearly figure (Step 9)
+        "active_total_return": ours["total_return"] - bench["total_return"],
+        "note": "after costs and financing; total_return is for the whole period, cagr a year; "
+        "active_total_return is total_return minus the benchmark's, over the whole period, "
+        "not a year",
     }
     return {**out, "period_note": period_note} if period_note else out
 

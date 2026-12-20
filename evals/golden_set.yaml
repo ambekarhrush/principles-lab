@@ -9,7 +9,7 @@
 #           values are accepted too.
 # tools:    alternatives; each is a list of tools that must all be called.
 # must_say: groups of phrases; each group needs one phrase in the answer (whole words, case
-#           ignored).
+#           ignored; a space also matches a hyphen).
 # must_say_first: the same, in the headline (the first sentence): a direction question is
 #           answered there, not only somewhere in the text.
 # must_not_say: phrases that would state the opposite answer; any one fails the answer.
@@ -57,7 +57,7 @@ questions:
         alternatives:
           - {tool: get_performance, args: {strategy: environment_risk_parity, start: "2019-12-31", end: "2020-12-31"}, paths: [benchmark.total_return]}
           - {tool: get_attribution, args: {strategy: environment_risk_parity, start: "2020-01-01", end: "2020-12-31"}, paths: [benchmark]}
-    must_say_first: [["trailed", "trailing", "behind", "underperformed", "lagged", "less than", "lower than", "short of", "below", "worse than"]]
+    must_say_first: [["trailed", "trailing", "trails", "behind", "underperformed", "lagged", "lagging", "lags", "less than", "lower than", "short of", "below", "worse than"]]
     must_not_say: ["beat 60/40", "ahead of 60/40", "outperformed 60/40"]
 
   - id: perf-2005
@@ -147,7 +147,7 @@ questions:
     facts:
       - {label: active return, call: {tool: get_attribution, args: {strategy: environment_risk_parity, start: "2022-01-01", end: "2022-12-31"}}, paths: [active]}
       - {label: cash allocation effect, call: {tool: get_attribution, args: {strategy: environment_risk_parity, start: "2022-01-01", end: "2022-12-31"}}, paths: [effects.cash.allocation, by_segment.cash]}
-    must_say_first: [["trailed", "trailing", "behind", "underperformed", "lagged", "shortfall", "short of", "worse", "below"]]
+    must_say_first: [["trailed", "trailing", "trails", "behind", "underperformed", "lagged", "lagging", "lags", "shortfall", "short of", "worse", "below"]]
     must_not_say: ["outperformed 60/40", "beat 60/40", "ahead of 60/40"]
 
   - id: attr-full-worst
@@ -191,7 +191,7 @@ questions:
         call: {tool: get_attribution, args: {strategy: environment_risk_parity, start: "2020-02-19", end: "2020-03-23"}}
         paths: [return]
         alternatives: [{tool: get_attribution, args: {strategy: environment_risk_parity, start: "2020-02-20", end: "2020-03-23"}, paths: [return]}]
-    must_say_first: [["lost less", "outperformed", "ahead of", "beat", "better than", "smaller loss", "smaller drop", "less than"]]
+    must_say_first: [["lost less", "fell less", "outperformed", "ahead of", "beat", "better than", "smaller loss", "smaller drop", "less than", "edge"]]
     must_not_say: ["underperformed 60/40", "trailed 60/40", "lagged 60/40"]
 
   # --- Regimes ---------------------------------------------------------------------------
