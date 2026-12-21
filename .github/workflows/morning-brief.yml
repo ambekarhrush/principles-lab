@@ -37,7 +37,7 @@ jobs:
         with:
           python-version: "3.11"
           cache: pip
-      - run: pip install -e .
+      - run: pip install -e ".[ai,rag]"
       - name: Refresh data, rerun the engines, write the brief
         id: brief
         env:
@@ -79,7 +79,7 @@ jobs:
         with:
           python-version: "3.11"
           cache: pip
-      - run: pip install -e .
+      - run: pip install -e ".[ai]"
       - run: python -m plab.export
       - uses: actions/setup-node@v4
         with:

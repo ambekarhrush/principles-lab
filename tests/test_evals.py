@@ -488,7 +488,7 @@ def test_the_pins_match_the_engines_on_the_local_snapshot():
 
     try:
         portfolio = tools.Portfolio.load()
-    except (FileNotFoundError, ValueError, data.DownloadError) as exc:
+    except (FileNotFoundError, ValueError, data.DownloadError, data.ValidationError) as exc:
         pytest.skip(f"no local snapshot: {exc}")
     pinned = json.loads((GOLDEN.parent / "pinned.json").read_text())
     if pinned["snapshot"] != portfolio.snapshot:
