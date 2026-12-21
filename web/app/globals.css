@@ -170,6 +170,9 @@ select { font: 500 14px var(--sans); color: var(--ink); background: var(--bg); b
 .src pre { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 260px; overflow-y: auto; margin: 8px 0 0; font-size: 12px; }
 .pick { display: flex; flex-wrap: wrap; gap: 8px; margin: 18px 0; }
 .pick button { font: 500 14px var(--sans); text-align: left; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; cursor: pointer; max-width: 420px; min-height: 44px; }
+.pick.reps { align-items: center; margin-top: -6px; }
+.pick.reps button { min-height: 36px; padding: 6px 12px; font-size: 13px; }
+.reps-label { margin-right: 4px; }
 .pick button[aria-pressed="true"] { border-color: var(--erp); box-shadow: inset 0 0 0 1px var(--erp); }
 form.ask { display: grid; gap: 8px; max-width: 880px; margin-top: 18px; }
 form.ask textarea { font: 16px/1.5 var(--sans); color: var(--ink); background: var(--bg); border: 1px solid var(--axis); border-radius: 10px; padding: 12px 14px; min-height: 96px; resize: vertical; }

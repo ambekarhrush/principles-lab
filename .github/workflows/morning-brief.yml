@@ -1,0 +1,98 @@
+# The morning brief and the public site (Step 11).
+#
+# Tuesday to Saturday at 11:30 UTC, so each Monday-to-Friday US close is briefed the next
+# morning: refresh the data, rerun validation and the engines, write the brief
+# (agent/brief.py), commit it, then rebuild the static site and publish it to GitHub Pages.
+# A push to main republishes the site without a new brief.
+#
+# Only the brief, its run log and the data manifest are committed. Raw downloads, clean data
+# and the new snapshot's reports stay on the runner (git-ignored), so no vendor prices enter
+# the repository; the site's other pages stay on the reviewed snapshot.
+name: morning-brief
+
+on:
+  schedule:
+    - cron: "30 11 * * 2-6" # must equal plab/config.py BRIEF_CRON (tested)
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read # each job asks only for what it needs
+
+concurrency:
+  group: morning-brief
+  cancel-in-progress: false
+
+jobs:
+  brief:
+    if: github.event_name != 'push'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # commit the brief
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - run: pip install -e .
+      - name: Refresh data, rerun the engines, write the brief
+        id: brief
+        env:
+          FRED_API_KEY: ${{ secrets.FRED_API_KEY }}
+          PRICE_DATA_API_KEY: ${{ secrets.PRICE_DATA_API_KEY }}
+          DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
+        run: python -m agent.brief || echo "failed=1" >> "$GITHUB_OUTPUT"
+      - name: Commit the brief and the run log
+        run: |
+          git config user.name "principles-lab-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add briefs data/manifests
+          git diff --cached --quiet || git commit -m "brief: $(date -u +%F) morning brief"
+          git pull --rebase
+          git push
+      - name: Fail the job if the brief needs a person
+        if: steps.brief.outputs.failed == '1'
+        run: |
+          echo "The brief step exited 1; its 'run logged:' line above says why."
+          exit 1
+
+  site:
+    needs: brief
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      pages: write # publish the site
+      id-token: write # required by the Pages deployment
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }} # the branch head, with the brief just committed
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - run: pip install -e .
+      - run: python -m plab.export
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - name: Build the static site
+        working-directory: web
+        env:
+          PAGES_BASE_PATH: /${{ github.event.repository.name }}
+        run: npm ci && npm run build
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: web/out
+      - id: deploy
+        uses: actions/deploy-pages@v4

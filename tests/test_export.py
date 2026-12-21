@@ -183,3 +183,75 @@ def test_figures_pages_show_are_exported_not_computed_in_the_page(pages):
     rg = pages["regimes"]
     assert rg["months_labelled"] == len(rg["timeline"])
     assert rg["months_with_returns"] == sum(r["months"] for r in rg["by_regime"].values())
+
+
+def test_the_ask_page_shows_every_answer_not_a_chosen_few(pages):
+    """The site is static, so Ask shows stored answers: every golden-set question with every
+    repeat, failures included, and the run's overall pass count, so nothing is cherry-picked."""
+    ask = pages["ask"]
+    run = export.latest_run(ROOT / "evals" / "results")
+    scores = json.loads((run / "scores.json").read_text())
+    ids = list(dict.fromkeys(s["id"] for s in scores))
+    assert [q["id"] for q in ask["questions"]] == ids
+    score = {(s["id"], s["repeat"]): s for s in scores}
+    for q in ask["questions"]:
+        assert [a["repeat"] for a in q["answers"]] == sorted(
+            r for (i, r) in score if i == q["id"])
+        for a in q["answers"]:
+            assert a["passed"] == score[(q["id"], a["repeat"])]["passed"]
+            assert a["run"] == run.name
+            assert a["numbers_traced"] == len(a["matched"])
+    assert ask["total"] == len(scores) and ask["passed"] == sum(s["passed"] for s in scores)
+    assert ask["question_count"] == len(ids)
+
+
+def test_an_answer_missing_from_the_run_stops_the_export(tmp_path):
+    run = tmp_path / "evals" / "results" / "20260101-000000-abc"
+    run.mkdir(parents=True)
+    (run / "summary.json").write_text("{}")
+    (run / "scores.json").write_text(json.dumps([
+        {"id": "q1", "repeat": 1, "category": "risk", "kind": "answer", "passed": True}]))
+    (run / "answers.jsonl").write_text("")
+    with pytest.raises(SystemExit, match="q1"):
+        export.ask(tmp_path)
+
+
+def _brief(folder, day, status, text="**Headline [T1].**\n- a point [T1].", reason=""):
+    calls = [{"id": "T1", "tool": "get_risk", "inputs": {},
+              "result": {"data": {"volatility": 0.1}}}]
+    (folder / f"{day}.json").write_text(json.dumps({
+        "date": day, "snapshot": "s1", "status": status, "text": text, "reason": reason,
+        "calls": calls, "matched": [], "data": {"as_of": day}, "cost": 0.004,
+    }))
+
+
+def test_briefs_are_exported_newest_first_with_the_run_log(tmp_path, monkeypatch):
+    folder = tmp_path / "briefs"
+    folder.mkdir()
+    for day in ("2026-12-15", "2026-12-16", "2026-12-17"):
+        _brief(folder, day, "verified")
+    _brief(folder, "2026-12-18", "no_brief", text="", reason="data validation blocked")
+    (folder / "runs.csv").write_text(
+        "run_at,trigger,brief_date,snapshot,status,reason,seconds,cost_usd\n"
+        "2026-12-16T11:30:00Z,local,2026-12-15,s1,verified,,90,0.0040\n"
+        "2026-12-17T11:30:00Z,schedule,2026-12-16,s1,verified,,90,0.0040\n"
+        "2026-12-18T11:30:00Z,schedule,2026-12-17,s1,verified,,90,0.0040\n"
+        "2026-12-19T11:30:00Z,schedule,2026-12-19,,no_brief,blocked,30,0.0000\n"
+        "2026-12-20T11:30:00Z,schedule,2026-12-17,s1,no_new_data,,20,0.0000\n")
+    monkeypatch.setattr(config, "BRIEF_ARCHIVE_FULL", 2)
+    out = export.briefs(folder)
+    assert [b["date"] for b in out["briefs"]] == ["2026-12-18", "2026-12-17", "2026-12-16",
+                                                    "2026-12-15"]
+    assert [("calls" in b) for b in out["briefs"]] == [True, True, False, False]
+    assert out["briefs"][3]["headline"] == "Headline [T1]."
+    runs = out["runs"]
+    assert runs["total"] == 5 and runs["first"] == "2026-12-16" and runs["last"] == "2026-12-20"
+    assert runs["by_status"] == {"verified": 3, "no_brief": 1, "no_new_data": 1}
+    assert runs["by_trigger"] == {"local": 1, "schedule": 4} and runs["scheduled"] == 4
+    assert runs["cost_usd"] == pytest.approx(0.012)
+    export.check_no_prices(out)
+
+
+def test_no_briefs_yet_is_an_empty_archive_not_an_error(tmp_path):
+    out = export.briefs(tmp_path / "briefs")
+    assert out["briefs"] == [] and out["runs"]["total"] == 0

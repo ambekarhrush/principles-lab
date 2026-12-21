@@ -26,7 +26,7 @@ from plab import config
 ROOT = Path(__file__).resolve().parents[1]
 PAGES = (
     "overview", "construction", "risk", "regimes", "attribution",
-    "quality", "evaluation", "principles", "ask",
+    "quality", "evaluation", "principles", "ask", "brief",
 )
 ERP, BENCH = "environment_risk_parity", "sixty_forty"
 NAMES = {  # display names, not parameters
@@ -567,30 +567,84 @@ def principles(root: Path) -> dict:
 
 
 def ask(root: Path) -> dict:
-    """Stored answers from the latest run, one passed answer per category, shown before a live
-    question is asked. Labelled stored on the page, never presented as live."""
+    """Stored answers from the latest run: every golden-set question, in order, with every
+    repeat, failures included, and the run's overall pass count, so the page cannot
+    cherry-pick. Labelled stored on the page, never presented as live."""
     run = latest_run(root / "evals" / "results")
-    scores = {(x["id"], x.get("repeat")): x for x in json.loads((run / "scores.json").read_text())}
-    picked: dict[str, dict] = {}
+    scores = json.loads((run / "scores.json").read_text())
+    found: dict[tuple, dict] = {}
     with open(run / "answers.jsonl") as fh:
         for line in fh:
             a = json.loads(line)
-            s = scores.get((a["id"], a.get("repeat")), {})
-            cat = s.get("category", "other")
-            if (cat in picked or not s.get("passed") or a.get("status") != "verified"
-                    or s.get("kind") != "answer"):
-                continue
-            picked[cat] = {
-                "id": a["id"], "category": cat, "question": a["question"], "text": a["text"],
-                "verdict": a.get("verdict"), "status": a["status"],
-                "matched": a.get("matched", []),
-                "calls": [{"id": c["id"], "tool": c["tool"], "inputs": c["inputs"],
-                           "result": (c.get("result") or {}).get("data")} for c in a["calls"]],
-                "run": run.name,
-            }
-    return {"stored": list(picked.values()), "max_chars": config.ASK_MAX_CHARS,
+            found[(a["id"], a.get("repeat"))] = a
+    questions: dict[str, dict] = {}
+    for s in scores:
+        a = found.get((s["id"], s["repeat"]))
+        if a is None:
+            raise SystemExit(f"run {run.name} has a score but no answer for {s['id']} "
+                             f"repeat {s['repeat']}")
+        q = questions.setdefault(s["id"], {"id": s["id"], "category": s["category"],
+                                           "question": a["question"], "answers": []})
+        q["answers"].append({
+            "repeat": s["repeat"], "kind": s["kind"], "passed": s["passed"],
+            "question": a["question"], "text": a["text"], "verdict": a.get("verdict"),
+            "status": a["status"],
+            "issues": [i["reason"] + ": " + i["number"] for i in a.get("issues") or []],
+            "matched": a.get("matched", []), "numbers_traced": len(a.get("matched", [])),
+            "calls": [{"id": c["id"], "tool": c["tool"], "inputs": c["inputs"],
+                       "error": c.get("error"),
+                       "result": (c.get("result") or {}).get("data")} for c in a["calls"]],
+            "run": run.name,
+        })
+    for q in questions.values():
+        q["answers"].sort(key=lambda x: x["repeat"])
+    return {"questions": list(questions.values()), "question_count": len(questions),
+            "run": run.name, "total": len(scores), "passed": sum(s["passed"] for s in scores),
+            "repeats": len({s["repeat"] for s in scores}),
+            "max_chars": config.ASK_MAX_CHARS,
             "rate_limit": config.ASK_RATE_LIMIT,
             "rate_window_seconds": config.ASK_RATE_WINDOW_SECONDS}
+
+
+def briefs(folder: Path) -> dict:
+    """The morning-brief archive (Step 11), newest first. The newest config.BRIEF_ARCHIVE_FULL
+    keep their tool calls, for the citation chips; older ones keep the text and headline. The
+    run log is summarised as written, so the page can say how many scheduled runs there were
+    and what each produced (the evidence for "runs unattended")."""
+    folder = Path(folder)
+    found = sorted(folder.glob("*.json"), reverse=True) if folder.exists() else []
+    out = []
+    for i, path in enumerate(found):
+        b = json.loads(path.read_text())
+        first = next((line for line in b.get("text", "").splitlines() if line.strip()), "")
+        item = {"date": b["date"], "snapshot": b.get("snapshot", ""), "status": b["status"],
+                "headline": first.strip("* "), "text": b.get("text", ""),
+                "numbers_traced": b.get("numbers_traced", len(b.get("matched", []))),
+                "reason": b.get("reason", ""), "data": b.get("data", {})}
+        if i < config.BRIEF_ARCHIVE_FULL:
+            item.update({"calls": [{"id": c["id"], "tool": c["tool"], "inputs": c["inputs"],
+                                    "error": c["result"].get("error"),
+                                    "result": c["result"].get("data")} for c in b.get("calls", [])],
+                         "matched": b.get("matched", []), "model": b.get("model", ""),
+                         "cost": b.get("cost", 0.0)})
+        out.append(item)
+    rows = []
+    if (folder / "runs.csv").exists():
+        with open(folder / "runs.csv") as fh:
+            rows = list(csv.DictReader(fh))
+    by_status: dict[str, int] = {}
+    by_trigger: dict[str, int] = {}
+    for r in rows:
+        by_status[r["status"]] = by_status.get(r["status"], 0) + 1
+        how = r.get("trigger") or "local"
+        by_trigger[how] = by_trigger.get(how, 0) + 1
+    runs = {"total": len(rows), "by_status": by_status, "by_trigger": by_trigger,
+            "scheduled": by_trigger.get("schedule", 0),
+            "first": rows[0]["run_at"][:10] if rows else None,
+            "last": rows[-1]["run_at"][:10] if rows else None,
+            "cost_usd": sum(float(r["cost_usd"] or 0) for r in rows),
+            "schedule": config.BRIEF_CRON, "max_words": config.BRIEF_MAX_WORDS}
+    return {"briefs": out, "runs": runs}
 
 
 # --- assembly ----------------------------------------------------------------------------
@@ -603,6 +657,7 @@ def build(root: Path = ROOT, snapshot: str | None = None) -> dict[str, dict]:
         "overview": overview(r), "construction": construction(r), "risk": risk(r),
         "regimes": regimes(r), "attribution": attribution(r), "quality": quality(r),
         "evaluation": evaluation(root), "principles": principles(root), "ask": ask(root),
+        "brief": briefs(root / config.BRIEF_DIR),
     }
     meta = {"snapshot": snapshot, "as_of": as_of, "names": NAMES, "scenarios": SCENARIOS,
             "methodology": "METHODOLOGY.md"}

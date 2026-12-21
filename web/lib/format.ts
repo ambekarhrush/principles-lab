@@ -38,6 +38,12 @@ export const ratio = (x: Num, digits = 2) => (missing(x) ? DASH : `${x.toFixed(d
 /** 2.28 -> "$2.28" */
 export const money = (x: Num) => (missing(x) ? DASH : `$${x.toFixed(2)}`);
 
+/** Model spend: under a cent keeps four decimals, so $0.0024 is not shown as $0.00. */
+export const cost = (x: Num) => (missing(x) ? DASH : x > 0 && x < 0.01 ? `$${x.toFixed(4)}` : money(x));
+
+/** 1, "brief" -> "1 brief"; 2 -> "2 briefs". */
+export const plural = (n: number, word: string, many = `${word}s`) => `${n} ${n === 1 ? word : many}`;
+
 /** 0.333 -> "0.33" */
 export const num = (x: Num, digits = 2) =>
   missing(x) ? DASH : signed(Math.abs(x).toFixed(digits), x, false);

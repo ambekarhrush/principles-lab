@@ -1,22 +1,29 @@
 "use client";
-// Ask the portfolio. Stored answers from the latest evaluation run are shown first and labelled
-// as stored; a live question goes to the FastAPI /ask endpoint, which holds the model key
-// (P11). Answers are rendered as React text, never as HTML, so nothing in them can run.
+// Ask the portfolio. The public site is static, so it shows stored answers from the latest
+// evaluation run: every golden-set question, failures included, labelled as stored. A live
+// question box appears only in a build given NEXT_PUBLIC_API_URL (locally, `make app` with
+// `make api`), because the model key stays on a server (P11). Answers are rendered as React
+// text, never as HTML, so nothing in them can run.
 import { Fragment, useState, type ReactNode } from "react";
-import type { Answer } from "@/lib/data";
+import type { Answer, Question } from "@/lib/data";
+import { errorText, windowText } from "@/lib/ask-text";
 
-const API = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
+const API = process.env.NEXT_PUBLIC_API_URL ?? "";
 
 /** **bold** and [T1] citation chips inside one line of answer text. */
 function inline(text: string, open: string | null, toggle: (id: string) => void): ReactNode[] {
-  return text.split(/(\*\*[^*]+\*\*|\[T\d+\])/g).filter(Boolean).map((part, i) => {
+  // A citation is [T1] or several at once, [T1, T2]; each id becomes its own chip.
+  return text.split(/(\*\*[^*]+\*\*|\[T\d+(?:,\s*T\d+)*\])/g).filter(Boolean).map((part, i) => {
     const bold = part.match(/^\*\*(.+)\*\*$/);
     if (bold) return <strong key={i}>{bold[1]}</strong>;
-    const cite = part.match(/^\[(T\d+)\]$/);
-    if (cite) {
+    if (/^\[T\d+(?:,\s*T\d+)*\]$/.test(part)) {
       return (
-        <button key={i} type="button" className="chip" aria-expanded={open === cite[1]}
-          aria-label={`Show tool call ${cite[1]}`} onClick={() => toggle(cite[1])}>{cite[1]}</button>
+        <Fragment key={i}>
+          {part.slice(1, -1).split(/,\s*/).map((id) => (
+            <button key={id} type="button" className="chip" aria-expanded={open === id}
+              aria-label={`Show tool call ${id}`} onClick={() => toggle(id)}>{id}</button>
+          ))}
+        </Fragment>
       );
     }
     return <Fragment key={i}>{part}</Fragment>;
@@ -39,7 +46,10 @@ function Body({ text, open, toggle }: { text: string; open: string | null; toggl
   return <div className="a">{out}</div>;
 }
 
-export function AnswerCard({ answer, stored, snapshot }: { answer: Answer; stored: boolean; snapshot: string }) {
+/** One answer with its citation chips. `badges` replaces the answer badges (the morning brief
+ * uses its own labels). */
+export function AnswerCard({ answer, stored, snapshot, badges }:
+  { answer: Answer; stored: boolean; snapshot: string; badges?: ReactNode }) {
   const [open, setOpen] = useState<string | null>(null);
   const toggle = (id: string) => setOpen((o) => (o === id ? null : id));
   const call = answer.calls.find((c) => c.id === open);
@@ -49,16 +59,21 @@ export function AnswerCard({ answer, stored, snapshot }: { answer: Answer; store
     <div className="chat">
       <div className="q">{answer.question}</div>
       <Body text={answer.text} open={open} toggle={toggle} />
-      <div className="badges">
-        {verified ? (
-          <span className="badge ok">✓ Verified: {answer.matched.length} numbers traced to a tool result</span>
+      {badges ?? <div className="badges">
+        {verified && answer.kind === "decline" ? (
+          <span className="badge ok">✓ Declined: outside what the tools cover</span>
+        ) : verified ? (
+          <span className="badge ok">✓ Verified: {answer.numbers_traced ?? answer.matched.length} numbers traced to a tool result</span>
         ) : (
           <span className="badge warn">! Flagged: {answer.issues?.length ? answer.issues.join("; ") : "the number check did not pass"}</span>
         )}
+        {answer.passed === undefined ? null : answer.passed
+          ? <span className="badge ok">✓ Passed its evaluation checks</span>
+          : <span className="badge warn">! Failed its evaluation checks</span>}
         {answer.verdict ? <span className="badge">Verdict: {answer.verdict}</span> : null}
         <span className="badge">Snapshot {answer.snapshot_hash ?? snapshot}</span>
-        {stored ? <span className="badge">Stored answer{answer.run ? `, run ${answer.run}` : ""}</span> : <span className="badge">Live answer</span>}
-      </div>
+        {stored ? <span className="badge">Stored answer{answer.run ? `, run ${answer.run}` : ""}{answer.repeat ? `, repeat ${answer.repeat}` : ""}</span> : <span className="badge">Live answer</span>}
+      </div>}
       {call ? (
         <div className="src" aria-live="polite">
           <b>{call.id} · <code>{call.tool}</code></b> <code>{JSON.stringify(call.inputs)}</code>
@@ -81,28 +96,25 @@ export function AnswerCard({ answer, stored, snapshot }: { answer: Answer; store
   );
 }
 
-function errorText(status: number, retry: string | null, detail: string): string {
-  if (status === 429) {
-    // Retry-After says how long; the limit's window is shown under the box.
-    const mins = retry ? Math.ceil(Number(retry) / 60) : null;
-    return `You have reached the question limit.${mins ? ` Try again in about ${mins} minute${mins === 1 ? "" : "s"}.` : ""}`;
-  }
-  if (status === 413) return "That question is too long.";
-  if (status === 400) return "Please type a question first.";
-  return detail || "The analyst could not answer just now. Please try again later.";
-}
+const TOPICS: Record<string, string> = {
+  performance: "Performance", risk: "Risk", attribution: "Attribution", regimes: "Regimes",
+  "what-if": "What-if", "out-of-scope": "Out of scope",
+};
+const topicOf = (c?: string) => (c && TOPICS[c]) || c || "Other";
 
-/** 3600 -> "an hour", 1800 -> "30 minutes". */
-export const windowText = (seconds: number) =>
-  seconds === 3600 ? "an hour" : seconds % 3600 === 0 ? `${seconds / 3600} hours` : `${Math.round(seconds / 60)} minutes`;
-
-export function AskPanel({ stored, maxChars, rateLimit, windowSeconds, snapshot }:
-  { stored: Answer[]; maxChars: number; rateLimit: number; windowSeconds: number; snapshot: string }) {
+export function AskPanel({ questions, maxChars, rateLimit, windowSeconds, snapshot }:
+  { questions: Question[]; maxChars: number; rateLimit: number; windowSeconds: number; snapshot: string }) {
+  const topics = [...new Set(questions.map((q) => q.category))];
+  const [topic, setTopic] = useState(topics[0]);
   const [pick, setPick] = useState(0);
+  const [rep, setRep] = useState(0);
   const [q, setQ] = useState("");
   const [busy, setBusy] = useState(false);
   const [live, setLive] = useState<Answer | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const inTopic = questions.filter((x) => x.category === topic);
+  const shown = inTopic[pick] ?? inTopic[0];
+  const answer = shown?.answers[rep] ?? shown?.answers[0];
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -128,27 +140,48 @@ export function AskPanel({ stored, maxChars, rateLimit, windowSeconds, snapshot 
   const left = maxChars - q.length;
   return (
     <>
-      <div className="pick" role="group" aria-label="Stored questions">
-        {stored.map((a, i) => (
-          <button key={a.id ?? i} type="button" aria-pressed={!live && i === pick} onClick={() => { setPick(i); setLive(null); }}>
-            {a.question}
+      <div className="pick topics" role="group" aria-label="Topics">
+        {topics.map((t) => (
+          <button key={t} type="button" aria-pressed={!live && t === topic}
+            onClick={() => { setTopic(t); setPick(0); setRep(0); setLive(null); }}>
+            {topicOf(t)} <span className="sub">{questions.filter((x) => x.category === t).length}</span>
           </button>
         ))}
       </div>
-      {live ? <AnswerCard answer={live} stored={false} snapshot={snapshot} />
-        : stored[pick] ? <AnswerCard key={pick} answer={stored[pick]} stored snapshot={snapshot} /> : null}
-
-      <form className="ask" onSubmit={submit}>
-        <label htmlFor="question"><b>Ask your own question</b> <span className="sub">about performance, risk, attribution, regimes or a what-if. The analyst declines forecasts and advice.</span></label>
-        <textarea id="question" value={q} maxLength={maxChars} onChange={(e) => setQ(e.target.value)}
-          placeholder="How did All Weather do in 2022 against 60/40, and why?" aria-describedby="count" />
-        <div className="bar-row">
-          <span id="count" className="sub" aria-live="polite">{left} characters left · {rateLimit} questions per {windowText(windowSeconds).replace(/^an /, "")}</span>
-          <button className="btn" type="submit" disabled={busy || !q.trim()}>{busy ? "Asking…" : "Ask"}</button>
+      <div className="pick qs" role="group" aria-label={`${topicOf(topic)} questions`}>
+        {inTopic.map((x, i) => (
+          <button key={x.id} type="button" aria-pressed={!live && x === shown}
+            onClick={() => { setPick(i); setRep(0); setLive(null); }}>
+            {x.question}
+          </button>
+        ))}
+      </div>
+      {!live && shown ? (
+        <div className="pick reps" role="group" aria-label="Repeats of this question">
+          <span className="sub reps-label">Asked {shown.answers.length} times; each answer as given:</span>
+          {shown.answers.map((a, i) => (
+            <button key={a.repeat ?? i} type="button" aria-pressed={i === rep} onClick={() => setRep(i)}>
+              Repeat {a.repeat} · {a.passed ? "✓ passed" : "✗ failed"}
+            </button>
+          ))}
         </div>
-        {busy ? <p className="sub" aria-live="polite">The analyst is calling tools and checking every number; this can take up to a minute.</p> : null}
-        {error ? <p className="err" role="alert">{error}</p> : null}
-      </form>
+      ) : null}
+      {live ? <AnswerCard answer={live} stored={false} snapshot={snapshot} />
+        : answer ? <AnswerCard key={`${shown.id}-${rep}`} answer={answer} stored snapshot={snapshot} /> : null}
+
+      {API ? (
+        <form className="ask" onSubmit={submit}>
+          <label htmlFor="question"><b>Ask your own question</b> <span className="sub">about performance, risk, attribution, regimes or a what-if. The analyst declines forecasts and advice.</span></label>
+          <textarea id="question" value={q} maxLength={maxChars} onChange={(e) => setQ(e.target.value)}
+            placeholder="How did All Weather do in 2022 against 60/40, and why?" aria-describedby="count" />
+          <div className="bar-row">
+            <span id="count" className="sub" aria-live="polite">{left} characters left · {rateLimit} questions per {windowText(windowSeconds).replace(/^an /, "")}</span>
+            <button className="btn" type="submit" disabled={busy || !q.trim()}>{busy ? "Asking…" : "Ask"}</button>
+          </div>
+          {busy ? <p className="sub" aria-live="polite">The analyst is calling tools and checking every number; this can take up to a minute.</p> : null}
+          {error ? <p className="err" role="alert">{error}</p> : null}
+        </form>
+      ) : null}
     </>
   );
 }

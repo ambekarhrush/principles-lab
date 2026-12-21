@@ -9,7 +9,7 @@ const BUDGET_MS = Number(CONFIG.match(/APP_PAGE_BUDGET_SECONDS[^=]*=\s*([\d.]+)/
 const DATA = (name: string) => JSON.parse(readFileSync(join(__dirname, "..", "public", "data", `${name}.json`), "utf8"));
 const META = DATA("overview").meta;
 
-const PAGES = ["/", "/construction/", "/risk/", "/regimes/", "/attribution/", "/quality/", "/ask/", "/evaluation/", "/principles/"];
+const PAGES = ["/", "/brief/", "/construction/", "/risk/", "/regimes/", "/attribution/", "/quality/", "/ask/", "/evaluation/", "/principles/"];
 
 for (const path of PAGES) {
   test.describe(path, () => {
@@ -68,21 +68,35 @@ test("a citation opens the tool call behind it", async ({ page }) => {
   await expect(page.locator(".src")).toContainText("get_");
 });
 
-test("asking with no server running says so plainly", async ({ page }) => {
-  await page.route("**/ask", (route) => route.abort());
+test("the static site has no live question box and says how to ask one", async ({ page }) => {
   await page.goto("/ask/");
-  await page.fill("#question", "How did All Weather do in 2022?");
-  await page.click("button[type=submit]");
-  await expect(page.locator("p.err")).toContainText("not reachable");
+  await expect(page.locator("#question")).toHaveCount(0);
+  await expect(page.locator("main")).toContainText("This site is static");
 });
 
-test("the rate-limit reply says when to try again", async ({ page }) => {
-  await page.route("**/ask", (route) => route.fulfill({
-    status: 429, body: "{}",
-    headers: { "Retry-After": "600", "Access-Control-Allow-Origin": "*", "Access-Control-Expose-Headers": "Retry-After" },
-  }));
+test("every stored answer can be reached, failures included", async ({ page }) => {
+  const ask = DATA("ask");
   await page.goto("/ask/");
-  await page.fill("#question", "What is the Sharpe ratio?");
-  await page.click("button[type=submit]");
-  await expect(page.locator("p.err")).toContainText("Try again in about 10 minutes");
+  const topics = page.getByRole("group", { name: "Topics" }).getByRole("button");
+  let seen = 0;
+  for (let i = 0; i < (await topics.count()); i++) {
+    await topics.nth(i).click();
+    seen += await page.locator(".pick.qs button").count();
+  }
+  expect(seen).toBe(ask.question_count);
+  expect(await page.locator(".pick.reps button").count()).toBe(ask.repeats);
+  // A failed repeat is one click away and says so.
+  type Q = { id: string; category: string; answers: { passed: boolean; repeat: number }[] };
+  const qs = ask.questions as Q[];
+  const failed = qs.find((q) => q.answers.some((a) => !a.passed));
+  expect(failed).toBeTruthy();
+  const cats = [...new Set(qs.map((q) => q.category))];
+  await topics.nth(cats.indexOf(failed!.category)).click();
+  const inCat = qs.filter((q) => q.category === failed!.category);
+  await page.locator(".pick.qs button").nth(inCat.indexOf(failed!)).click();
+  const rep = failed!.answers.findIndex((a) => !a.passed);
+  await page.locator(".pick.reps button").nth(rep).click();
+  await expect(page.locator(".pick.reps button").nth(rep)).toContainText("failed");
+  await expect(page.locator(".chat .badges")).toContainText("Failed its evaluation checks");
+  await expect(page.locator("main")).toContainText(`${ask.passed} of the ${ask.total} answers passed`);
 });

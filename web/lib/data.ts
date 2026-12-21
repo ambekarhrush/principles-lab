@@ -22,10 +22,13 @@ export type Call = {
   id: string; tool: string; inputs: Record<string, unknown>; result?: unknown; error?: string | null;
 };
 export type Answer = {
-  id?: string; category?: string; question: string; text: string; verdict: string | null;
+  id?: string; category?: string; kind?: string; passed?: boolean; repeat?: number; numbers_traced?: number;
+  question: string; text: string; verdict: string | null;
   status: string; matched: [string, string, string][]; calls: Call[]; run?: string;
   snapshot_hash?: string; issues?: string[];
 };
+
+export type Question = { id: string; category: string; question: string; answers: Answer[] };
 
 export type Overview = {
   meta: Meta; hero: Chart;
@@ -143,14 +146,28 @@ export type Principles = {
   changes: { version: string; date: string; change: string }[];
 };
 export type Ask = {
-  meta: Meta; stored: Answer[]; max_chars: number; rate_limit: number;
+  meta: Meta; questions: Question[]; question_count: number; run: string; total: number; passed: number;
+  repeats: number; max_chars: number; rate_limit: number;
   rate_window_seconds: number;
+};
+
+export type BriefItem = {
+  date: string; snapshot: string; status: "verified" | "facts_only" | "no_brief"; headline: string;
+  numbers_traced: number;
+  text: string; reason: string; data: { as_of?: string; passed?: boolean; checks_not_run?: string[] };
+  calls?: Call[]; matched?: [string, string, string][]; model?: string; cost?: number;
+};
+
+export type Brief = {
+  meta: Meta; briefs: BriefItem[];
+  runs: { total: number; by_status: Record<string, number>; by_trigger: Record<string, number>; scheduled: number; first: string | null; last: string | null;
+    cost_usd: number; schedule: string; max_words: number };
 };
 
 type Pages = {
   overview: Overview; construction: Construction; risk: Risk; regimes: Regimes;
   attribution: Attribution; quality: Quality; evaluation: Evaluation; principles: Principles;
-  ask: Ask;
+  ask: Ask; brief: Brief;
 };
 
 const DIR = join(process.cwd(), "public", "data");

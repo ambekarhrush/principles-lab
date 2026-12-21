@@ -244,11 +244,25 @@ APP_DRAWDOWN_SAMPLE: Final[str] = "W-FRI"  # the deepest point of each week, for
 APP_FORBIDDEN_COLUMNS: Final[tuple[str, ...]] = ("close", "adj_close", "open", "high", "low",
                                                  "price", "volume")  # no vendor prices (P10)
 APP_PAGE_BUDGET_SECONDS: Final[float] = 2.0  # every page loads within this (Step 10 spec)
-ASK_MAX_CHARS: Final[int] = 500  # longest question the public endpoint accepts
+ASK_MAX_CHARS: Final[int] = 500  # longest question the endpoint accepts (local `make api`)
 ASK_RATE_LIMIT: Final[int] = 10  # questions per visitor per window
 ASK_RATE_WINDOW_SECONDS: Final[int] = 3600
 # Browser origins allowed to call the endpoint; the deployed site's address is added at deploy.
 ASK_ALLOWED_ORIGINS: Final[tuple[str, ...]] = ("http://localhost:3000", "http://127.0.0.1:3000")
+
+# --- Morning brief (P1, P10, P11, Step 11) -------------------------------------------------
+# Each weekday a scheduled job refreshes the data, reruns validation and the engines, and the
+# analyst writes a short brief from a fixed set of tool calls. A brief whose numbers fail the
+# check (after ANALYST_RETRIES) is replaced by a facts-only brief written by code, labelled so.
+
+BRIEF_DIR: Final[str] = "briefs"  # dated briefs and the run log, committed by the job
+BRIEF_STRATEGY: Final[str] = "environment_risk_parity"  # the portfolio briefed, against 60/40
+BRIEF_MAX_WORDS: Final[int] = 180  # a written brief longer than this fails its check
+BRIEF_RISK_CHANGE_DAYS: Final[int] = 5  # trading days back for "what changed risk"
+BRIEF_MAX_COST_USD: Final[float] = 0.05  # a brief costing more fails the run, to be looked at
+BRIEF_ARCHIVE_FULL: Final[int] = 20  # newest briefs exported with their tool calls
+# Weekdays 11:30 UTC (Tue-Sat, after each US close is published); the workflow must match.
+BRIEF_CRON: Final[str] = "30 11 * * 2-6"
 
 # --- Data sources and validation (P1, P2) ---------------------------------------------
 

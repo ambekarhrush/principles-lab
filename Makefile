@@ -1,4 +1,4 @@
-.PHONY: setup lint test check data cfnai-archive regimes construct backtest risk attribution quality ask mcp usage eval eval-score export api app web-test
+.PHONY: setup lint test check data cfnai-archive regimes construct backtest risk attribution quality ask mcp usage eval eval-score export api app brief web-test
 
 PYTHON ?= $(if $(wildcard .venv/bin/python),.venv/bin/python,python)
 
@@ -59,8 +59,11 @@ export:           ## Step 10: write the pages' data from the committed reports (
 api:              ## Step 10: serve the Ask endpoint on :8000 (needs DEEPSEEK_API_KEY in .env)
 	$(PYTHON) -m uvicorn api.main:app --port 8000
 
-app: export       ## Step 10: export, then run the web app on :3000 (start `make api` for Ask)
-	cd web && npm run dev
+app: export       ## Step 10: export, then run the web app on :3000 (start `make api` for live Ask)
+	cd web && NEXT_PUBLIC_API_URL=http://localhost:8000 npm run dev
+
+brief:            ## Step 11: refresh data, rerun the engines and write the morning brief (needs keys)
+	$(PYTHON) -m agent.brief
 
 web-test:         ## Step 10: web unit tests, production build and browser checks
 	cd web && npm test && npm run build && npx playwright test

@@ -1,7 +1,7 @@
 // The pages format numbers exactly as the export writes titles (plab/export.py), so a figure
 // in a chart reads the same as the figure in its title.
 import { describe, expect, it } from "vitest";
-import { bp, label, money, pct, points, ratio, signedPct, signedPoints } from "./format";
+import { bp, cost, label, money, plural, pct, points, ratio, signedPct, signedPoints } from "./format";
 
 describe("format", () => {
   it("writes percentages with a true minus sign", () => {
@@ -36,5 +36,13 @@ describe("format", () => {
 
   it("turns keys into sentence-case labels", () => {
     expect(label("rising_growth")).toBe("Rising growth");
+  });
+  it("shows model spend under a cent and counts in words", () => {
+    expect(cost(0.0024)).toBe("$0.0024");
+    expect(cost(0.141)).toBe("$0.14");
+    expect(cost(0)).toBe("$0.00");
+    expect(plural(1, "brief")).toBe("1 brief");
+    expect(plural(3, "brief")).toBe("3 briefs");
+    expect(plural(2, "day with no brief", "days with no brief")).toBe("2 days with no brief");
   });
 });

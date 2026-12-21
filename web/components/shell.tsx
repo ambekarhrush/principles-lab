@@ -5,9 +5,9 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef } from "react";
 
-// The morning brief joins this list in Step 11 (approved Step 10 decision 4).
 export const PAGES: [string, string][] = [
   ["/", "Overview"],
+  ["/brief", "Morning brief"],
   ["/construction", "Construction"],
   ["/risk", "Risk room"],
   ["/regimes", "Regimes"],
