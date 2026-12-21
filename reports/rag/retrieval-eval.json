@@ -4,15 +4,15 @@
  "methods": {
   "keyword": {
    "recall": 0.8125,
-   "mrr": 0.7026041666666667
+   "mrr": 0.7130208333333333
   },
   "meaning": {
    "recall": 0.9375,
-   "mrr": 0.8197916666666667
+   "mrr": 0.8145833333333333
   },
   "fused": {
    "recall": 0.9375,
-   "mrr": 0.875
+   "mrr": 0.90625
   }
  },
  "questions": [
@@ -96,9 +96,9 @@
   {
    "id": "faithfulness",
    "question": "Who rates whether the analyst's answers are faithful, and how?",
-   "keyword": 3,
+   "keyword": 2,
    "meaning": 1,
-   "fused": 2
+   "fused": 1
   },
   {
    "id": "reproducible-snapshot",
@@ -118,7 +118,7 @@
    "id": "data-limits",
    "question": "What are the known weaknesses of the free data sources used?",
    "keyword": 5,
-   "meaning": 3,
+   "meaning": 4,
    "fused": 1
   },
   {
@@ -137,15 +137,15 @@
   },
   "meaning": {
    "better": 4,
-   "worse": 2,
-   "tie": 10
+   "worse": 1,
+   "tie": 11
   }
  },
- "verdict": "Fusion did not beat both rankings on recall@4. against meaning: recall 93.8% vs 93.8%, MRR 0.875 vs 0.820; better on 4, worse on 2, tied on 10 questions; against keyword: recall 93.8% vs 81.2%, MRR 0.875 vs 0.703; better on 7, worse on 0, tied on 9 questions. With 16 questions, one moves recall by 6.2%.",
+ "verdict": "Fusion did not beat both rankings on recall@4. against meaning: recall 93.8% vs 93.8%, MRR 0.906 vs 0.815; better on 4, worse on 1, tied on 11 questions; against keyword: recall 93.8% vs 81.2%, MRR 0.906 vs 0.713; better on 7, worse on 0, tied on 9 questions. With 16 questions, one moves recall by 6.2%.",
  "index": {
-  "sources_hash": "04251200fb543172",
+  "sources_hash": "69926b26eecbe7eb",
   "model": "BAAI/bge-small-en-v1.5",
-  "passages": 84,
+  "passages": 88,
   "chunk_words": 220
  },
  "set_sha": "e37b11ab6872"

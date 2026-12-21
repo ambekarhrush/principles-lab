@@ -183,6 +183,16 @@ export type Engineering = {
     passages: number; model: string; fusion_beats_both_on_recall: boolean; title: string };
   tools: string[];
   golden: { questions: number; categories: number; repeats: number };
+  tokens: { run: string; cache_hit: number; cache_miss: number; output: number; hit_share: number;
+    cost: number; cost_uncached: number; prices: Record<string, number>; price_date: string;
+    previous_run?: string; searched_other?: number; other_answers?: number;
+    median_shared?: number; median_shared_before?: number };
+  settings: { model: string; reasoning: string; max_tool_rounds: number; retries: number;
+    max_tokens: number; spike_factor: number; max_drop: number; max_unsupported_rise: number;
+    rrf_k: number; chunk_words: number; context_min_shared: number; brief_max_cost: number;
+    etfs: number; cash: string; macro_series: number; vintage_series: number; strategies: number;
+    llm_host: string; llm_timeout: number; http_timeout: number; brief_cron: string;
+    embed_model: string; ask_rate_limit: number; ask_max_chars: number };
   build: { as_of: string; source: string; tool_calls: number; shell: number; edits: number;
     files_written: number; reads: number; subagents: number; reviews: number; judges: number;
     web_fetch_agents: number; mcp_browser: number; mcp_browser_screenshots: number; mcp_artifacts: number;

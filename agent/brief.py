@@ -259,7 +259,8 @@ def render(b: Brief) -> str:
     head = f"# Morning brief, {b.date}\n\n"
     if b.status == "no_brief":
         return head + f"No brief today: {b.reason}.\n"
-    label = {"verified": "Written by the analyst; every number checked against a tool result.",
+    label = {"verified": "Written by the research agent; "
+                         "every number checked against a tool result.",
              "facts_only": f"Facts only ({b.reason}); written by code from the tool results."}
     calls = "\n".join(f"- [{c['id']}] `{c['tool']}` {json.dumps(c['inputs'])}" for c in b.calls)
     return (head + f"_{label[b.status]}_\n\n{b.text.strip()}\n\n---\n\nSnapshot `{b.snapshot}`, "

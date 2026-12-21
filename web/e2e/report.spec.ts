@@ -39,7 +39,8 @@ test.describe("/report/", () => {
 
   test("shows the example answer in full, caveat and verdict included", async ({ page }) => {
     const box = page.locator(".example");
-    await expect(box).toContainText("Caveat:");
+    await expect(box).toContainText(/Caveats?:/);
     await expect(box).toContainText("Verdict:");
+    await expect(box).not.toContainText("**");
   });
 });

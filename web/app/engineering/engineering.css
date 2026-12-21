@@ -1,0 +1,89 @@
+/* The engineering note (Step 12): the research note's sheets and type (report.css), plus
+   diagrams. Diagram fills are tints of the same validated light palette; text stays in ink. */
+
+.eng { --e-tint: #eef2fd; --e-pass: #e7f5f3; --e-fail: #fdecec; --e-warn: #fdf3e6; }
+
+/* diagrams */
+.eng .diagram { margin: 3mm 0 1mm; }
+.eng svg .node { fill: #fff; stroke: var(--r-line); stroke-width: 1; }
+.eng svg .node.accent { fill: var(--e-tint); stroke: var(--r-erp); }
+.eng svg .node.model { fill: var(--r-ink); stroke: var(--r-ink); }
+.eng svg .node.tools { fill: var(--r-soft); stroke: #b9c0c8; }
+.eng svg .node.pass { fill: var(--e-pass); stroke: var(--r-grow); }
+.eng svg .node.fail { fill: var(--e-fail); stroke: var(--r-loss); }
+.eng svg .node.warn { fill: var(--e-warn); stroke: var(--r-infl); }
+.eng svg .node.soft { fill: var(--r-soft); stroke: var(--r-soft); }
+.eng svg .nt { font: 600 9.4px var(--sans); fill: var(--r-ink); }
+.eng svg .nl { font: 400 7.9px var(--sans); fill: var(--r-muted); }
+.eng svg .model-t .nt { fill: #fff; }
+.eng svg .model-t .nl { fill: #c9ced5; }
+.eng svg .arrow { fill: none; stroke: var(--r-ink); stroke-width: 1.1; }
+.eng svg .arrow.pass { stroke: var(--r-grow); }
+.eng svg .arrow.fail { stroke: var(--r-loss); stroke-dasharray: 3 2.5; }
+.eng svg .arrow.soft { stroke: #9aa1aa; stroke-dasharray: 1.5 2.5; }
+.eng svg .al { font: 500 7.6px var(--sans); fill: var(--r-muted); }
+.eng svg .al.pass { fill: #0b6f64; }
+.eng svg .al.fail { fill: #b42a2b; }
+.eng svg .mk { fill: var(--r-ink); }
+.eng svg .mk-pass { fill: var(--r-grow); }
+.eng svg .mk-fail { fill: var(--r-loss); }
+.eng svg .mk-soft { fill: #9aa1aa; }
+.eng svg .band { font: 600 7.2px var(--sans); letter-spacing: 0.08em; fill: var(--r-muted); }
+.eng svg .gate { fill: var(--r-infl); }
+.eng svg .col.recall { fill: var(--r-erp); }
+.eng svg .col.mrr { fill: var(--r-bench); }
+.eng svg .col.input { fill: var(--r-erp); }
+.eng svg .col.output { fill: var(--r-bench); }
+.eng svg .col.pass { fill: var(--r-erp); }
+.eng svg .dot.first { fill: #fff; stroke: var(--r-bench); stroke-width: 1.6; }
+.eng svg .dot.final { fill: var(--r-erp); }
+.eng svg .stem { stroke: var(--r-line); stroke-width: 2; }
+.eng svg .panel { font: 600 8.4px var(--sans); fill: var(--r-ink); }
+.eng svg .val { font: 600 8px var(--sans); fill: var(--r-ink); }
+.eng svg .val.light { fill: #fff; }
+.key.recall { background: var(--r-erp); }
+.key.mrr { background: var(--r-bench); }
+.key.first { background: #fff; border: 1.2pt solid var(--r-bench); border-radius: 50%; box-sizing: border-box; }
+.key.final { background: var(--r-erp); border-radius: 50%; }
+
+/* tiles */
+.tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4mm; margin: 3mm 0 1mm; }
+.tile { border-top: 1.2pt solid var(--r-ink); padding-top: 1.6mm; }
+.tile b { display: block; font: 700 14.5pt/1.1 var(--serif); color: var(--r-erp); margin-bottom: 0.8mm; white-space: nowrap; }
+.tile span { display: block; font: 400 7.6pt/1.35 var(--sans); color: var(--r-muted); }
+.toolbox { display: grid; grid-template-columns: repeat(5, 1fr); gap: 3mm; margin: 1.5mm 0 2mm; }
+.toolbox .tile b { font-size: 12.5pt; }
+.toolbox .tile { border-top-width: 0.8pt; }
+
+/* prose blocks: a step smaller than the research note, which reads as an essay */
+.report.eng .standfirst { font-size: 11.6pt; line-height: 1.42; }
+.eng-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 6mm; }
+.report.eng .tight, .report.eng .tight p, .report.eng .eng-cols p { font-size: 9pt; line-height: 1.42; margin-bottom: 1.6mm; }
+.report.eng .findings.tight li { margin-bottom: 1.2mm; }
+.report.eng .points { margin: 0 0 1.5mm; padding-left: 4mm; font-size: 9pt; line-height: 1.4; }
+.eng .points li { margin-bottom: 1mm; }
+.eng .points li::marker { color: var(--r-erp); }
+.eng h3.sec { font: 600 7.8pt/1.3 var(--sans); letter-spacing: 0.06em; text-transform: uppercase; color: var(--r-erp); margin: 0 0 1.2mm; }
+.report.eng h2 { font-size: 13pt; margin-bottom: 1.8mm; }
+.report.eng h2.rule { margin-top: 3mm; font-size: 11pt; }
+.report.eng h1 { font-size: 23pt; margin-bottom: 3mm; }
+.small-print { font: 400 7.3pt/1.4 var(--sans); color: var(--r-muted); margin-top: 1mm !important; }
+
+/* tables */
+.report table.caught { margin: 0.5mm 0 2.5mm; font-size: 8pt; table-layout: fixed; }
+.report .caught th, .report .caught td { text-align: left; white-space: normal; vertical-align: top; padding: 1.1mm 1.6mm; }
+.caught col.step { width: 8mm; }
+.caught col.what { width: 92mm; }
+.caught col.who { width: 22mm; }
+.caught td:last-child { color: var(--r-muted); }
+
+/* sheet 1: three facts, the API table; spec tables */
+.facts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5mm; margin: 2mm 0 1mm; }
+.report.eng .facts p { font: 400 8.6pt/1.42 var(--sans); color: var(--r-ink); margin: 0; }
+.report table.apis, .report table.spec { font-size: 7.9pt; table-layout: fixed; margin: 0.5mm 0 1mm; }
+.report .apis th, .report .apis td, .report .spec th, .report .spec td { text-align: left; white-space: normal; vertical-align: top; padding: 1mm 1.6mm; }
+.report .apis thead th:nth-child(1) { width: 27mm; }
+.report .apis thead th:nth-child(2) { width: 52mm; }
+.report .apis td:last-child { color: var(--r-muted); }
+.report .spec th { width: 27mm; font-weight: 600; }
+.report .spec tr:first-child th, .report .spec tr:first-child td { border-top: 0.6pt solid var(--r-ink); }

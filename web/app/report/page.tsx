@@ -123,13 +123,14 @@ const nb = (s: string) => s.replace(/(\d{4})-(\d{2})-(\d{2})/g, "$1\u2011$2\u201
 /** The stored answer as given, with [T1] citations drawn as chips (print: no interaction).
     Caveat and verdict lines are kept, set small, so nothing the analyst wrote is hidden. */
 function Cited({ text }: { text: string }) {
-  const lines = nb(text).split("\n").filter((l) => l.trim());
+  // Markdown bold markers are dropped for print: the headline is set bold anyway.
+  const lines = nb(text).replace(/\*\*/g, "").split("\n").filter((l) => l.trim());
   const inline = (l: string) => l.split(/(\[T\d+\])/g).map((p, i) => (/^\[T\d+\]$/.test(p) ? <span key={i} className="chip">{p.slice(1, -1)}</span> : p));
   return (
     <div className="cited">
       {lines.map((l, i) => {
         if (/^\s*- /.test(l)) return <p key={i} className="bullet">{inline(l.replace(/^\s*- /, ""))}</p>;
-        if (/^(verdict|caveat)/i.test(l.trim())) return <p key={i} className="aside">{l}</p>;
+        if (/^(verdict|caveat)/i.test(l.trim())) return <p key={i} className="aside">{inline(l)}</p>;
         return <p key={i}><b>{inline(l)}</b></p>;
       })}
     </div>
@@ -161,7 +162,7 @@ export default function Report() {
         <h1>Balancing risk across economic environments, and checking every number</h1>
         <p className="standfirst">
           Principles Lab builds a portfolio that gives equal risk to four economic environments, tests it on public data
-          since 2008, and puts an AI analyst on top that may not state a number it cannot trace to code. This note sets
+          since 2008, and puts an AI research agent on top that may not state a number it cannot trace to code. This note sets
           out what it found, including where the idea fell short.
         </p>
         <p className="byline">Hrush Ambekar</p>
@@ -171,7 +172,7 @@ export default function Report() {
           <li><b>{ov.hero.title}.</b> {nb(ov.lede.title)}.</li>
           <li><b>{rg.headline.title}.</b> The portfolio is built to hold up in any environment; this is the one it handled worst.</li>
           <li><b>{rk.headline.title}.</b> Reaching the risk target means borrowing to hold bonds: a strength when growth falls, a weakness when inflation and rates rise.</li>
-          <li><b>{ev.headline.title}.</b> The analyst calls tools for every figure, and code rejects any number it cannot match to a tool result.</li>
+          <li><b>{ev.headline.title}.</b> The research agent calls tools for every figure, and code rejects any number it cannot match to a tool result.</li>
         </ol>
 
         <figure>
@@ -348,10 +349,10 @@ export default function Report() {
 
       {/* 5 ── the analyst, evaluated, and the limits */}
       <Sheet n={5} snapshot={meta.snapshot}>
-        <p className="kicker">6 · An AI analyst that cannot make numbers up</p>
+        <p className="kicker">6 · A research agent that cannot make numbers up</p>
         <h2>{ev.headline.title}</h2>
         <p>
-          The analyst ({ev.run.model}) answers questions about performance, risk, attribution and regimes by calling
+          The research agent ({ev.run.model}) answers questions about performance, risk, attribution and regimes by calling
           read-only tools over the same engines. It never calculates: each figure it writes must cite the tool result it
           came from, and a checker matches every number to a field in that result before the answer is shown. A draft
           that fails gets one retry with its errors listed; one that still fails is shown flagged, never silently fixed.

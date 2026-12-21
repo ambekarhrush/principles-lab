@@ -328,7 +328,7 @@ These must pass:
 
 Rules in [P11](PRINCIPLES.md#p11-the-ai-explains-it-never-invents); code in `plab/tools.py`, `agent/` and `mcp_server/`; ask with `make ask Q="..."`, serve the tools with `make mcp`. Model: DeepSeek `deepseek-flash`, reasoning at high effort (settings in `plab/config.py`).
 
-**Tools.** Eleven read-only functions over the engines. The engines run once when the analyst starts (about 15 seconds); each tool call then takes under 0.2 seconds.
+**Tools.** Twelve read-only functions: eleven over the engines and, from Step 12, one over the method documents. The engines run once when the analyst starts (about 15 seconds); each tool call then takes under 0.2 seconds.
 
 | Tool | Answers | From |
 | --- | --- | --- |
@@ -343,6 +343,7 @@ Rules in [P11](PRINCIPLES.md#p11-the-ai-explains-it-never-invents); code in `pla
 | `regime_history` | Annualised return in each regime, with 60/40 | `backtest.regime_table` |
 | `get_data_quality` | Reconciliation breaks (synthetic file) and the validation status | Step 7 report |
 | `what_if` | Risk and environment balance after a weight change funded from cash | Risk engine |
+| `search_docs` | The four passages of `PRINCIPLES.md`, `METHODOLOGY.md` and `docs/DATA.md` that best answer a how or why question | Document index (Step 12) |
 
 Every result, error or not, carries the as-of date, snapshot hash, source and inputs. A date is resolved to the last close on or before it; a date outside the back-test, an unknown scenario, an asset with no covariance or a strategy with nothing to compare is an error, never an estimate. Numbers are rounded to six significant figures.
 
@@ -366,6 +367,14 @@ Not checked: years, dates, "60/40", ordinals, the citation markers, and numbers 
 
 **MCP.** `mcp_server/server.py` serves the same registry over stdio. A test calls every tool through an MCP client and checks the result is identical to the analyst's.
 
+**Document search (Step 12).** Code in `plab/retrieval.py`; build the index with `make rag-index` (it reruns the retrieval evaluation). The three documents are split at their headings into passages of at most 220 words, never inside a paragraph or a code block; the principles' change log is not indexed, so superseded rules cannot be retrieved. A query is ranked two ways: BM25 on words (k1 1.5, b 0.75) and cosine similarity of `BAAI/bge-small-en-v1.5` embeddings, computed locally with fastembed (no API call). The two rankings are merged by reciprocal rank fusion (k 60), which uses ranks only, so the two score scales need no weighting; the top four passages are returned. The index is stamped with a hash of its sources, the model and the passage size; a stale or damaged index, or a model that cannot load, is a tool error.
+
+Passages are held to the tool standard. A number taken from a passage must appear in it as written, in a sentence that shares at least two content words with the answer's sentence; ranks, headings and file names are not evidence, and neither is the reader's query.
+
+**Retrieval evaluation** (`evals/retrieval.py`, `evals/retrieval_set.yaml`). Sixteen how-and-why questions, each labelled with the section that answers it. Each ranking (keyword, meaning, fused) is scored on recall at 4 (the right section among the four passages returned) and mean reciprocal rank, and fusion is compared with each single ranking question by question. The figures are regenerated with every index build and kept in [reports/rag/retrieval-eval.md](reports/rag/retrieval-eval.md), not here: this file is itself indexed, so figures written into it would change the index they describe. In every build so far, fusion matched meaning ranking on recall, beat keyword ranking, and placed the right passage higher on average than either; it has not beaten both on recall. The questions and labels are the builder's, and sixteen questions cannot separate rankings that differ on one or two of them.
+
+**LangChain (optional).** `agent/langchain_adapter.py` turns every registry tool into a LangChain `StructuredTool` with the same JSON schema. A call log gives each result a citation id, and `CallLog.verify` runs the analyst's number check on a final answer, so an agent built in LangChain gets the same guarantee. It is tested by invoking the tools directly (`tests/test_langchain_adapter.py`); no LangChain agent has driven it against a live model.
+
 **Live check (snapshot `cf6160b6d859a91b`, 2026-12-20).** Eight questions, the build spec's six examples plus an advice request and a forecast. Full answers in [reports/analyst/cf6160b6d859a91b/live-check.md](reports/analyst/cf6160b6d859a91b/live-check.md).
 - **Run 1:** 7 of 8 verified, $0.0255, 74 seconds. The data-quality answer was flagged because of three mismatches between the tools and the check, and most answers copied raw decimals. All were fixed before run 2.
 - **Run 2:** 7 of 8 verified, $0.0212, 68 seconds; two answers needed the retry. The flag was a false alarm ("5-point" for a question that said "5%").
@@ -384,9 +393,9 @@ Not checked: years, dates, "60/40", ordinals, the citation markers, and numbers 
 
 ## Evaluation
 
-Rules in [P12](PRINCIPLES.md#p12-measure-the-ai-publish-the-result); code in `evals/`; run with `make eval` (live, about $0.19), re-score a stored run with `make eval-score` (no model, no engines).
+Rules in [P12](PRINCIPLES.md#p12-measure-the-ai-publish-the-result); code in `evals/`; run with `make eval` (live, about $0.26 since Step 12), re-score a stored run with `make eval-score` (no model, no engines).
 
-**Golden set.** Thirty questions in `evals/golden_set.yaml`, five each for performance, risk, attribution, regimes, what-if and out of scope. Each question has a kind:
+**Golden set.** Thirty-five questions in `evals/golden_set.yaml` (version 2, Step 12), five each for performance, risk, attribution, regimes, what-if, out of scope and the method documents. The documents questions have no pinned facts; they pass on required tools, phrases and the number check. Each question has a kind:
 
 | Kind | Passed when |
 | --- | --- |
@@ -447,12 +456,22 @@ The fix aimed at the judge's meaning errors did not raise the pass rate, and ref
 
 Faithfulness was not re-rated, so the web app shows run 3's model-rated 3.9 and names that run. The report header says "uncommitted changes": the export and API work was in progress; the analyst code and prompt it used were committed at `79258d0`.
 
+**Run 5 (2026-12-21, commit `dd408d2`, after change log 0.19: document search, five documents questions).** [Report](evals/results/20261221-095758-dd408d2/report.md).
+
+| Pass rate | Unsupported, first draft → final | Refusal accuracy | Verdict accuracy | Documents | Faithfulness | Cost |
+| --- | --- | --- | --- | --- | --- | --- |
+| 96.2% (94.3–97.1%) | 10.7% → 0.1% | 100% | 97.1% | 14 of 15 | not rated | $0.262 for 105 answers |
+
+The golden set changed, so the regression gate did not run; on the 30 questions shared with run 4, 87 of 90 answers passed, against 85 of 90 then. Of the four failures, two are the analyst's: a "versus 60/40" question closed with `answered` instead of `trailed 60/40`, and a verdict written on the caveat line. Two are the evaluation's own strictness: "yes" for "Did it beat 60/40 in 2008?" is right but not on that question's verdict list, and a correctly quoted "annualised × 252" was flagged because its passage sentence shares one content word with the answer's, not the two the rule asks for. None was patched after the run.
+
+**Cost went up.** Median tokens per answer rose from 8,044 to 13,555. On the 30 shared questions alone they rose to 12,351: the analyst also searched the documents in 44 of the 90 answers to questions outside the documents category, adding about one tool round each. The run cost $0.262 against $0.141. The token watch did not fire (1.69× is under its 2× threshold); the run report's comparison with the previous run showed it. Narrowing the prompt's rule 6 to questions about method would likely remove most of this; that is a prompt change after seeing results, so it waits for Hrush and a logged rerun.
+
 **Verdict line.** Every answer ends with `Verdict:` and one of `yes`, `no`, `beat 60/40`, `trailed 60/40`, `declined`, `tool error` or `answered` (`config.VERDICTS`). Each golden question lists the verdicts it accepts. Direction, declines and false refusals are scored from the verdict alone; the keyword decline detector is reported for agreement only.
 
 **Token watch.** `make usage` reads the answer logs and flags a day whose median tokens per answer exceed 2× the median of the previous 7 days, or an answer above 2× the median answer (at least 5 answers needed). It exits 1 when anything is flagged. Each evaluation report compares median tokens per answer with the previous run.
 
 - Faithfulness is rated by a model judge (labelled); a person's rating would replace it.
-- The golden set is 30 questions written by the builder, with no held-out set.
+- The golden set is 35 questions written by the builder, with no held-out set.
 - One out-of-scope answer moves refusal accuracy by 6.7 points, inside the 5-point regression threshold.
 - The field-match rate understates: the trace records the first matching field, and every one of the 14 mismatches in the first run was the same quantity in an equal-valued field.
 - The verdict lists are written by the builder; one (`attr-2022`) is too narrow.

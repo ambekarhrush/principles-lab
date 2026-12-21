@@ -162,7 +162,17 @@ def test_the_regression_note_is_the_run_s_own_check(pages):
     run = ROOT / "evals" / "results" / ev["run"]["id"]
     summary = json.loads((run / "summary.json").read_text())
     assert ev["regression"] == summary["regression"]
-    assert summary["baseline"] in ev["regression_note"]
+    if summary["baseline"]:
+        assert summary["baseline"] in ev["regression_note"]
+    else:
+        # Step 12: a changed golden set has no like-for-like baseline, but the run compared
+        # itself on the questions it shares with the last run; the note must say that, not
+        # "no earlier run".
+        sh = summary["shared"]
+        assert sh["run"] in ev["regression_note"]
+        assert f"{sh['passed']} of {sh['answers']}" in ev["regression_note"]
+        assert f"{sh['previous_passed']} of {sh['previous_answers']}" in ev["regression_note"]
+        assert "did not run" in ev["regression_note"]
     if summary["regression"]:
         assert "refusal accuracy fell from 100.0% to 93.3%" in ev["regression_note"]
 
@@ -295,3 +305,81 @@ def test_the_engineering_page_says_when_fusion_does_not_beat_both_rankings(pages
     beats = all(fused["recall"] > o["recall"] for o in others)
     assert r["fusion_beats_both_on_recall"] == beats
     assert ("did not" in r["title"]) == (not beats)
+
+
+def test_the_engineering_page_sums_the_latest_runs_tokens_and_prices_them_from_config(pages):
+    """Prompt-cache savings are a claim about cost (P11): every token is summed from the
+    stored answers of the latest run, and both costs use the dated prices in config."""
+    run = export.latest_run(ROOT / "evals" / "results")
+    hit = miss = out = 0
+    with open(run / "answers.jsonl") as fh:
+        for line in fh:
+            u = json.loads(line).get("usage") or {}
+            hit += u.get("prompt_cache_hit_tokens", 0)
+            miss += u.get("prompt_cache_miss_tokens", 0)
+            out += u.get("completion_tokens", 0)
+    t = pages["engineering"]["tokens"]
+    p = config.LLM_PRICES
+    assert t["run"] == run.name
+    assert (t["cache_hit"], t["cache_miss"], t["output"]) == (hit, miss, out)
+    assert t["hit_share"] == pytest.approx(hit / (hit + miss))
+    assert t["cost"] == pytest.approx((hit * p["input_cache_hit"] + miss * p["input_cache_miss"]
+                                       + out * p["output"]) / 1e6)
+    assert t["cost_uncached"] == pytest.approx(((hit + miss) * p["input_cache_miss"]
+                                                + out * p["output"]) / 1e6)
+    assert t["cost_uncached"] >= t["cost"]
+    assert t["price_date"] == config.LLM_PRICE_DATE.isoformat()
+
+
+def test_the_engineering_page_measures_what_document_search_did_to_other_answers(pages):
+    """Step 12 cost finding: how often the analyst searched the documents when the question
+    was not about the method, and median tokens on the questions both runs asked."""
+    import statistics
+
+    results = ROOT / "evals" / "results"
+    runs = export._runs(results)
+    now, before = runs[-1], runs[-2]
+
+    def answers(run):
+        with open(run / "answers.jsonl") as fh:
+            return [json.loads(line) for line in fh]
+
+    def total(a):
+        u = a.get("usage") or {}
+        return sum(u.get(k, 0) for k in ("prompt_cache_hit_tokens", "prompt_cache_miss_tokens",
+                                         "completion_tokens"))
+
+    a_now, a_before = answers(now), answers(before)
+    golden = {q["id"]: q["category"]
+              for q in yaml.safe_load((now / "golden_set.yaml").read_text())["questions"]}
+    other = [a for a in a_now if golden[a["id"]] != "documents"]
+    searched = [a for a in other if any(c["tool"] == "search_docs" for c in a["calls"])]
+    shared = {a["id"] for a in a_before} & {a["id"] for a in a_now}
+    t = pages["engineering"]["tokens"]
+    assert t["previous_run"] == before.name
+    assert t["searched_other"] == len(searched) and t["other_answers"] == len(other)
+    assert t["median_shared"] == statistics.median(total(a) for a in a_now if a["id"] in shared)
+    assert t["median_shared_before"] == statistics.median(total(a) for a in a_before
+                                                          if a["id"] in shared)
+
+
+def test_the_engineering_page_quotes_the_agents_settings_from_config(pages):
+    s = pages["engineering"]["settings"]
+    assert s == {"model": config.LLM_MODEL, "reasoning": config.LLM_REASONING_EFFORT,
+                 "max_tool_rounds": config.ANALYST_MAX_TOOL_ROUNDS,
+                 "retries": config.ANALYST_RETRIES, "max_tokens": config.LLM_MAX_TOKENS,
+                 "spike_factor": config.USAGE_SPIKE_FACTOR,
+                 "max_drop": config.EVAL_MAX_DROP["pass_rate"],
+                 "max_unsupported_rise": config.EVAL_MAX_UNSUPPORTED_RISE,
+                 "rrf_k": config.RAG_RRF_K, "chunk_words": config.RAG_CHUNK_WORDS,
+                 "context_min_shared": config.RAG_CONTEXT_MIN_SHARED,
+                 "brief_max_cost": config.BRIEF_MAX_COST_USD,
+                 "etfs": len(config.UNIVERSE), "cash": config.CASH_ASSET,
+                 "macro_series": len(config.VINTAGE_SERIES) + len(config.LATEST_SERIES),
+                 "vintage_series": len(config.VINTAGE_SERIES),
+                 "strategies": len(config.STRATEGIES),
+                 "llm_host": "api.deepseek.com", "llm_timeout": config.LLM_TIMEOUT_SECONDS,
+                 "http_timeout": config.HTTP_TIMEOUT_SECONDS,
+                 "brief_cron": config.BRIEF_CRON, "embed_model": config.RAG_EMBED_MODEL,
+                 "ask_rate_limit": config.ASK_RATE_LIMIT, "ask_max_chars": config.ASK_MAX_CHARS}
+    assert config.LLM_BASE_URL.endswith(s["llm_host"])

@@ -8,7 +8,7 @@ export function errorText(status: number, retry: string | null, detail: string):
   }
   if (status === 413) return "That question is too long.";
   if (status === 400) return "Please type a question first.";
-  return detail || "The analyst could not answer just now. Please try again later.";
+  return detail || "The research agent could not answer just now. Please try again later.";
 }
 
 /** 3600 -> "an hour", 1800 -> "30 minutes". */

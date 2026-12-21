@@ -17,6 +17,7 @@ import argparse
 import csv
 import json
 import re
+import statistics
 from pathlib import Path
 
 import pandas as pd
@@ -461,8 +462,15 @@ def _faithfulness(run: Path) -> dict | None:
     }
 
 
-def _regression_note(found: list[str], baseline: str | None) -> str:
-    """The run's own regression check (evals/scoring.regression), in words."""
+def _regression_note(found: list[str], baseline: str | None, shared: dict | None = None) -> str:
+    """The run's own regression check (evals/scoring.regression), in words. When the golden
+    set changed there is no like-for-like baseline; the run's comparison on the questions it
+    shares with the last run (evals/scoring.shared) is reported instead (P12, Step 12)."""
+    if not baseline and shared:
+        return (f"The golden set changed, so the regression gate did not run. On the "
+                f"{shared['questions']} questions shared with run {shared['run']}, "
+                f"{shared['passed']} of {shared['answers']} answers passed, against "
+                f"{shared['previous_passed']} of {shared['previous_answers']} then.")
     if not baseline:
         return "No earlier run to compare with."
     if not found:
@@ -534,7 +542,7 @@ def evaluation(root: Path) -> dict:
         "history": history,
         "failures": failures,
         "regression": regression,
-        "regression_note": _regression_note(regression, baseline),
+        "regression_note": _regression_note(regression, baseline, summary.get("shared")),
         "faithfulness_note": _faithfulness_note(faith, run.name),
         "faithfulness": faith,
     }
@@ -656,8 +664,85 @@ def engineering(root: Path) -> dict:
         "tools": [t.name for t in TOOLS],
         "golden": {"questions": len(golden), "categories": len({q["category"] for q in golden}),
                    "repeats": config.EVAL_REPEATS},
+        "tokens": {**_tokens(latest_run(root / "evals" / "results")),
+                   **_search_cost(_runs(root / "evals" / "results"))},
+        "settings": {"model": config.LLM_MODEL, "reasoning": config.LLM_REASONING_EFFORT,
+                     "max_tool_rounds": config.ANALYST_MAX_TOOL_ROUNDS,
+                     "retries": config.ANALYST_RETRIES, "max_tokens": config.LLM_MAX_TOKENS,
+                     "spike_factor": config.USAGE_SPIKE_FACTOR,
+                     "max_drop": config.EVAL_MAX_DROP["pass_rate"],
+                     "max_unsupported_rise": config.EVAL_MAX_UNSUPPORTED_RISE,
+                     "rrf_k": config.RAG_RRF_K, "chunk_words": config.RAG_CHUNK_WORDS,
+                     "context_min_shared": config.RAG_CONTEXT_MIN_SHARED,
+                     "brief_max_cost": config.BRIEF_MAX_COST_USD,
+                     "etfs": len(config.UNIVERSE), "cash": config.CASH_ASSET,
+                     "macro_series": len(config.VINTAGE_SERIES) + len(config.LATEST_SERIES),
+                     "vintage_series": len(config.VINTAGE_SERIES),
+                     "strategies": len(config.STRATEGIES),
+                     "llm_host": config.LLM_BASE_URL.split("//")[-1].rstrip("/"),
+                     "llm_timeout": config.LLM_TIMEOUT_SECONDS,
+                     "http_timeout": config.HTTP_TIMEOUT_SECONDS,
+                     "brief_cron": config.BRIEF_CRON, "embed_model": config.RAG_EMBED_MODEL,
+                     "ask_rate_limit": config.ASK_RATE_LIMIT,
+                     "ask_max_chars": config.ASK_MAX_CHARS},
         "build": build,
     }
+
+
+def _tokens(run: Path) -> dict:
+    """Every prompt and output token of a run's stored answers, and what they cost at the dated
+    list prices in config, with and without the provider's prompt cache. The uncached figure
+    prices cache hits as misses: the saving from keeping the system prompt and tool schemas a
+    fixed prefix. It is arithmetic on recorded tokens, not a second run."""
+    hit = miss = out = 0
+    with open(run / "answers.jsonl") as fh:
+        for line in fh:
+            u = json.loads(line).get("usage") or {}
+            hit += u.get("prompt_cache_hit_tokens", 0)
+            miss += u.get("prompt_cache_miss_tokens", 0)
+            out += u.get("completion_tokens", 0)
+    p = config.LLM_PRICES
+    return {"run": run.name, "cache_hit": hit, "cache_miss": miss, "output": out,
+            "hit_share": hit / (hit + miss) if hit + miss else 0.0,
+            "cost": (hit * p["input_cache_hit"] + miss * p["input_cache_miss"]
+                     + out * p["output"]) / 1e6,
+            "cost_uncached": ((hit + miss) * p["input_cache_miss"] + out * p["output"]) / 1e6,
+            "prices": dict(p), "price_date": config.LLM_PRICE_DATE.isoformat()}
+
+
+def _answer_tokens(a: dict) -> int:
+    u = a.get("usage") or {}
+    return sum(u.get(k, 0) for k in ("prompt_cache_hit_tokens", "prompt_cache_miss_tokens",
+                                     "completion_tokens"))
+
+
+def _search_cost(runs: list[Path]) -> dict:
+    """What adding document search did to everything else (Step 12): how many answers to
+    questions outside the documents category still searched the documents, and median tokens
+    per answer on the questions the latest run shares with the one before. Read from the
+    stored answers and the run's own copy of the golden set; nothing is re-run."""
+    if len(runs) < 2:
+        return {}
+    now, before = runs[-1], runs[-2]
+
+    def answers(run: Path) -> list[dict]:
+        with open(run / "answers.jsonl") as fh:
+            return [json.loads(line) for line in fh]
+
+    import yaml
+
+    a_now, a_before = answers(now), answers(before)
+    category = {q["id"]: q["category"]
+                for q in yaml.safe_load((now / "golden_set.yaml").read_text())["questions"]}
+    other = [a for a in a_now if category.get(a["id"]) != "documents"]
+    searched = [a for a in other if any(c["tool"] == "search_docs" for c in a["calls"])]
+    shared = {a["id"] for a in a_before} & {a["id"] for a in a_now}
+    return {"previous_run": before.name, "searched_other": len(searched),
+            "other_answers": len(other),
+            "median_shared": statistics.median(
+                _answer_tokens(a) for a in a_now if a["id"] in shared),
+            "median_shared_before": statistics.median(
+                _answer_tokens(a) for a in a_before if a["id"] in shared)}
 
 
 def briefs(folder: Path) -> dict:

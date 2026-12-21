@@ -1,0 +1,105 @@
+id,repeat,rating,rater,note,question,answer
+risk-above-12,3,,,,Is the All Weather portfolio's volatility above 12%?,"**No — the All Weather portfolio's volatility is 9.79%, below the 12% mark [T1].**
+
+- On the latest close, 2026-12-18, annualised volatility was 9.79% [T1].
+- The EWMA version (lambda 0.94), which weights recent days more heavily, was lower still at 7.62% [T1].
+- The largest risk contributors that day were TIP, TLT and IEF, with shares of volatility of 17.1%, 15.1% and 15.0% respectively [T1]. Those are only the top three, listed as shares of volatility, so they do not sum to the total [T1].
+
+Caveats: these are back-test figures on the platform's data, not live results. Volatility is annualised; the VaR and ES figures in the same snapshot are one-day losses [T1].
+
+Verdict: no"
+whatif-tip,1,,,,What happens to the All Weather portfolio's volatility if we cut TIP by 10 points?,"Cutting TIP by 10 points would lower the All Weather portfolio's volatility from 9.79% to 9.45% on the latest close [T1], with TIP currently the single largest risk contributor at 17.1% of volatility [T2].
+
+- The what-if snapshot for 2026-12-18 measures volatility at 9.79% before and 9.45% after the cut [T1]. TIP's weight goes from 48.7% to 38.7% of NAV [T1, T3], and the 10 points is funded from the cash line, so borrowing shrinks and gross exposure falls from 1.78x to 1.68x [T1].
+- Risk measures fall alongside: 99% historical one-day VaR from 1.86% to 1.80% of NAV, and 97.5% historical expected shortfall from 1.79% to 1.73% [T1].
+- The environment balance shifts a little: falling-growth share goes from 25.0% to 23.6% and falling-inflation from 25.2% to 26.1%, while rising-growth and rising-inflation both rise [T1]. The result stays within the 2.0x gross cap [T1].
+
+Caveats: this is a measurement of a hypothetical change at that day's covariance with nothing traded, not a recommendation [T1]. It is a back-test on the platform's data, not live performance, and the change is evaluated only at one date's risk model.
+
+Verdict: answered"
+regime-june-2022,3,,,,What growth and inflation regime was the economy in at the end of June 2022?,"**At the close of 30 June 2022 the economy was in the ""growth falling, inflation rising"" regime — the stagflation quadrant [T1].**
+
+Drivers:
+- Growth was falling: the CFNAI-MA3 reading was 0.20 in the latest labelled month, down from 0.39 a month earlier [T1].
+- Inflation was rising: CPI year on year was 8.5%, up from 6.8% the month before [T1].
+- The label reflects the latest labelled month on or before the date, which was May 2022 (published by then), not June itself [T1].
+
+Caveats: the measure looks backward — the inflation rule compares published CPI with six months earlier, so the label lags the economy [T2]. Regime labels depend materially on the definition (65–76% agreement with alternatives) [T2]. This is a historical back-test label, not a forecast.
+
+Verdict: answered"
+perf-2020,2,,,,How did the All Weather portfolio do in 2020 compared with 60/40?,"The All Weather portfolio trailed 60/40 in 2020: it returned 13.05% against 16.72% for the benchmark, an active return of -3.67 points [T1].
+
+- **Return and risk-adjusted return:** total return 13.05% (CAGR 13.03%) versus 16.72% (CAGR 16.68%) for 60/40; Sharpe 0.74 against 0.90 and Sortino 0.93 against 1.24 [T1].
+- **Risk was similar:** volatility 18.28% versus 18.59%, so the shortfall was not from lower risk [T1].
+- **Deeper drawdown:** -26.75% from 2020-03-06 to 2020-03-18, recovering 2020-07-22, against 60/40's -19.42% (2020-02-19 to 2020-03-23, recovered 2020-06-05) [T1].
+- **Monthly profile:** hit rate 66.7% for both; worst month -9.62% versus -5.60%, best month 5.57% versus 7.85% [T1].
+
+Caveats: the period covered is 2019-12-31 to 2020-12-31, i.e. calendar 2020 with the prior close as the start; figures are after costs and financing; total return covers the whole period while CAGR is a year; active total return is over the whole period, not annualised [T1]. These are back-test results from the platform's back-test, not live performance [T1].
+
+Verdict: trailed 60/40"
+docs-blocking,3,,,,What happens when a data validation check fails?,"A critical finding stops the snapshot from loading: no analytic runs on it until the issue is fixed or formally excused, while high and medium findings are reported only [T1, T4].
+
+- **The block.** A critical finding blocks the snapshot until it is fixed, or investigated and recorded with a reason in `KNOWN_EXCEPTIONS`; excused findings and their reasons appear in the manifest and report. A snapshot that failed, or whose tables no longer match its content hash, cannot be loaded [T4, T1].
+- **Severity decides the response.** Only critical findings block — high and medium findings are reported [T4]. Checks run on every build, with thresholds in `plab/config.py`, and every data build is versioned and carries a content hash [T1].
+- **Why it is a hard gate.** The rule is ""no analytic runs on data that has not passed validation"", because every risk, attribution and construction number is only as good as its inputs [T1].
+- **Current status.** The grid shows all five checks passing — the data build with 0 blocking findings and 0 excused, plus construction invariants, back-test recalculation, risk-contribution sums and attribution sums with 0 failures [T3].
+
+Caveats: the breaks reported by the data-quality tool come from a **synthetic** administrator file with planted errors [T3]; the tool reads the demo breaks only, and the validation status grid covers the real data and every engine check [T3]. This is a back-test on public data, not a live record.
+
+Verdict: answered"
+docs-faithfulness,3,,,,How is the faithfulness of the analyst's answers rated?,"Faithfulness is rated on a 1–5 rubric from a sample of 10 answers, by a model judge, and the report labels it model-rated [T2].
+
+- **The rubric.** ""Faithfulness is rated 1\u20135 by a person on 10 sampled answers against [the rubric](evals/faithfulness_rubric.md)"" [T1]. The rubric file is `evals/faithfulness_rubric.md` [T2].
+- **The judge.** ""At Hrush's direction the rating is made by an LLM judge: a Claude subagent, a different model family from the analyst, given only the rubric, the question, the answer and its tool results, never the scores. Every rating records its rater, and the report labels the result model-rated; a person's rating, where entered, replaces the model's"" [T2].
+- **Latest rated score.** Run 3 reported ""faithfulness 3.9 of 5 rated by a model judge"" [T2]; the methodology summary states it as ""Faithfulness is rated by a model judge (labelled); a person's rating would replace it"" [T1].
+- **Why the displayed score is run 3's.** In the most recent run the pass rate rose to 94.4%, ""Faithfulness was not re-rated, so the web app shows run 3's model-rated 3.9 and names that run"" [T1].
+
+Caveats: this is a back-test platform's own evaluation of its analyst, published as measured — the golden set is small and written by the builder, with no held-out set [T2], and faithfulness is currently a model rating rather than a person's [T1, T2]. These figures are quoted from the method documents as written, not recomputed by the number tools.
+
+Verdict: answered"
+attr-2022,1,,,,What drove the All Weather portfolio's performance versus 60/40 in 2022?,"**The All Weather portfolio lagged 60/40 in 2022 by 4.11 points [T1, T3], and the drag was almost entirely allocation — chiefly the cost of the cash/borrowing line, partly offset by being positioned for rising inflation.**
+
+- **Headline result:** over 2022-01-03 to 2022-12-30 the portfolio returned -20.68% against 60/40's -16.57%, an active return of -4.11 points [T1, T3]. Risk was slightly lower than the benchmark (volatility 14.31% vs 15.80%) but the loss was deeper, with a max drawdown of -25.62% versus -20.84% [T3].
+- **Allocation did the damage, selection slightly helped:** by effect, allocation was -4.10 points, offset by selection of +0.41 points and interaction of -0.14 points, with financing -0.26 points and trading costs -0.02 points [T1].
+- **The cash/borrowing line was the single largest drag:** -8.13 points in the asset view, mirrored by the cash segment's -8.13 points in the environment view [T1, T2] — though the tool notes the cash line and the risky segments mean something only together [T1, T2].
+- **The inflation bet was the main offset:** the rising-inflation segment contributed +3.40 points [T1]; in the asset view commodities (DBC) added +3.17 points, TIPS (TIP) +1.73 points and gold (GLD) +1.01 points [T2]. Against that, long Treasuries (TLT) cost -2.16 points [T2] and the falling-inflation segment -0.67 points [T1]. Rising growth contributed +1.56 points via selection [T1]. For context, the regime on 2022-06-30 was growth falling, inflation rising [T4].
+
+Caveats: this is a back-test on the platform's data, not live performance; attribution is against 60/40 as benchmark, is Brinson-Fachler daily Carino-linked, and the effects are shares of NAV that sum to the active return [T1]. The period the tools actually covered is 2022-01-03 to 2022-12-30 [T1].
+
+Verdict: trailed 60/40"
+regime-best,2,,,,In which growth and inflation regime did the All Weather portfolio have its highest return?,"**The All Weather portfolio's highest return came in the ""growth falling, inflation falling"" regime — 14.23% annualised [T1].**
+
+- That regime covered the most months, 65 of them, and returned 14.23% annualised versus 15.08% for 60/40 in the same regime [T1].
+- The next best was ""growth rising, inflation rising"" at 6.79% over 59 months [T1].
+- The weakest was ""growth falling, inflation rising"" at -7.23% over 56 months [T1].
+- Over 2008-01-31 to 2026-12-18, the portfolio trailed 60/40 in every labelled regime, though the gap was smallest in the falling/falling regime [T1].
+
+Caveats: these are figures from the back-test, not live results. The return figure is an annualised mean monthly return, not a compound return [T1]. Two months in the period are unlabelled and carry no return [T1].
+
+Verdict: answered"
+risk-gfc,2,,,,How much would today's All Weather portfolio lose if 2008 happened again?,"**Headline: About 14% — today's All Weather portfolio would have lost 14.05% of NAV through a 2008-style window [T1].**
+
+Drivers (replaying the 2008-09-01 to 2009-03-31 window on the holdings as of 2026-12-18):
+
+- Total loss of 14.05% of NAV, holding today's positions unchanged through the window [T1]. The 60/40 benchmark would have lost 17.71% of NAV on the same replay [T2].
+- Biggest drags by asset: commodities (DBC) cost 6.29 points, US equities (SPY) 3.50 points, developed ex-US equities (EFA) 3.49 points, emerging market bonds (EMB) 2.44 points and high yield (HYG) 2.19 points [T1].
+- Offsets from the defensive sleeve: Treasuries (IEF) added 3.47 points, long Treasuries (TLT) 2.41 points and gold (GLD) 0.50 points [T1].
+- By environment: rising growth lost 9.56 points, rising inflation 5.05 points, falling inflation 1.81 points and cash 0.34 points, partly offset by falling growth adding 2.71 points [T1]. By asset and by environment each sum to the total [T1].
+
+Caveats: this is a hypothetical measurement, not a forecast — the platform replays a past window on today's holdings as a share of NAV, with no trading or rebalancing [T1]. It is a back-test on the platform's data, not live experience.
+
+Verdict: answered"
+whatif-tip,3,,,,What happens to the All Weather portfolio's volatility if we cut TIP by 10 points?,"Cutting TIP by 10 points would lower the All Weather portfolio's volatility from 9.79% to 9.45% [T1], measured on the latest holdings (2026-12-18).
+
+**Drivers**
+- TIP is the portfolio's largest single risk contributor: 17.1% of volatility [T2], on a weight of 48.7% of NAV [T3].
+- The what-if funds the cut from cash, so the borrowing line shrinks from 78.4% of NAV to 68.4% and gross exposure falls from 1.78x to 1.68x [T1] — well inside the 2.0x gross cap [T1].
+- Tail risk eases too: 99% one-day historical VaR goes from 1.86% of NAV to 1.80% [T1].
+- Environment balance shifts modestly: falling-growth share drops from 25.0% to 23.6%, while rising-growth and falling-inflation shares each rise to 26.1% [T1]; the shares still sum to one [T1].
+
+**Caveats**
+- This is a measurement of a hypothetical change, not a recommendation: it is funded from cash, nothing is traded, and it is computed at that day's covariance [T1].
+- The result is a single-date measurement on 2026-12-18 holdings, not a back-test of a strategy that would actually hold less TIP.
+- Platform figures are back-test, not live money.
+
+Verdict: answered"

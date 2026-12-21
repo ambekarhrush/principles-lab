@@ -1,20 +1,25 @@
 # Principles Lab
 
-**A multi-asset analytics platform that balances risk across economic environments, explains every number, and includes an AI analyst that cites its sources.**
+**A multi-asset research platform that balances risk across economic environments, explains every number, and includes an AI research agent that cites its sources.**
 
 Built by Hrush Ambekar as a public demonstration of investment analytics, systematic portfolio construction and trustworthy applied AI.
 
-> Status: **Step 11 of 12 — the site and the morning brief are built and tested locally; the repository is not yet on GitHub, so the site is not published and no scheduled run has happened. Ten pages show every engine with titles written from the data, each chart with a table view, and every page stamped with its data snapshot. The AI analyst answers by calling eleven read-only tools, and code checks every number before an answer is shown; the site is static, so the Ask page shows all 30 evaluation questions with their stored answers and the tool call behind each cited number. In the latest evaluation run, 85 of 90 answers passed, 1.1% of numbers in final answers were unsupported (11.4% in first drafts, before the retry) and 14 of 15 out-of-scope questions were declined, down from 15 of 15 in the run before; every failure is [listed](METHODOLOGY.md). One local run of the morning brief passed its number check (cost $0.0024). From 2008 to 2026, after costs and financing, environment risk parity returned 4.5% a year against 8.2% for 60/40.** See the [build journal](docs/build-journal/) for how each step was built and why.
+| Read | What it is |
+| --- | --- |
+| [Research note (PDF, 5 pages)](docs/principles-lab-research-note.pdf) | The portfolio, what the back-test found, risk, data integrity and the research agent's evaluation |
+| [Engineering note (PDF, 3 pages)](docs/principles-lab-agent-harness.pdf) | The system end to end: data and model APIs, the agent harness, retrieval, evaluation, cost, and how it was built |
 
-## What it will do
+> Status: **all 12 steps built and tested locally.** From 2008 to 2026, after costs and financing, the All Weather-style portfolio returned 4.5% a year against 8.2% for 60/40, with the same −30.9% worst fall. The research agent answers by calling twelve read-only tools, and code checks every number before an answer is shown. In the latest evaluation (35 questions, 3 times each) 101 of 105 answers passed and 0.1% of numbers in final answers were unsupported (10.7% in first drafts, before the retry); every failure is [listed](METHODOLOGY.md#evaluation). Adding document search raised the run's cost from $0.14 to $0.26, reported rather than hidden. The morning brief has run once locally, not yet on its schedule. See the [build journal](docs/build-journal/) for how each step was built and why.
 
-- Build an All Weather-style portfolio from public ETF data, balancing risk across four growth and inflation environments.
-- Back-test it from 2008 against 60/40 and other approaches, including the periods where it fails.
-- Monitor risk (expected shortfall, risk contributions, stress tests) and explain what changed and why.
-- Attribute performance against a 60/40 benchmark.
-- Reconcile data from two sources and explain every break.
-- Answer plain-English questions through an AI analyst that gets every number from the analytics engine and cites it.
-- Publish measured data quality and AI quality, including failures.
+## What it does
+
+- Builds an All Weather-style portfolio from public ETF data, balancing risk across four growth and inflation environments.
+- Back-tests it from 2008 against 60/40 and two other designs, including the periods where it fails.
+- Monitors risk (expected shortfall, risk contributions, stress tests) and explains what changed and why.
+- Attributes performance against a 60/40 benchmark.
+- Reconciles its book against a synthetic administrator file and explains every break.
+- Answers plain-English questions through an AI research agent that gets every number from the engines, and every method from the project's own documents, and cites it.
+- Publishes measured data quality and AI quality, including failures.
 
 ## How it's built
 
@@ -35,12 +40,14 @@ make setup   # install
 make check   # lint and tests
 cp .env.example .env   # then add your FRED, Tiingo and DeepSeek keys
 make data    # download, validate and snapshot
-make ask Q="What drove performance versus 60/40 in 2022?"   # the AI analyst, cited answer
-make mcp     # serve the analyst's eleven tools to any MCP client (stdio)
+make ask Q="What drove performance versus 60/40 in 2022?"   # the research agent, cited answer
+make rag-index   # build the document index and rerun the retrieval evaluation
+make mcp     # serve the agent's twelve tools to any MCP client (stdio)
 make app     # the web app on http://localhost:3000, built from the committed reports
 make api     # in a second terminal: the live "Ask the portfolio" endpoint on :8000
 make web-test   # unit tests, production build and browser tests (Playwright)
 make brief      # refresh data, rerun the engines and write the morning brief (needs all three keys)
+make pdf        # print both PDF notes from the site
 ```
 
 The web app's pages are static files built from `reports/` and `briefs/` by `make export`; the public site is that static build on GitHub Pages. Only live questions, a local feature, need `make api` and a DeepSeek key.

@@ -131,7 +131,7 @@ export function AskPanel({ questions, maxChars, rateLimit, windowSeconds, snapsh
         setLive(await res.json());
       }
     } catch {
-      setError("The analyst server is not reachable. Locally, start it with make api; the stored answers above still work.");
+      setError("The research agent's server is not reachable. Locally, start it with make api; the stored answers above still work.");
     } finally {
       setBusy(false);
     }
@@ -171,14 +171,14 @@ export function AskPanel({ questions, maxChars, rateLimit, windowSeconds, snapsh
 
       {API ? (
         <form className="ask" onSubmit={submit}>
-          <label htmlFor="question"><b>Ask your own question</b> <span className="sub">about performance, risk, attribution, regimes or a what-if. The analyst declines forecasts and advice.</span></label>
+          <label htmlFor="question"><b>Ask your own question</b> <span className="sub">about performance, risk, attribution, regimes or a what-if. The research agent declines forecasts and advice.</span></label>
           <textarea id="question" value={q} maxLength={maxChars} onChange={(e) => setQ(e.target.value)}
             placeholder="How did All Weather do in 2022 against 60/40, and why?" aria-describedby="count" />
           <div className="bar-row">
             <span id="count" className="sub" aria-live="polite">{left} characters left · {rateLimit} questions per {windowText(windowSeconds).replace(/^an /, "")}</span>
             <button className="btn" type="submit" disabled={busy || !q.trim()}>{busy ? "Asking…" : "Ask"}</button>
           </div>
-          {busy ? <p className="sub" aria-live="polite">The analyst is calling tools and checking every number; this can take up to a minute.</p> : null}
+          {busy ? <p className="sub" aria-live="polite">The research agent is calling tools and checking every number; this can take up to a minute.</p> : null}
           {error ? <p className="err" role="alert">{error}</p> : null}
         </form>
       ) : null}

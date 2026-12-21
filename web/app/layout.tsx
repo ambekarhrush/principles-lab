@@ -15,7 +15,7 @@ export const metadata: Metadata = {
   title: { default: "Principles Lab", template: "%s · Principles Lab" },
   description:
     "An All Weather-style multi-asset back-test against 60/40, with risk, regimes, attribution, " +
-    "data-quality checks and an AI analyst that cites every number.",
+    "data-quality checks and an AI research agent that cites every number.",
 };
 
 /** The trust footer on every page (P10): which snapshot, which date, where the method is. */

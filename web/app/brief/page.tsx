@@ -7,7 +7,7 @@ import { cost, plural } from "@/lib/format";
 export const metadata: Metadata = { title: "Morning brief" };
 
 const STATUS: Record<string, [string, string]> = {
-  verified: ["brief written by the analyst", "briefs written by the analyst"],
+  verified: ["brief written by the research agent", "briefs written by the research agent"],
   error: ["run that stopped on an error", "runs that stopped on an error"],
   facts_only: ["facts-only brief", "facts-only briefs"],
   no_brief: ["day with no brief", "days with no brief"],
@@ -26,7 +26,7 @@ function Badges({ b }: { b: BriefItem }) {
   return (
     <div className="badges">
       {b.status === "verified" ? (
-        <span className="badge ok">✓ Written by the analyst: {b.numbers_traced} numbers traced to a tool result</span>
+        <span className="badge ok">✓ Written by the research agent: {b.numbers_traced} numbers traced to a tool result</span>
       ) : (
         <span className="badge warn">! Facts only: {b.reason}</span>
       )}
@@ -59,7 +59,7 @@ export default function BriefPage() {
         <h1>What changed at the latest close, in under {r.max_words} words</h1>
         <p className="lede">
           {r.scheduled ? "A scheduled job runs" : "A scheduled job is set up to run"} the morning after each US
-          close: it downloads fresh data, reruns every validation check and engine, and the analyst writes a short
+          close: it downloads fresh data, reruns every validation check and engine, and the research agent writes a short
           brief from five fixed tool calls. Its numbers are checked like any answer. If the check fails,
           a facts-only brief written by code from the same results is published instead, and says so. If the data
           fails validation, the day says &ldquo;no brief&rdquo; and why.

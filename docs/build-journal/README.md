@@ -24,7 +24,7 @@ Each entry answers the same five questions so a reader can follow the reasoning,
 | 9 | [Evaluation harness](09-evaluation.md) | Done |
 | 10 | [Front end](10-front-end.md) | Done |
 | 11 | [Morning brief](11-morning-brief.md) | Built; the week of unattended runs has not started (no GitHub remote yet) |
-| 12 | Showcase package | Next |
+| 12 | [Document search, run 5 and the notes](12-document-search.md) | Built and evaluated (101 of 105); not yet public |
 
 The agent harness used to build it, and a log of what the agent got wrong and how it was corrected, is in [HARNESS.md](HARNESS.md).
 
