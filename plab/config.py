@@ -244,6 +244,9 @@ APP_DRAWDOWN_SAMPLE: Final[str] = "W-FRI"  # the deepest point of each week, for
 APP_FORBIDDEN_COLUMNS: Final[tuple[str, ...]] = ("close", "adj_close", "open", "high", "low",
                                                  "price", "volume")  # no vendor prices (P10)
 APP_PAGE_BUDGET_SECONDS: Final[float] = 2.0  # every page loads within this (Step 10 spec)
+# The one stored answer the PDF report shows (Step 12): short, and all its numbers traceable.
+# The report prints how many of its repeats passed, next to the run's overall pass count.
+REPORT_EXAMPLE_ID: Final[str] = "perf-drawdown"
 ASK_MAX_CHARS: Final[int] = 500  # longest question the endpoint accepts (local `make api`)
 ASK_RATE_LIMIT: Final[int] = 10  # questions per visitor per window
 ASK_RATE_WINDOW_SECONDS: Final[int] = 3600
@@ -263,6 +266,28 @@ BRIEF_MAX_COST_USD: Final[float] = 0.05  # a brief costing more fails the run, t
 BRIEF_ARCHIVE_FULL: Final[int] = 20  # newest briefs exported with their tool calls
 # Weekdays 11:30 UTC (Tue-Sat, after each US close is published); the workflow must match.
 BRIEF_CRON: Final[str] = "30 11 * * 2-6"
+
+# --- Document retrieval (P11, P12, Step 12) ---------------------------------------------------
+# The analyst's search_docs tool retrieves passages from the project's own method documents for
+# "why" and "how" questions the number tools cannot answer. Keyword (BM25) and embedding
+# rankings are merged by reciprocal-rank fusion. Fixed before the retrieval evaluation's first
+# run; a change after seeing results is logged in PRINCIPLES.md's change log.
+
+RAG_SOURCES: Final[tuple[str, ...]] = ("PRINCIPLES.md", "METHODOLOGY.md", "docs/DATA.md")
+RAG_INDEX_DIR: Final[str] = "reports/rag"  # the built index, stamped with the sources' hash
+RAG_CHUNK_WORDS: Final[int] = 220  # a section longer than this is split at paragraph breaks
+RAG_TOP_K: Final[int] = 4  # passages returned per search
+RAG_EMBED_MODEL: Final[str] = "BAAI/bge-small-en-v1.5"  # local ONNX model via fastembed; no API
+RAG_BM25_K1: Final[float] = 1.5  # standard BM25 term-frequency saturation
+RAG_BM25_B: Final[float] = 0.75  # standard BM25 length normalisation
+RAG_RRF_K: Final[int] = 60  # reciprocal-rank fusion constant (Cormack et al., 2009)
+RAG_MAX_QUERY_CHARS: Final[int] = 300  # a longer query is refused by the tool
+# Not indexed: the change log records results and history; results come from the number tools.
+RAG_EXCLUDE_SECTIONS: Final[tuple[str, ...]] = ("Change log",)
+# A number quoted from a passage counts only if the passage sentence it sits in shares at least
+# this many content words with the answer's sentence (Step 12 review: a bare numeral anywhere in
+# a long passage used to support any count).
+RAG_CONTEXT_MIN_SHARED: Final[int] = 2
 
 # --- Data sources and validation (P1, P2) ---------------------------------------------
 

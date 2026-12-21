@@ -1,0 +1,60 @@
+# Retrieval evaluation set (P12, Step 12).
+#
+# Each question names where its answer is written: a file and the start of a "## " heading.
+# A passage counts as relevant when it comes from one of those sections (section-level labels,
+# so generous; several questions name two or three sections). Questions are phrased in a
+# reader's words, though some share a word with their heading. Written by the builder before
+# the first index build was evaluated; there is no held-out set. Scored by
+# evals/retrieval.py: recall at RAG_TOP_K and mean reciprocal rank, for keyword-only,
+# embedding-only and fused ranking. No model is called.
+
+version: 1
+questions:
+  - id: revised-data
+    question: "Why can't the back-test use today's revised economic figures?"
+    relevant: [["PRINCIPLES.md", "P2."], ["docs/DATA.md", "Sources"]]
+  - id: growth-label
+    question: "How do you decide whether growth is rising or falling in a given month?"
+    relevant: [["PRINCIPLES.md", "P3."], ["METHODOLOGY.md", "Regime classification"]]
+  - id: inflation-hedges
+    question: "Which holdings are there to protect against inflation surprises?"
+    relevant: [["PRINCIPLES.md", "P4."]]
+  - id: covariance
+    question: "How is the covariance matrix estimated, and why is it shrunk?"
+    relevant: [["PRINCIPLES.md", "P6."], ["METHODOLOGY.md", "Portfolio construction"], ["METHODOLOGY.md", "Risk measures"]]
+  - id: leverage-cap
+    question: "How much borrowing is the portfolio allowed, and what happens at the limit?"
+    relevant: [["PRINCIPLES.md", "P7."], ["METHODOLOGY.md", "Portfolio construction"]]
+  - id: rebalance
+    question: "When does the portfolio trade back to its targets?"
+    relevant: [["PRINCIPLES.md", "P8."], ["METHODOLOGY.md", "Back-test mechanics"], ["METHODOLOGY.md", "Portfolio construction"]]
+  - id: costs
+    question: "How are trading costs and the cost of borrowing charged in the simulation?"
+    relevant: [["METHODOLOGY.md", "Back-test mechanics"], ["PRINCIPLES.md", "P8."], ["PRINCIPLES.md", "P9."]]
+  - id: var-check
+    question: "How do you check whether the value-at-risk model is too optimistic?"
+    relevant: [["PRINCIPLES.md", "P6."], ["METHODOLOGY.md", "Risk measures"]]
+  - id: attribution-linking
+    question: "How are monthly attribution effects combined over several years so they still add up?"
+    relevant: [["METHODOLOGY.md", "Attribution"], ["PRINCIPLES.md", "P10."]]
+  - id: break-kinds
+    question: "What kinds of mismatch with the fund administrator does the reconciliation catch?"
+    relevant: [["METHODOLOGY.md", "Reconciliation"], ["PRINCIPLES.md", "P10."]]
+  - id: no-invented-numbers
+    question: "What stops the AI analyst from making up a figure?"
+    relevant: [["PRINCIPLES.md", "P11."], ["METHODOLOGY.md", "AI analyst and tools"]]
+  - id: faithfulness
+    question: "Who rates whether the analyst's answers are faithful, and how?"
+    relevant: [["PRINCIPLES.md", "P12."], ["METHODOLOGY.md", "Evaluation"]]
+  - id: reproducible-snapshot
+    question: "How can someone reproduce exactly the same data later?"
+    relevant: [["PRINCIPLES.md", "P1."], ["docs/DATA.md", "Versioning"]]
+  - id: blocking-checks
+    question: "Which data problems stop a build from going ahead?"
+    relevant: [["PRINCIPLES.md", "P1."], ["docs/DATA.md", "Validation"]]
+  - id: data-limits
+    question: "What are the known weaknesses of the free data sources used?"
+    relevant: [["docs/DATA.md", "Limitations"], ["docs/DATA.md", "Sources"]]
+  - id: first-year
+    question: "Why is a newly launched fund left out of the portfolio at first?"
+    relevant: [["PRINCIPLES.md", "P6."], ["METHODOLOGY.md", "Portfolio construction"]]

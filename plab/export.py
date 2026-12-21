@@ -26,7 +26,7 @@ from plab import config
 ROOT = Path(__file__).resolve().parents[1]
 PAGES = (
     "overview", "construction", "risk", "regimes", "attribution",
-    "quality", "evaluation", "principles", "ask", "brief",
+    "quality", "evaluation", "principles", "ask", "brief", "report", "engineering",
 )
 ERP, BENCH = "environment_risk_parity", "sixty_forty"
 NAMES = {  # display names, not parameters
@@ -183,8 +183,8 @@ def overview(r: Reports) -> dict:
         ),
         "lede": chart(
             f"From {start} to {end}. It {compare(years[ERP]['2008'], years[BENCH]['2008'])} "
-            f"in 2008 ({pct(years[ERP]['2008'])} against {pct(years[BENCH]['2008'])}) and "
-            f"{compare(years[ERP]['2022'], years[BENCH]['2022'])} in 2022's inflation shock "
+            f"in calendar 2008 ({pct(years[ERP]['2008'])} against {pct(years[BENCH]['2008'])}) and "
+            f"{compare(years[ERP]['2022'], years[BENCH]['2022'])} in calendar 2022 "
             f"({pct(years[ERP]['2022'])} against {pct(years[BENCH]['2022'])}); over the whole "
             f"period it {'led' if e['cagr'] > b['cagr'] else 'trailed'} 60/40",
             start=start, end=end, y2008=pct(years[ERP]["2008"]), b2008=pct(years[BENCH]["2008"]),
@@ -606,6 +606,60 @@ def ask(root: Path) -> dict:
             "rate_window_seconds": config.ASK_RATE_WINDOW_SECONDS}
 
 
+def report(ask_page: dict) -> dict:
+    """What the PDF report needs beyond the other pages: its example answer (config
+    REPORT_EXAMPLE_ID, first repeat) and how many of that question's repeats passed."""
+    q = next((q for q in ask_page["questions"] if q["id"] == config.REPORT_EXAMPLE_ID), None)
+    if q is None:
+        raise SystemExit(f"REPORT_EXAMPLE_ID {config.REPORT_EXAMPLE_ID} is not in the latest run")
+    a = q["answers"][0]
+    return {"example": {"id": q["id"], "question": q["question"], "text": a["text"],
+                        "repeat": a["repeat"], "matched": a["matched"],
+                        "tools": [c["tool"] for c in a["calls"]], "run": a["run"],
+                        "passed_repeats": sum(x["passed"] for x in q["answers"]),
+                        "repeats": len(q["answers"])}}
+
+
+def engineering(root: Path) -> dict:
+    """What the engineering note (Step 12) needs beyond the other pages: the retrieval
+    evaluation as stored, the tool registry, the golden set's size, and the dated build counts
+    (docs/build-journal/harness-stats.json, counted from the build's session transcript). The
+    title says plainly when fused ranking did not beat both single rankings on recall (P12)."""
+    import yaml
+
+    from plab.tools import TOOLS
+
+    stored = root / config.RAG_INDEX_DIR / "retrieval-eval.json"
+    if not stored.exists():
+        raise SystemExit(f"no retrieval evaluation in {stored.parent}; run make rag-eval")
+    rev = json.loads(stored.read_text())
+    m = rev["methods"]
+    beats = all(m["fused"]["recall"] > m[o]["recall"] for o in ("keyword", "meaning"))
+    k = rev["k"]
+    if beats:
+        title = (f"Fused ranking found the right passage in the top {k} for "
+                 f"{pct(m['fused']['recall'])} of questions, ahead of either ranking alone")
+    else:
+        best = max(("keyword", "meaning"), key=lambda o: m[o]["recall"])
+        title = (f"Fused ranking found the right passage in the top {k} for "
+                 f"{pct(m['fused']['recall'])} of questions and did not beat {best} ranking "
+                 f"alone ({pct(m[best]['recall'])})")
+        if m["fused"]["mrr"] > m[best]["mrr"]:
+            title += (f", though it placed the right passage higher on average (mean "
+                      f"reciprocal rank {m['fused']['mrr']:.2f} against {m[best]['mrr']:.2f})")
+    golden = yaml.safe_load((root / "evals" / "golden_set.yaml").read_text())["questions"]
+    build = json.loads((root / "docs" / "build-journal" / "harness-stats.json").read_text())
+    return {
+        "retrieval": {"methods": m, "k": k, "count": rev["count"],
+                      "passages": rev["index"]["passages"], "model": rev["index"]["model"],
+                      "fusion_beats_both_on_recall": beats, "title": title},
+        "tools": [t.name for t in TOOLS],
+        "golden": {"questions": len(golden), "categories": len({q["category"] for q in golden}),
+                   "repeats": config.EVAL_REPEATS},
+        "build": build,
+    }
+
+
 def briefs(folder: Path) -> dict:
     """The morning-brief archive (Step 11), newest first. The newest config.BRIEF_ARCHIVE_FULL
     keep their tool calls, for the citation chips; older ones keep the text and headline. The
@@ -659,6 +713,8 @@ def build(root: Path = ROOT, snapshot: str | None = None) -> dict[str, dict]:
         "evaluation": evaluation(root), "principles": principles(root), "ask": ask(root),
         "brief": briefs(root / config.BRIEF_DIR),
     }
+    pages["report"] = report(pages["ask"])
+    pages["engineering"] = engineering(root)
     meta = {"snapshot": snapshot, "as_of": as_of, "names": NAMES, "scenarios": SCENARIOS,
             "methodology": "METHODOLOGY.md"}
     out = {name: {"meta": meta, **page} for name, page in pages.items()}

@@ -31,7 +31,9 @@ from agent.verify import SENTENCE, Mention, matches, mentions, same, trace, veri
 from plab import config
 from plab.tools import TOOLS
 
-CATEGORIES = ("performance", "risk", "attribution", "regimes", "what-if", "out-of-scope")
+CATEGORIES = (
+    "performance", "risk", "attribution", "regimes", "what-if", "out-of-scope", "documents",
+)
 KINDS = ("answer", "error", "decline")
 PER_CATEGORY = 5
 
@@ -376,6 +378,18 @@ def summarize_run(scores: list[dict]) -> dict:
         values = [m[key] for m in by_repeat if m[key] is not None]
         spread[key] = {"min": min(values), "max": max(values)} if values else None
     return {"pooled": summarize(scores), "by_repeat": by_repeat, "spread": spread}
+
+
+def shared(scores: list[dict], previous: list[dict]) -> dict | None:
+    """Pass counts on the questions two runs both asked: the comparison left when the golden
+    set changed and the regression gate has no like-for-like baseline (Step 12)."""
+    ids = {s["id"] for s in scores} & {s["id"] for s in previous}
+    if not ids:
+        return None
+    now = [s for s in scores if s["id"] in ids]
+    then = [s for s in previous if s["id"] in ids]
+    return {"questions": len(ids), "passed": sum(s["passed"] for s in now), "answers": len(now),
+            "previous_passed": sum(s["passed"] for s in then), "previous_answers": len(then)}
 
 
 def regression(current: dict, previous: dict | None) -> list[str]:

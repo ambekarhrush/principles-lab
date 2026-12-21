@@ -223,6 +223,33 @@ def same(a: Mention, b: Mention) -> bool:
     return _same(a, b)
 
 
+# Fields that order things rather than measure them: search_docs' passage ranks (Step 12).
+# They are never evidence for a number in an answer.
+UNCITABLE = frozenset({"keyword_rank", "meaning_rank"})
+
+
+def _citable(path: str) -> bool:
+    return path.rsplit(".", 1)[-1] not in UNCITABLE
+
+
+def _content(text: str) -> set[str]:
+    """Content words of a sentence: no numbers, no function words (plab.retrieval.tokens)."""
+    from plab.retrieval import tokens
+
+    return {w for w in tokens(text) if not w.isdigit()}
+
+
+def _passage_mentions(result, path: str, text: str) -> list[tuple[Mention, set[str] | None]]:
+    """Numbers in a tool's text, each with the content words of its sentence when the text is
+    a search_docs passage (else None: other tools' text is short and written by code). A
+    passage's heading and file name are labels, not evidence."""
+    if not (isinstance(result, dict) and result.get("tool") == "search_docs"):
+        return [(m, None) for m in mentions(text)]
+    if not path.endswith(".text"):
+        return []
+    return [(m, _content(s)) for s in SENTENCE.split(text) if s.strip() for m in mentions(s)]
+
+
 def _check(answer: str, results: dict[str, dict], question: str, every: bool = False):
     asked = mentions(question)
     issues, traced = [], []
@@ -231,17 +258,21 @@ def _check(answer: str, results: dict[str, dict], question: str, every: bool = F
         issues += [Issue(w.group(0), sentence, "number in words") for w in WORDS.finditer(sentence)]
         cited = [t for group in CITED.findall(sentence) for t in re.findall(r"T\d+", group)]
         unknown = [t for t in cited if t not in results]
-        pool = [(t, p, v) for t in cited if t in results for p, v in tool_paths(_data(results[t]))]
+        pool = [(t, p, v) for t in cited if t in results
+                for p, v in tool_paths(_data(results[t])) if _citable(p)]
         # Numbers inside a cited tool's own text ("60 of 60 differing prices") are written by
         # code too; they match only as written: same value, same unit.
-        texts = [(t, p, m) for t in cited if t in results
-                 for p, text in tool_texts(_data(results[t])) for m in mentions(text)]
+        texts = [(t, p, m, ctx) for t in cited if t in results
+                 for p, text in tool_texts(_data(results[t]))
+                 for m, ctx in _passage_mentions(results[t], p, text)]
+        words = _content(sentence)
         for mention in mentions(sentence):
             if any(_same(mention, q) for q in asked):
                 continue
             found = _match_all(mention, pool) if cited else []
             if not found:
-                found = [(t, p) for t, p, m in texts if same(mention, m)]
+                found = [(t, p) for t, p, m, ctx in texts if same(mention, m)
+                         and (ctx is None or len(words & ctx) >= config.RAG_CONTEXT_MIN_SHARED)]
             if found:
                 traced += [(mention.text, *f) for f in (found if every else found[:1])]
                 continue

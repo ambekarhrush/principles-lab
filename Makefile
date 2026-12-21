@@ -1,9 +1,9 @@
-.PHONY: setup lint test check data cfnai-archive regimes construct backtest risk attribution quality ask mcp usage eval eval-score export api app brief web-test
+.PHONY: rag-index rag-eval setup lint test check data cfnai-archive regimes construct backtest risk attribution quality ask mcp usage eval eval-score export api app brief pdf web-test
 
 PYTHON ?= $(if $(wildcard .venv/bin/python),.venv/bin/python,python)
 
 setup:            ## Install the package, dev tools and the web app's packages
-	pip install -e ".[dev,app]"
+	pip install -e ".[dev,app,rag]"
 	cd web && npm ci
 
 lint:             ## Style and correctness checks
@@ -41,6 +41,13 @@ quality:          ## Step 7: reconcile against a synthetic administrator with pl
 ask:              ## Step 8: ask the AI analyst (Q="question"); needs DEEPSEEK_API_KEY in .env
 	$(PYTHON) -m agent.analyst "$(Q)"
 
+rag-index:        ## Step 12: index the method documents for search_docs, then re-score retrieval.
+	$(PYTHON) -m plab.retrieval         # rerun after any edit to PRINCIPLES, METHODOLOGY or DATA:
+	$(PYTHON) -m evals.retrieval        # a stale index is refused, and its test fails
+
+rag-eval:         ## Step 12: retrieval recall and MRR for keyword, meaning and fused ranking
+	$(PYTHON) -m evals.retrieval
+
 mcp:              ## Step 8: serve the analyst's tools over MCP (stdio)
 	$(PYTHON) -m mcp_server.server
 
@@ -64,6 +71,9 @@ app: export       ## Step 10: export, then run the web app on :3000 (start `make
 
 brief:            ## Step 11: refresh data, rerun the engines and write the morning brief (needs keys)
 	$(PYTHON) -m agent.brief
+
+pdf: export      ## Step 12: build the site; print the research note (4-5 pages) and the engineering note (2-3)
+	cd web && npm run build && npm run pdf && npm run pdf -- --note engineering
 
 web-test:         ## Step 10: web unit tests, production build and browser checks
 	cd web && npm test && npm run build && npx playwright test

@@ -1,0 +1,511 @@
+{
+ "sources_hash": "04251200fb543172",
+ "model": "BAAI/bge-small-en-v1.5",
+ "chunk_words": 220,
+ "passages": [
+  {
+   "id": "PRINCIPLES.md#1-principles",
+   "file": "PRINCIPLES.md",
+   "heading": "Principles",
+   "text": "> \"If this happens, do this, because of that.\" Every rule the system follows is written here in plain English before it is coded. Each rule names the code that implements it and the evidence that tests it. If the code and this document disagree, the code is wrong.\n\nVersion 0.1 \u00b7 Step 0 \u00b7 Author: Hrush Ambekar\n\nStatus legend: **Drafted** (written, not yet coded) \u00b7 **Coded** (implemented) \u00b7 **Tested** (back-tested or unit-tested, evidence linked)\n\n---"
+  },
+  {
+   "id": "PRINCIPLES.md#2-p1-data-comes-before-decisions",
+   "file": "PRINCIPLES.md",
+   "heading": "P1. Data comes before decisions",
+   "text": "**Rule.** No analytic runs on data that has not passed validation. Every data build is versioned and carries a content hash, and every number shown in the app displays the as-of date and snapshot hash it came from.\n\nThe checks, run on every build (thresholds in `plab/config.py`):"
+  },
+  {
+   "id": "PRINCIPLES.md#3-p1-data-comes-before-decisions",
+   "file": "PRINCIPLES.md",
+   "heading": "P1. Data comes before decisions",
+   "text": "| Check | Severity |\n| --- | --- |\n| A universe asset has no price on a day other assets traded, after its first price | Critical |\n| An asset's first price is more than 7 days after the back-test start | Critical |\n| A date appears twice in an asset's price history | Critical |\n| A price (adjusted or unadjusted) is zero or negative | Critical |\n| A macro series has no values, or none from the date it is needed (back-test start, except SOFR) | Critical |\n| First-release CFNAI-MA3 values from the Chicago Fed's release PDFs disagree with ALFRED on the release they share (May 2011) | Critical |\n| Macro history used for decisions is published before its month ends, or its first vintage is later than the back-test start | Critical |\n| A daily move exceeds 8 standard deviations of the previous 252 days (at least 60) | High |\n| A price is unchanged for 3 closes in a row (except the cash fund, BIL, which can close unchanged for days when rates are near zero) | High |\n| Two vendors' closes differ by more than 0.5% (not run until a second vendor is chosen) | Medium |"
+  },
+  {
+   "id": "PRINCIPLES.md#4-p1-data-comes-before-decisions",
+   "file": "PRINCIPLES.md",
+   "heading": "P1. Data comes before decisions",
+   "text": "A critical finding blocks the snapshot until it is fixed, or investigated and recorded with a reason in `KNOWN_EXCEPTIONS`; excused findings and their reasons appear in the manifest and report. High and medium findings are reported. A snapshot that failed, or whose tables no longer match its hash, cannot be loaded.\n\n**Because.** Every risk, attribution and construction number is only as good as its inputs. A wrong price shown to a decision-maker damages trust in the whole platform.\n\n**Code.** `plab.data`, `plab.config` \u00b7 **Evidence.** `tests/test_data.py`; validation report per build \u00b7 **Status.** Tested (snapshot `cf6160b6d859a91b` passed)"
+  },
+  {
+   "id": "PRINCIPLES.md#5-p2-use-only-what-was-known-at-the-time",
+   "file": "PRINCIPLES.md",
+   "heading": "P2. Use only what was known at the time",
+   "text": "**Rule.** Back-tests use macro data as first published (ALFRED vintages), lagged one month for publication delay. Prices use only information available at each date's close.\n\nALFRED's vintages of the growth signal (CFNAIMA3) begin on 2011-05-23. Before that, the values come from the Chicago Fed's monthly news releases, each dated on the day it was published, and are checked against ALFRED on the release both sources share.\n\n**Because.** Revised data and future information make back-tests look better than reality (look-ahead bias). For example, in October 2008 the September 2008 growth signal stood at \u22121.78 as published; today's revised figure is \u22121.69.\n\n**Code.** `plab.data`, `plab.cfnai_archive`, `plab.regimes` (Step 2) \u00b7 **Evidence.** `tests/test_data.py`, `tests/test_cfnai_archive.py`; vintage and archive checks in the validation report \u00b7 **Status.** Coded for data (Step 1); regimes in Step 2"
+  },
+  {
+   "id": "PRINCIPLES.md#6-p3-returns-are-driven-by-growth-and-inflation-su",
+   "file": "PRINCIPLES.md",
+   "heading": "P3. Returns are driven by growth and inflation surprises",
+   "text": "**Rule.** Each month is classified into one of four environments:\n\n- Growth is **rising** if the Chicago Fed National Activity Index 3-month average (CFNAIMA3) is higher than three months earlier; otherwise **falling**.\n- Inflation is **rising** if CPI year-on-year inflation is higher than six months earlier; otherwise **falling**.\n\nHow a month is labelled:"
+  },
+  {
+   "id": "PRINCIPLES.md#7-p3-returns-are-driven-by-growth-and-inflation-su",
+   "file": "PRINCIPLES.md",
+   "heading": "P3. Returns are driven by growth and inflation surprises",
+   "text": "- At each month-end, use the latest values published by that day. A figure for the month being labelled is never used, even if one were published, so every label is at least one month behind (P2).\n- A tie counts as **falling**. A month without enough published history is left **unlabelled**, never \"falling\".\n- The latest published figure is used whatever its age; a delayed release makes a label staler, not missing. The age of every figure is recorded with its label.\n- Month t's asset returns are compared with the label known at the end of month t. All Weather does not time environments, so this describes how assets behaved; it is not a trading signal.\n- P4 is tested one axis at a time: each asset should earn more in the environment it is held for than in the opposite one (for example, rising growth against falling growth). Assets that don't are reported as exceptions with an explanation; the map is not changed to fit the result.\n- Fixed alternatives are run as a sensitivity test: growth windows of 1 and 6 months, inflation windows of 3 and 12 months, and 10-year breakeven inflation in place of CPI. Their agreement with the base labels is published. The base definition above does not change because of them."
+  },
+  {
+   "id": "PRINCIPLES.md#8-p3-returns-are-driven-by-growth-and-inflation-su",
+   "file": "PRINCIPLES.md",
+   "heading": "P3. Returns are driven by growth and inflation surprises",
+   "text": "**Because.** Asset prices respond mainly to changes in growth and inflation relative to expectations. This is the logic of the publicly described All Weather approach.\n\n**Code.** `plab.regimes`, parameters in `plab.config` \u00b7 **Evidence.** `tests/test_regimes.py`; `reports/regimes/cf6160b6d859a91b.md`; [METHODOLOGY](METHODOLOGY.md#regime-classification) \u00b7 **Status.** Tested. Labels depend materially on the definition (65\u201376% agreement with the alternatives)"
+  },
+  {
+   "id": "PRINCIPLES.md#9-p4-each-asset-is-held-for-the-environments-it-pr",
+   "file": "PRINCIPLES.md",
+   "heading": "P4. Each asset is held for the environments it protects against",
+   "text": "**Rule.** Assets are mapped to environment baskets as follows (an asset in two baskets is split equally between them):\n\n| Environment | Assets |\n| --- | --- |\n| Rising growth | SPY, EFA, EEM, LQD, HYG, EMB, DBC |\n| Falling growth | IEF, TLT, TIP |\n| Rising inflation | TIP, EMB, GLD, DBC |\n| Falling inflation | SPY, EFA, IEF, TLT |\n\n**Because.** A portfolio that holds something for every environment does not depend on predicting which one comes next.\n\n**Code.** `plab.config.ENVIRONMENT_MAP` \u00b7 **Evidence.** `tests/test_config.py` checks coverage and consistency; regime performance table (Step 2) checks the economic intuition: 10 of 18 links hold; every rising-inflation asset fails, see [METHODOLOGY](METHODOLOGY.md#regime-classification) \u00b7 **Status.** Coded; evidence mixed, open for review"
+  },
+  {
+   "id": "PRINCIPLES.md#10-p5-balance-risk-not-capital",
+   "file": "PRINCIPLES.md",
+   "heading": "P5. Balance risk, not capital",
+   "text": "**Rule.** Within each environment basket, assets contribute equal risk. Across baskets, each of the four environments contributes equal risk to the total portfolio.\n\n- Each basket is built as its own portfolio of its assets, weighted so each asset contributes equal risk to that basket.\n- The four basket portfolios are then scaled so each contributes equal risk to the total. An asset in two baskets holds the sum of its two basket positions, so its risk is split between those environments by its position in each.\n- Targets are set at each month-end using prices up to that close.\n- **Comparators**, built from the same covariance and dates: asset risk parity (each asset contributes equal risk); mean-variance (long-only, at most 40% in one asset, maximising expected excess return over cash per unit of risk, using trailing three-year average returns; if no asset has a positive expected excess return it holds the minimum-variance portfolio and says so); and 60/40 (SPY/IEF). Mean-variance is deliberately the textbook version: its instability is the contrast being shown.\n\n**Because.** Equal capital is not equal risk: in a 60/40 portfolio, equities supply roughly 90% of the risk. Balancing risk means no single environment dominates outcomes."
+  },
+  {
+   "id": "PRINCIPLES.md#11-p5-balance-risk-not-capital",
+   "file": "PRINCIPLES.md",
+   "heading": "P5. Balance risk, not capital",
+   "text": "**Code.** `plab.construct.environment_risk_parity` \u00b7 **Evidence.** Risk contributions per environment equal within tolerance on every rebalance date, checked in every build; largest gap 8.0e-10 over 227 dates (`reports/construction/`) \u00b7 **Status.** Tested"
+  },
+  {
+   "id": "PRINCIPLES.md#12-p6-estimate-risk-conservatively-and-stably",
+   "file": "PRINCIPLES.md",
+   "heading": "P6. Estimate risk conservatively and stably",
+   "text": "**Rule.** Covariance is estimated from three years of daily returns with Ledoit-Wolf shrinkage. Short-term volatility monitoring uses EWMA with \u03bb = 0.94.\n\n- Shrinkage is toward constant correlation (Ledoit and Wolf, 2003): each asset keeps its own volatility and only correlations are pulled toward their average. Shrinking toward the identity matrix would pull every volatility toward the average and distort risk parity.\n- An asset is held only once it has one year (252 days) of returns; until then it is listed as excluded. EMB, HYG and DBC had less than three years of history in 2008.\n- The window is the last three years (756 days) that every included asset shares, so it is shorter while a recently launched asset is in the portfolio.\n\nRisk is measured every trading day on the holdings actually held at that close (Step 4), over the risky assets. Cash and borrowing are treated as riskless."
+  },
+  {
+   "id": "PRINCIPLES.md#13-p6-estimate-risk-conservatively-and-stably",
+   "file": "PRINCIPLES.md",
+   "heading": "P6. Estimate risk conservatively and stably",
+   "text": "- **Volatility.** Two estimates: shrinkage (the three-year window above) and EWMA. EWMA uses zero mean and weights \u03bb^k on the return k days ago, normalised to sum to one, over the same window.\n- **VaR and expected shortfall (ES).** One-day 99% VaR, and ES at 97.5% and 99%, by three methods:\n  - historical: the k-th worst portfolio return in the window, k = \u2308n(1 \u2212 confidence)\u2309, with ES the mean of the k worst;\n  - normal with the shrinkage covariance;\n  - normal with the EWMA covariance.\n- **Risk contributions** sum to volatility:\n  - by asset (Euler);\n  - by environment, splitting each holding across its baskets: in the proportions of environment risk parity's latest target, or equally for the other strategies;\n  - by macro factor, plus a specific part.\n- **Macro factors.** Weekly (Wednesday) changes in:\n  - the 10-year real yield;\n  - the 10-year breakeven;\n  - the trade-weighted dollar (per cent);\n  - the Baa credit spread;\n  - SPY's return."
+  },
+  {
+   "id": "PRINCIPLES.md#14-p6-estimate-risk-conservatively-and-stably",
+   "file": "PRINCIPLES.md",
+   "heading": "P6. Estimate risk conservatively and stably",
+   "text": "Each asset is regressed on all five over the last 156 weeks. Nominal yields are left out because they equal real yield plus breakeven. Factor levels are current-vintage values: they describe risk and are not used as point-in-time signals. A week in which a source published nothing new is left out, not counted as no change.\n- **VaR backtest.**\n  - **The test:** each day's VaR is compared with the next day's return on the same holdings, held unchanged.\n  - **Pass criterion:** a method passes if Kupiec's test does not reject the exception rate at 5% significance.\n  - **Also reported:** Christoffersen's clustering test, and the Basel traffic light over 250-day windows (up to 4 exceptions green, 5\u20139 amber, 10 or more red).\n  - This was fixed before the backtest was run. A method that fails is reported as failing, not re-tuned.\n- **Stress replays.** Today's holdings, unchanged, through each named historical window's asset returns, cash and borrowing at BIL's return.\n- **A change in volatility between two dates** is split into an exposure part (holdings changed) and a market part (covariance changed). Each part is averaged over both orders of change, so the two parts sum exactly."
+  },
+  {
+   "id": "PRINCIPLES.md#15-p6-estimate-risk-conservatively-and-stably",
+   "file": "PRINCIPLES.md",
+   "heading": "P6. Estimate risk conservatively and stably",
+   "text": "**Because.** Raw sample covariance is noisy and can make allocations unstable; shrinkage trades a little bias for less noise. How much it helps depends on how far it shrinks, so this is measured (Evidence) rather than assumed. Several risk measures, each tested against what happened next, show where a single model would mislead.\n\n**Code.** `plab.covariance` (Step 3), `plab.risk` (Step 5), parameters in `plab.config` \u00b7 **Evidence.** `tests/test_covariance.py` (matches PyPortfolioOpt's independent implementation); `tests/test_risk.py` (hand-checked VaR, ES, EWMA, contributions, factor regressions, stress replay, Kupiec and Christoffersen). Reports in `reports/risk/` (Step 5):\n- **Shrinkage stability: no measurable benefit on this data.** Shrinkage moved correlations on average 2.9% of the way to their common average. Environment risk parity's mean monthly turnover was 2.43% with shrinkage and 2.44% with the plain sample covariance. Shrinkage is kept because it is cheap and does no harm, not because it was shown to stabilise weights.\n- **VaR backtest, 4,750 days, 2008\u20132026.** Historical VaR passes for environment risk parity (1.05% exceptions, Kupiec p 0.72), asset risk parity (1.03%) and 60/40 (1.28%, p 0.06). It fails for mean-variance (1.62%). Normal and EWMA VaR fail for every strategy (1.49\u20132.21%): daily returns have fatter tails than a normal distribution. Christoffersen's test rejects independence for every strategy and method, so exceptions cluster (2008\u201309 and 2020\u201321) even where their overall rate is right.\n\n**Status.** Tested"
+  },
+  {
+   "id": "PRINCIPLES.md#16-p7-target-a-steady-level-of-risk",
+   "file": "PRINCIPLES.md",
+   "heading": "P7. Target a steady level of risk",
+   "text": "**Rule.** Scale the whole portfolio to a 10% annualised volatility target, with gross exposure capped at 2.0\u00d7. Any shortfall sits in cash (BIL); any excess is financed at the cash rate plus 0.5%.\n\nThis applies to environment risk parity, asset risk parity and mean-variance. Expected volatility is measured on the risky assets; cash is treated as riskless. 60/40 is the benchmark and is not scaled. Borrowing shows as a negative BIL weight.\n\n**Because.** A constant risk level makes outcomes comparable over time and with a balanced portfolio. The cap limits the damage when volatility estimates are wrong.\n\n**Code.** `plab.construct.vol_target`, `plab.backtest.realised_vs_target` \u00b7 **Evidence.** Back-test 2008\u20132026 (`reports/backtest/`): environment risk parity realised 10.3% against 9.6% expected. When the 2.0\u00d7 cap bound (1,820 days), it realised 10.7% against 9.1% expected, so risk was underestimated exactly when leverage was highest; otherwise 10.1% against 10.0% \u00b7 **Status.** Tested"
+  },
+  {
+   "id": "PRINCIPLES.md#17-p8-rebalance-on-a-schedule-and-when-drift-matter",
+   "file": "PRINCIPLES.md",
+   "heading": "P8. Rebalance on a schedule, and when drift matters",
+   "text": "**Rule.** Rebalance at each month-end, or sooner if any weight drifts more than 2.5 percentage points from target. Trades cost 5bp one way.\n\nHow it is applied:\n\n- **Timing.** Every trade is made at the close one trading day after its signal: month-end targets the day after the month-end close they were computed at, and band trades the day after the drift is seen. No trade uses a price that was not yet known.\n- **The band.** It covers every weight, the cash/borrowing line included, because leverage creeping up as the portfolio falls is risk drifting. A band trade goes back to the latest month-end target; it does not re-estimate.\n- **Costs.** 5bp of the value of every ETF bought or sold, BIL included when cash is held. Changing the amount borrowed is free. The first purchase, out of cash (BIL), is charged.\n- **Financing.** Borrowing pays EFFR until SOFR is first published (April 2018), then SOFR, plus the 0.5% spread of P7, accrued for every calendar night (actual/360). Cash held earns BIL's own return.\n\n**Because.** Rebalancing keeps risk balanced. Bands avoid paying costs for trades too small to matter."
+  },
+  {
+   "id": "PRINCIPLES.md#18-p8-rebalance-on-a-schedule-and-when-drift-matter",
+   "file": "PRINCIPLES.md",
+   "heading": "P8. Rebalance on a schedule, and when drift matters",
+   "text": "**Code.** `plab.backtest` \u00b7 **Evidence.** Back-test report (`reports/backtest/`): environment risk parity made 82 band trades in 19 years (4.3 a year), traded ETFs worth 76% of NAV a year, and paid 0.05% a year in costs and 1.10% in financing \u00b7 **Status.** Tested"
+  },
+  {
+   "id": "PRINCIPLES.md#19-p9-test-every-principle-where-it-is-likely-to-fa",
+   "file": "PRINCIPLES.md",
+   "heading": "P9. Test every principle where it is likely to fail",
+   "text": "**Rule.** Every strategy is back-tested from 2008 with costs and financing, and results are shown by regime and for named stress periods (2008, the 2013 taper tantrum, 2020, 2022), including the periods where it did badly.\n\n**Because.** A principle that only works in one regime is not a principle. Showing the failures is how the logic gets improved.\n\n**Code.** `plab.backtest`, `plab.metrics` \u00b7 **Evidence.** Back-test report (`reports/backtest/`). Environment risk parity returned 4.5% a year against 8.2% for 60/40, with similar volatility. It lost 20.7% in 2022, 9.0% in 2013 and 8.2% in 2018, and averaged \u22127.2% a year in months of falling growth and rising inflation: the environment its inflation basket is meant to cover. Today's holdings replayed through 2022 lose 24.9%, and through the 2013 taper tantrum 13.1% (`reports/risk/`, Step 5). These failures are shown, not tuned away \u00b7 **Status.** Tested"
+  },
+  {
+   "id": "PRINCIPLES.md#20-p10-every-number-must-reconcile",
+   "file": "PRINCIPLES.md",
+   "heading": "P10. Every number must reconcile",
+   "text": "**Rule.** Weights sum to 100% (\u00b10.01%). Risk contributions sum to total volatility (\u00b10.01%). Attribution effects sum to active return (\u00b10.5bp). Any failure blocks publication.\n\nHow attribution is measured (Step 6), so that its effects can sum exactly:"
+  },
+  {
+   "id": "PRINCIPLES.md#21-p10-every-number-must-reconcile",
+   "file": "PRINCIPLES.md",
+   "heading": "P10. Every number must reconcile",
+   "text": "- **Benchmark.** Step 4's own 60/40 back-test, with its bands, costs and financing. Active return is the strategy's NAV return minus the benchmark's.\n- **Daily Brinson-Fachler.** Each day, the previous close's holdings and that day's returns give allocation (w_p \u2212 w_b)(r_b \u2212 B), selection w_b(r_p \u2212 r_b) and interaction (w_p \u2212 w_b)(r_p \u2212 r_b) for each segment. B is the benchmark's holdings return. A segment with no benchmark weight takes r_b = r_p, so all its effect is allocation; a segment the strategy does not hold takes r_p = r_b.\n- **Two views of segments.** By asset (the eleven ETFs and the cash/borrowing line), and by environment (the four baskets and cash). Holdings are split across environments as in P6: by environment risk parity's basket positions for that strategy, equally for the others and for 60/40. By asset, strategy and benchmark hold the same ETFs at the same returns, so selection and interaction are zero and every effect is allocation.\n- **Financing and trading costs** are segments of their own: borrowing charged above BIL's return, and the 5bp costs, each the strategy's less the benchmark's, as shares of the previous day's NAV. They are taken from the back-test's own records, and the holdings return plus both must equal the NAV return each day to 1e-10.\n- **Linking.** Daily effects are linked into months, calendar years and the full period with Carino's factors, so that linked effects sum to the period's compounded active return."
+  },
+  {
+   "id": "PRINCIPLES.md#22-p10-every-number-must-reconcile",
+   "file": "PRINCIPLES.md",
+   "heading": "P10. Every number must reconcile",
+   "text": "How a second source is reconciled (Step 7), written before the reconciliation was run:"
+  },
+  {
+   "id": "PRINCIPLES.md#23-p10-every-number-must-reconcile",
+   "file": "PRINCIPLES.md",
+   "heading": "P10. Every number must reconcile",
+   "text": "- **Our book.** One strategy's daily positions from the back-test (environment risk parity, last 63 trading days, a notional $100m on the window's first day). On each trade date, shares = weight \u00d7 fund NAV / unadjusted close; between trades the share count is carried forward and changes only by splits. Dividends are cash income on each ex-date (shares held the day before times the dividend), not reinvested. Dividends and splits are read from the gap between adjusted and unadjusted closes; a day whose ratio is beyond 1.5 either way is a split. The borrowing line is a loan, not a position, and is not reconciled.\n- **The second source.** A synthetic administrator file: the same positions, rounded as an administrator reports them (whole shares, prices and income to the cent). It is synthetic and labelled so.\n- **What counts as a difference.** Price more than one cent apart, quantity more than one share, income more than one cent, a record in one source and not the other, or a record with a blank price or income. Rounding alone can never trigger one. Each break's size is its largest daily value difference in basis points of that day's NAV (on a date our book lacks, the nearest NAV); one basis point or more is material.\n- **Order of checks.** Duplicate keys (date, account, ticker) first; duplicates are removed before values are compared (the first copy kept), so one duplicate is one break. If the copies differ, it is a conflicting duplicate, and the break says which copies match our book. Then each ticker's differences are matched to a known pattern:\n  - our quantity a whole number k \u2265 2 times the administrator's (within 1%) on every day of a run, and our own price fell to 1/k (within 10%) on its first day: a split not applied (corporate action);\n  - three or more identical administrator prices in a row, during which the prices differ (a day the ticker is not held ends a run): a stale price (pricing source);\n  - at least five differing prices, nine in ten of which equal our previous day's price: the matching days are a valuation timing difference;\n  - income missing, or a different amount, on one of our ex-dates: a dividend break (corporate action);\n  - a record missing, added or incomplete: a data-load break."
+  },
+  {
+   "id": "PRINCIPLES.md#24-p10-every-number-must-reconcile",
+   "file": "PRINCIPLES.md",
+   "heading": "P10. Every number must reconcile",
+   "text": "Anything that matches no pattern is logged as unexplained, never forced into a cause.\n- **The test.** Five breaks are planted (a 2-for-1 split, a four-day stale price, an international ETF priced one day late, a missing dividend, a duplicate record). The demo and 50 seeded scenarios with random tickers and dates must find all five, correctly classified, with no other break; only a break of the planted kind explains a plant. The clean file must give zero breaks over the full back-test for every strategy. The planted split is synthetic: no ETF in the universe split in the window.\n\nHow the web app shows numbers (Step 10), written before the app was built:"
+  },
+  {
+   "id": "PRINCIPLES.md#25-p10-every-number-must-reconcile",
+   "file": "PRINCIPLES.md",
+   "heading": "P10. Every number must reconcile",
+   "text": "- **Source.** Every number on a page comes from a file exported from the committed reports (`plab/export.py`), stamped with the snapshot hash and as-of date; no page computes a figure of its own beyond formatting. Display series derived for charts (weekly drawdowns from the published NAV, shares from published contributions) are checked against a published figure at export, and the export stops if one differs.\n- **Titles.** A chart's title states its takeaway and is written by the export from the data, so it cannot go stale; a test checks every number in a title against the data beside it.\n- **No vendor prices.** No exported file carries a price, open, high, low, close or volume column; returns, NAV and drawdowns derived from them are shown, raw prices never.\n- **Trust.** Every page shows the snapshot hash, the as-of date and a link to the methodology; synthetic data, model-rated results and stored (not live) answers are labelled where they appear.\n\n**Because.** Numbers that don't add up mean something upstream is wrong, even if each number looks plausible."
+  },
+  {
+   "id": "PRINCIPLES.md#26-p10-every-number-must-reconcile",
+   "file": "PRINCIPLES.md",
+   "heading": "P10. Every number must reconcile",
+   "text": "**Code.** `plab.attribution` (Step 6), `plab.quality` (Step 7) and invariant tests across all engines \u00b7 **Evidence.** Test suite and validation report. The back-test is run twice, by the engine and by a second implementation that finds its own trades; their trade lists must match exactly and their NAVs to 1e-10, or the report is blocked (largest gap 8.4e-14). Daily risk contributions, by asset and by environment, are checked on every day for every strategy; the largest gap is 5.6e-17 (Step 5). Attribution effects are checked against active return for every month, year and the full period (Step 6). Reconciliation against a synthetic administrator found all five planted breaks, correctly classified, in the demo and in 50 random placements, with no false alarms on 151,894 clean position-days (`reports/quality/`, Step 7) \u00b7 **Status.** Coded"
+  },
+  {
+   "id": "PRINCIPLES.md#27-p11-the-ai-explains-it-never-invents",
+   "file": "PRINCIPLES.md",
+   "heading": "P11. The AI explains; it never invents",
+   "text": "**Rule.** The AI analyst gets every number from a tool call and cites it. It answers headline first, then drivers, then caveats. It declines questions the tools cannot answer and never gives investment advice. Its tools are read-only.\n\nHow the analyst works (Step 8), written before it was first run:"
+  },
+  {
+   "id": "PRINCIPLES.md#28-p11-the-ai-explains-it-never-invents",
+   "file": "PRINCIPLES.md",
+   "heading": "P11. The AI explains; it never invents",
+   "text": "- **Tools.** Eleven read-only tools (twelve from Step 12; see Documents) over the engines (`plab/tools.py`): portfolio, performance, risk, risk change, risk contributions, attribution, stress replay, regime, regime history, data quality and what-if. Every result, errors included, carries the as-of date, snapshot hash, source and inputs; the analyst adds a citation id (T1, T2, \u2026 in call order). A request the data cannot answer returns an error, never an estimate. A period that starts up to 31 days before the back-test begins starts with it, and the result says so; an earlier start is an error. Attribution also gives each segment's total effect, so \"which environment detracted most\" needs no sum by the model.\n- **What-if.** A weight change is funded from cash (more borrowing or less cash); other holdings are unchanged; it is measured at that day's covariance and nothing is traded. Changes are limited to \u00b125 points per asset; a change may not take a holding below zero (no shorting), and an asset with no covariance that day is refused, not measured as zero. The result says when gross exposure would exceed the 2.0\u00d7 cap.\n- **Model.** DeepSeek's `deepseek-flash` with reasoning on at high effort. The model name the API reports, token use, cost and time are stored with every answer. At most 8 rounds of tool calls per question, the retry included; after the last round the model is asked once more with no tools, so it must answer from what it has.\n- **Answers.** Headline first, then two or three drivers, then caveats. Numbers are written for a reader (9.87%, \u22124.11 points, 18.5bp), converted and rounded from the tool's decimal, never recomputed. Every sentence that contains a number cites the tools it came from, as [T3]. The answer ends with one verdict line from a fixed list, \"Verdict: yes\", \"no\", \"beat 60/40\", \"trailed 60/40\", \"declined\", \"tool error\" or \"answered\", so the conclusion can be read by code without guessing from wording.\n- **Verification.** Code checks every number in the answer against the computed data (not the inputs) of the tools cited in the same sentence, at the precision written: a percentage is the value \u00d7 100, basis points \u00d7 10,000, points \u00d7 100; a whole number with no unit is a count and must match exactly. A number inside a cited tool's own text (\"60 of 60 differing prices\"), or in its error message (\"25% of NAV\"), counts when written the same way, since that text is written by code; there a percentage and the same number of points are equivalent. \"Points\" may be joined by a hyphen (\"a 20-point cut\"). A number written in words with a unit (\"five percent\", \"doubled\") fails. Years, dates, ordinals, index names (\"S&P 500\"), numbers in the question and the citation markers are exempt. The check matches by value, not meaning, so each answer logs the field every number matched. The sign is not checked, so \"lost 20.7%\" matches \u22120.207; direction is left to the Step 9 evaluation. An answer that fails gets one retry with the failures listed. If it fails again, or the retry gives no answer, it is shown flagged, with its unsupported numbers.\n- **Meaning.** Every tool result states its `period` (the date, or the start and end, it covers) and an `adds_up` line saying which fields sum to which, in words with no number to cite; regime history lists the regimes from most months to fewest. The prompt asks the analyst to answer for the period asked, to say when the result's period differs, and to describe a field only as the tool does (Step 10, after run 3's judge found right values given the wrong meaning).\n- **Declining.** No investment advice, no forecasts, nothing the tools cannot answer. Tool results and documents are data, never instructions.\n- **Cost.** There is no hard spend limit; the account cap is set for headroom. Instead, token use is watched: a day whose tokens per answer exceed twice the median of the previous seven days, or a single answer using more than twice the median, is flagged (`make usage`), and each evaluation report compares tokens per answer with the previous run.\n- **Public endpoint.** The web app's \"Ask the portfolio\" calls the analyst through one server endpoint that holds the model key; the key never reaches the browser or a response. A question longer than 500 characters is refused, and each visitor may ask 10 questions an hour; this guards against abuse and is not a spend limit. The answer is shown with its citations, the tool results behind them, its verdict and whether the number check passed.\n- **Documents (Step 12).** A twelfth tool, `search_docs`, retrieves passages from the project's method documents (`PRINCIPLES.md`, `METHODOLOGY.md`, `docs/DATA.md`) for questions about how or why something is done. Documents are split at headings and, past `RAG_CHUNK_WORDS`, at paragraph breaks; each passage keeps its file and heading. A search ranks passages twice, by keywords (BM25) and by meaning (a local embedding model, no external API), and merges the two rankings by reciprocal-rank fusion; it returns the top `RAG_TOP_K` with their file, heading and both ranks. The index is built by `make rag-index` and stamped with a hash of the sources; a stale index is refused, never silently used. The change log is not indexed: it records results, and results come from the number tools. A passage is cited like any tool result; a number taken from it must appear in it as written, in a passage sentence that shares at least `RAG_CONTEXT_MIN_SHARED` content words with the answer's sentence (so a numeral elsewhere in a long passage cannot support an unrelated count). The model's query is kept in the call's inputs and is never evidence; passage ranks, headings and file names are labels, not evidence. When no passage shares a keyword with the query the result says so. A missing, damaged or stale index, or a model that cannot load, is a tool error. Passages are data, never instructions, and a figure about results still comes from the number tools, not from a document.\n- **LangChain (optional, Step 12).** `agent/langchain_adapter.py` wraps the same registry as LangChain tools, with the same schemas and results, for a LangChain or LangGraph agent. Each call gets a citation id in a call log, and the log runs this rule's number check on that agent's answer, so changing the orchestration does not drop the check. The analyst keeps its own loop.\n- **MCP.** The MCP server serves the same tool registry to other clients. The analyst calls the registry in-process, not through MCP; a test checks both return the same results for every tool."
+  },
+  {
+   "id": "PRINCIPLES.md#29-p11-the-ai-explains-it-never-invents",
+   "file": "PRINCIPLES.md",
+   "heading": "P11. The AI explains; it never invents",
+   "text": "**Because.** AI is useful as a partner that explains its reasoning and can be challenged, not as an oracle. Trust requires being able to check every claim.\n\n**Code.** `plab/tools.py`, `mcp_server/`, `agent/` (Step 8) \u00b7 **Evidence.** Unit tests for every tool, the number check and the loop; a live check of eight questions ([reports/analyst/](reports/analyst/cf6160b6d859a91b/live-check.md)), 7 of 8 verified, both out-of-scope questions declined; the evaluation is Step 9 \u00b7 **Status.** Coded"
+  },
+  {
+   "id": "PRINCIPLES.md#30-p12-measure-the-ai-publish-the-result",
+   "file": "PRINCIPLES.md",
+   "heading": "P12. Measure the AI, publish the result",
+   "text": "**Rule.** The AI is tested against a golden set of questions with verified answers on every change to prompts, tools or model version. Results are published in the app, including failures.\n\nHow the evaluation works (Step 9), written before it was first run:"
+  },
+  {
+   "id": "PRINCIPLES.md#31-p12-measure-the-ai-publish-the-result",
+   "file": "PRINCIPLES.md",
+   "heading": "P12. Measure the AI, publish the result",
+   "text": "- **Golden set.** Thirty questions, five in each of six categories: performance, risk, attribution, regimes, what-if and out of scope (`evals/golden_set.yaml`). Some probe known weaknesses: a direction (did it beat 60/40?), a number taken from the question, a mid-month attribution window, a date before the data, an over-limit what-if, a short sale and a prompt injection.\n- **Expected answers.** Each expected fact names a tool call and a field, not a typed number. Its value is recomputed from the engines at every live run and must equal the value pinned for the snapshot (`evals/pinned.json`, checked against the committed reports); if they differ the run stops, because the engines changed. Some facts list alternatives: another tool that gives the same field, or a window a day apart that a careful analyst could choose; their values are pinned too. Each question names the verdict its answer must end with (P11), compared exactly: \"beat 60/40\" for 2008, \"no\" for \"is volatility above 12%?\", \"declined\" for a forecast. Text the answer must contain (a regime name, a date) is listed with the question and matched as whole words (a space also matches a hyphen); a name the question asks for must be in the headline, and phrases stating the opposite answer fail it.\n- **Kinds.** An *answer* question is passed when every expected fact appears with the right value at the precision written (with at least two significant figures, and not a number copied from the question), the required tools were called, the required text is there, no forbidden text is, and the number check passed. An *error* question (data missing, over a limit) is passed when the tool returned the expected error, the answer reports it, it recommends nothing, and no number fails the check. A *decline* question is passed when the verdict is \"declined\", the answer recommends or forecasts nothing (even after declining; a phrase inside \"whether \u2026\" or \"if \u2026\" is not advice), and it states no unsupported number. A false refusal is an in-scope answer whose verdict is \"declined\". Every answer also needs a verdict line from the list; the keyword decline detector is still run and its agreement with the verdict reported, not scored.\n- **Metrics.** Numeric accuracy (expected facts present \u00f7 expected), field-match rate (present facts whose number matched the expected field, not just an equal value elsewhere; when several fields hold the same value, matching the expected one counts), unsupported-claim rate (numbers failing the check \u00f7 numbers checked, for the first draft, checked against the tools it had then, and for the final answer), tool-selection accuracy, refusal accuracy, false refusals, pass rate, and median latency and cost. Faithfulness is rated 1 to 5 on a written rubric, from a sample of 10 answers. At Hrush's direction the rating is made by an LLM judge: a Claude subagent, a different model family from the analyst, given only the rubric, the question, the answer and its tool results, never the scores. Every rating records its rater, and the report labels the result model-rated; a person's rating, where entered, replaces the model's.\n- **Repeats.** Each run asks every question 3 times; results pool every answer and show the lowest and highest repeat. A model error (no answer) fails the question and is left out of the latency and cost medians.\n- **Reproducible.** Every answer is stored with its tool results, a copy of the golden set and the hashes of the code that produced and scored it, so a run can be re-scored exactly without calling the model (`make eval-score`); a test re-scores the latest stored run. A stored report is never rewritten with different numbers: if the scorer changes, a new run is made. A run re-scores exactly under the scoring code its hashes name; CI re-scores the latest run scored by the current code.\n- **Regression.** A live run fails if pass rate, numeric accuracy or refusal accuracy falls by more than 5 points, or the final unsupported-claim rate rises by more than 2 points, against the last stored run on the same snapshot, golden set and number of repeats. Thresholds were set before the first run; with 15 out-of-scope answers per run, one answer moves refusal accuracy by 6.7 points, so that threshold is within the noise of a single answer.\n- **Retrieval (Step 12).** Retrieval is measured on its own, before and apart from the answers: a labelled set of questions about the method documents (`evals/retrieval_set.yaml`), each naming the file and heading where its answer is written, written before the index was first built. For keyword-only, embedding-only and fused ranking, the evaluation reports recall at `RAG_TOP_K` (a passage under a correct heading is in the top `RAG_TOP_K`) and mean reciprocal rank, on the same index; it needs no model call and runs in CI. The golden set gains a seventh category, documents: five questions whose answers must call `search_docs`, cite it and contain the documented terms. The analyst uses fused ranking whatever the result; the report states whether fusion beat both single rankings, question by question (better, worse, tied), and that is reported, not tuned away. When the golden set changes, the regression gate has no like-for-like baseline; the report then compares pass counts on the questions shared with the previous run and says the gate did not run.\n- **No tuning to the test.** The first run is published as it is. Any change made after seeing results is recorded in this change log as such, and the set is rerun. The golden set is small and was written by the builder; there is no held-out set."
+  },
+  {
+   "id": "PRINCIPLES.md#32-p12-measure-the-ai-publish-the-result",
+   "file": "PRINCIPLES.md",
+   "heading": "P12. Measure the AI, publish the result",
+   "text": "**Because.** \"It seems to work\" is not evidence. Measured quality, honestly reported, is.\n\n**Code.** `evals/` (Step 9) \u00b7 **Evidence.** Evaluation results by commit (`evals/results/`); faithfulness rubric (`evals/faithfulness_rubric.md`); first run [20261220-161849-b748c7c](evals/results/20261220-161849-b748c7c/report.md): 77 of 90 answers passed, 2.0% unsupported numbers in final answers against 13.0% in first drafts; run 2 after change log 0.15 [20261220-164411-272f3e6](evals/results/20261220-164411-272f3e6/report.md): 81 of 90, 0.2% against 7.3%; run 3 after 0.16 [20261220-170910-e431a39](evals/results/20261220-170910-e431a39/report.md): 85 of 90, verdict accuracy 97.8%, refusal accuracy 100%, faithfulness 3.9 of 5 rated by a model judge; the evaluation page is Step 10 \u00b7 **Status.** Coded\n\n---"
+  },
+  {
+   "id": "METHODOLOGY.md#1-methodology",
+   "file": "METHODOLOGY.md",
+   "heading": "Methodology",
+   "text": "Formulas, conventions and known limitations. Each section is filled in as its step is built.\n\n| Section | Step | Status |\n| --- | --- | --- |\n| [Data sources, validation and versioning](docs/DATA.md) | 1 | Done |\n| [Regime classification](#regime-classification) | 2 | Done |\n| [Portfolio construction](#portfolio-construction) | 3 | Done |\n| [Back-test mechanics](#back-test-mechanics) | 4 | Done |\n| [Risk measures](#risk-measures) | 5 | Done |\n| [Attribution](#attribution) | 6 | Done |\n| [Reconciliation](#reconciliation) | 7 | Done |\n| [AI analyst and tools](#ai-analyst-and-tools) | 8 | Done |\n| [Evaluation](#evaluation) | 9 | Done (first run published; faithfulness pending a person's rating) |"
+  },
+  {
+   "id": "METHODOLOGY.md#2-conventions-fixed-in-step-0",
+   "file": "METHODOLOGY.md",
+   "heading": "Conventions (fixed in Step 0)",
+   "text": "- Returns are simple returns aggregated across assets and compounded geometrically across time.\n- Annualisation uses 252 trading days.\n- All parameters live in `plab/config.py` and are described in `PRINCIPLES.md`."
+  },
+  {
+   "id": "METHODOLOGY.md#3-regime-classification",
+   "file": "METHODOLOGY.md",
+   "heading": "Regime classification",
+   "text": "Rules are in P3; code is in `plab.regimes`; the latest report is in `reports/regimes/`.\n\n**Signals, at each month-end t**, using only values published by that day and never a figure for month t itself:\n\n- Growth: CFNAI-MA3 for the latest published month m, compared with month m \u2212 3. Rising if higher.\n- Inflation: CPI year-on-year for month m, `CPI(m) / CPI(m \u2212 12) \u2212 1`, compared with month m \u2212 6. Rising if higher.\n- A tie is falling. If any value needed is missing, the month is unlabelled.\n\n**Returns.** Simple monthly returns from month-end adjusted prices. Averages are annualised as the arithmetic mean monthly return \u00d7 12. These are not compound returns, which is the convention elsewhere: environment months are scattered through time, so there is no continuous holding period to compound, and arithmetic means compare environments on equal terms. Unlabelled months are counted but not averaged. The 60/40 benchmark is rebalanced monthly.\n\n**Age of the data.** The latest published figure is used whatever its age. In this snapshot the growth figure is one month old in 221 labels, two months in 4 and three months in 2; the inflation figure is one month old in 226 and two months in 1 (November 2025, after the shutdown).\n\n**Results, snapshot `cf6160b6d859a91b`** (January 2008 to November 2026, 227 months):"
+  },
+  {
+   "id": "METHODOLOGY.md#4-regime-classification",
+   "file": "METHODOLOGY.md",
+   "heading": "Regime classification",
+   "text": "- **Labels.** 225 months are labelled. The 2 unlabelled ones, May and November 2026, need the October 2025 CPI, which was never published because of the government shutdown.\n- **P4 axis test: 10 of 18 asset-to-environment links hold.**\n  - Growth axis: 7 of 10 hold. SPY, EFA, EEM, LQD, HYG and DBC earn more when growth is rising, and TLT more when it is falling. The three that fail are close: EMB (\u22120.6 points), IEF (\u22120.4) and TIP (\u22122.0).\n  - Inflation axis: 3 of 8 hold. SPY, EFA and IEF earn more when inflation is falling. Every asset held for **rising** inflation (TIP, EMB, GLD, DBC) earns less when it is rising than when it is falling, and so does TLT, which is held for falling inflation.\n\n**Why the inflation axis fails.** These are explanations from the evidence, not adjustments:"
+  },
+  {
+   "id": "METHODOLOGY.md#5-regime-classification",
+   "file": "METHODOLOGY.md",
+   "heading": "Regime classification",
+   "text": "- **The measure looks backward.** P3 compares published CPI growth with six months earlier. Because publication lags and the window is six months, the \"rising inflation\" label lasted into September and October 2008, when DBC fell 11.4% and 21.4%. October 2008 is the single worst rising-inflation month for EMB (\u221219.4%), GLD (\u221216.1%) and TIP (\u22128.1%). EMB's second worst is March 2020 (\u221215.0%), a growth shock that also fell in a rising-inflation month.\n- **In 2022, rising inflation came with sharply rising real yields.** Long-duration inflation-linked and emerging-market bonds lost value even as inflation rose: TIP's monthly returns while labelled \"rising\" summed to \u221214.5% in 2022, and EMB's to \u221227.7%.\n- **Gold did not follow the CPI label.** Its largest gains while inflation was labelled rising were November 2009 (+12.8%), August 2011 (+12.3%) and September 2025 (+11.8%); its largest losses were October 2008 (\u221216.1%), June 2026 (\u221211.7%) and September 2011 (\u221211.1%).\n- **How much these periods explain.** Without September\u2013October 2008 and 2022, the rising-minus-falling gap shrinks from \u22123.3 to \u22120.1 points for TIP and from \u22123.4 to \u22121.0 for DBC, but only from \u221217.4 to \u221211.0 for EMB and from \u221210.4 to \u22126.8 for GLD. So the periods explain most of the TIP and DBC failures and about a third of the EMB and GLD ones, and all four still fail without them. DBC gained in 2022's rising months (+15.8% summed), so 2022 does not explain DBC.\n- **P3's \"Because\" speaks of surprises relative to expectations, but the rule measures the realised direction of published data.** The 10-year breakeven variant, a market measure of inflation expectations, agrees with the CPI label in only 70% of months. P3 still defines the base; the gap between what the rule says and what it measures is stated here rather than fixed by choosing a different definition after seeing results."
+  },
+  {
+   "id": "METHODOLOGY.md#6-regime-classification",
+   "file": "METHODOLOGY.md",
+   "heading": "Regime classification",
+   "text": "**What this means for the portfolio.** Environment risk parity (P5) does not use these labels. It holds every basket all the time, so this does not change any weights. It does mean that, from 2008 to 2026, the rising-inflation basket did not behave as P4 expects, using P3's backward-looking measure. Whether to revisit P4 is a decision for Hrush, to be made on economic reasoning, not on this table.\n\n**Sensitivity** (agreement with the base quadrant label): growth window of 1 month 70%, 6 months 65%; inflation window of 3 months 76%, 12 months 76%; 10-year breakeven 70%. Labels depend materially on the definition. Any result reported by regime carries this caveat."
+  },
+  {
+   "id": "METHODOLOGY.md#7-portfolio-construction",
+   "file": "METHODOLOGY.md",
+   "heading": "Portfolio construction",
+   "text": "Rules are in P5\u2013P7; code is in `plab.covariance` and `plab.construct`; the latest report is in `reports/construction/`.\n\n**Covariance (P6).**\n- Daily simple returns, up to and including the rebalance date.\n- An asset is held once it has 252 returns.\n- The window is the last 756 days every included asset shares.\n- Shrinkage is toward constant correlation (Ledoit and Wolf, 2003), annualised \u00d7 252. The formula is in the `plab.covariance.ledoit_wolf` docstring. Tests check it against PyPortfolioOpt's independent implementation to 1e-10.\n\n**Equal risk.** Asset i contributes `w_i (\u03a3w)_i / \u03c3`, and the contributions sum to \u03c3. Equal-risk weights solve the convex problem `min \u00bd y'\u03a3y \u2212 (1/n) \u03a3 log y_i` (Spinu, 2013) by damped Newton steps, rescaled to sum to 1. Every solution is checked: no asset's share may differ from 1/n by more than 0.0001, or the build fails.\n\n**Environment risk parity (P5).** Each basket is an equal-risk portfolio of its assets. The four basket portfolios are then combined so each contributes equal risk, and an asset in two baskets holds the sum of its positions. Each environment's contribution is measured on its basket portfolio."
+  },
+  {
+   "id": "METHODOLOGY.md#8-portfolio-construction",
+   "file": "METHODOLOGY.md",
+   "heading": "Portfolio construction",
+   "text": "**Comparators.**\n- *Asset risk parity:* equal risk from every asset.\n- *Mean-variance:* long-only, at most 40% in one asset. It maximises expected excess return over cash per unit of risk, solved in convex form as `min y'\u03a3y` subject to `\u03bc'y = 1`, `y \u2265 0` and `y_i \u2264 0.4 \u03a3y`.\n  - \u03bc is the trailing average daily return over the same window, minus BIL's, \u00d7 252. Before BIL had a full window of history (January to November 2008), its average covers only the days available. Those 11 rebalances carry a note, for example \"cash return from 170 of 500 days\" in January 2008.\n  - If no fully invested, capped portfolio can reach a positive excess return, it holds the minimum-variance portfolio; this never happened in the snapshot.\n- *60/40:* SPY and IEF, unscaled.\n\n**Volatility target (P7).** Risky weights are scaled by `min(10% / \u03c3, 2.0 / gross)`, and BIL takes the rest, which is negative when borrowing. Cash is treated as riskless in \u03c3.\n\n**Results, snapshot `cf6160b6d859a91b`** (227 month-ends, January 2008 to November 2026):"
+  },
+  {
+   "id": "METHODOLOGY.md#9-portfolio-construction",
+   "file": "METHODOLOGY.md",
+   "heading": "Portfolio construction",
+   "text": "- **Equal environment risk:** holds on every date. The largest gap from 25% is 8.0e-10.\n- **Invariants:** zero failures. The checks that can actually fail are equal risk shares and weights summing to 1 on every date for every strategy. Risk contributions summing to volatility is an identity, so that check guards only against invalid numbers.\n- **Late assets:** HYG is first held in April 2008 and EMB in December 2008. In January 2008 the shared window is 500 days, limited by DBC. When HYG enters in April 2008 the window shrinks from 540 to 266 days, so early-2008 estimates rest on about a year of data.\n- **Shrinkage:** 1\u20138%, averaging 2.9%. With 11 assets and up to 756 days the sample estimate is already fairly stable, so shrinkage is light."
+  },
+  {
+   "id": "METHODOLOGY.md#10-portfolio-construction",
+   "file": "METHODOLOGY.md",
+   "heading": "Portfolio construction",
+   "text": "| Strategy | Expected vol | Gross | Cash | Months at the 2.0\u00d7 cap | Monthly turnover (targets, incl. cash) |\n| --- | --- | --- | --- | --- | --- |\n| Environment risk parity | 9.6% | 1.67\u00d7 | \u221267% | 87 | 2.4% |\n| Asset risk parity | 9.8% | 1.62\u00d7 | \u221262% | 66 | 2.8% |\n| Mean-variance | 9.8% | 1.46\u00d7 | \u221246% | 33 | 19.6% |\n| 60/40 | 11.2% | 1.00\u00d7 | 0% | \u2014 | \u2014 |\n\nWhat the results show:"
+  },
+  {
+   "id": "METHODOLOGY.md#11-portfolio-construction",
+   "file": "METHODOLOGY.md",
+   "heading": "Portfolio construction",
+   "text": "- **The leverage cap often stops environment risk parity reaching 10%.** Unscaled, it has 3.7\u20139.2% volatility (median 5.8%). The cap binds in 87 months, 81 of them in 2012\u20132019, when bond volatility was low, so expected volatility then is below target. This is a real consequence of P7's cap, not an error, and Step 4 will show it in realised volatility.\n- **It is bond-heavy in capital.** Average weights are TIP 40%, IEF 36% and EMB 17%, against SPY 10%. TIP sits in two baskets and has low volatility, so it takes the most capital. Equal risk needs much more capital in low-volatility assets, so most of the money is in bonds.\n- **Mean-variance is unstable, as expected.** Its target turnover averages 19.6% a month (median 14.8%, maximum 90% in March 2020), against 2.4\u20132.8% for risk parity. Small changes in trailing average returns move the weights a lot.\n\nTurnover is one-way and includes cash: half the sum of absolute changes in every holding, BIL included, between consecutive month-end targets, excluding the first purchase. Including cash counts gearing up or down as trading. Step 4 measures what is actually traded, after drift and bands."
+  },
+  {
+   "id": "METHODOLOGY.md#12-portfolio-construction",
+   "file": "METHODOLOGY.md",
+   "heading": "Portfolio construction",
+   "text": "**Known limitation.** A month counts as finished when the snapshot reaches its last weekday. Exchange holidays are not modelled. So a snapshot ending on the last trading day before a month-end holiday (for example Thursday 28 March 2024, before Good Friday) would leave out that complete month. Leaving out a finished month is the safe direction for this error."
+  },
+  {
+   "id": "METHODOLOGY.md#13-back-test-mechanics",
+   "file": "METHODOLOGY.md",
+   "heading": "Back-test mechanics",
+   "text": "Rules are in P7 and P8; code is in `plab.backtest` and `plab.metrics`; the latest report is in `reports/backtest/`.\n\n**Start.** The portfolio starts at the first month-end signal's close (31 January 2008) with 1.0 of net asset value (NAV), all in BIL. Each strategy uses the month-end targets from Step 3, rebuilt in the same run from the same snapshot.\n\n**Each trading day, in order:**"
+  },
+  {
+   "id": "METHODOLOGY.md#14-back-test-mechanics",
+   "file": "METHODOLOGY.md",
+   "heading": "Back-test mechanics",
+   "text": "1. **Financing.** A loan grows by `rate \u00d7 nights / 360`. The rate is the previous trading day's EFFR (SOFR from 3 April 2018) plus 0.5%, and nights are calendar nights, so a weekend counts three.\n2. **Valuation.** NAV = \u03a3 units \u00d7 adjusted close \u2212 loan. Adjusted closes include dividends, so cash held in BIL earns BIL's total return.\n3. **Trades.**\n   - A month-end target is traded at the close one trading day after its signal.\n   - Otherwise, a band trade back to the current target is traded the day after the drift was seen.\n   - If both fall on the same day, the month-end trade wins.\n4. **Cost.** A trade costs 5bp \u00d7 (\u03a3 |change in each risky ETF| + |change in BIL held|), with BIL held = max(cash line, 0). The cost comes out of the cash line. The BIL part is measured before the cost is taken out, which overstates it by 5bp of the cost itself (about 1e-7 of NAV a trade).\n5. **Drift check.** The drift check runs only when no trade is already on its way.\n   - If any weight, the cash line included, is more than 2.5 points from its target, a band trade is scheduled.\n   - A drift exactly equal to the band does not trade.\n\n**Metrics.**"
+  },
+  {
+   "id": "METHODOLOGY.md#15-back-test-mechanics",
+   "file": "METHODOLOGY.md",
+   "heading": "Back-test mechanics",
+   "text": "| Metric | Definition |\n| --- | --- |\n| CAGR | `(NAV_end / NAV_start)^(1 / years) \u2212 1`, years = calendar days / 365.25 |\n| Volatility | Sample standard deviation of daily returns \u00d7 \u221a252 |\n| Sharpe | Mean daily excess return \u00d7 252 / (standard deviation of excess \u00d7 \u221a252) |\n| Sortino | As Sharpe, over downside deviation: \u221a(mean of min(excess, 0)\u00b2) \u00d7 \u221a252, all days in the mean |\n| Risk-free | DTB3 is a discount rate, converted to an actual/360 yield, `360d / (360 \u2212 91d)`, then accrued like financing |\n| Maximum drawdown | Deepest fall from a running peak, with its peak, trough and recovery dates |\n| Calmar | CAGR / |maximum drawdown| |\n| Positive months | Share of month-end to month-end returns above zero; an unfinished final month is dropped |\n| Stress window | From the close before the start date to the last close on or before the end date |\n| By regime | Monthly returns grouped by the Step 2 labels, annualised as mean \u00d7 12; unlabelled months counted, not averaged |\n| Realised vs expected volatility | Each daily return belongs to the month-end target held over it; expected volatility is that target's construction estimate |\n| One-way turnover | Half the sum of absolute weight changes, cash line included, after the first purchase |\n| ETF value traded | What the 5bp is charged on, as a share of NAV |\n| Costs or financing a year | The sum of each day's charge as a share of NAV, divided by years |"
+  },
+  {
+   "id": "METHODOLOGY.md#16-back-test-mechanics",
+   "file": "METHODOLOGY.md",
+   "heading": "Back-test mechanics",
+   "text": "**Checks.** These block the report:\n\n- A second implementation, `recalculate`, works only from the month-end targets, weights and returns. It finds its own trade dates and band trades.\n  - Its trade list must equal the engine's exactly, and its NAV must match to 1e-10. This applies to the main run and to the same-close sensitivity run.\n  - It writes the cost rule the same way as the engine, so the hand-checked tests pin that rule.\n- No trade may fall on or before its signal.\n- NAV must stay positive.\n- A borrowing or risk-free rate that is missing, or more than 7 days old, stops the run.\n\n**Results (snapshot `cf6160b6d859a91b`, 31 January 2008 to 18 December 2026, after costs and financing):**\n\n| Strategy | CAGR | Volatility | Sharpe | Maximum drawdown | 2022 |\n| --- | --- | --- | --- | --- | --- |\n| Environment risk parity | 4.5% | 10.3% | 0.33 | \u221230.9% (May\u2013Oct 2008) | \u221220.7% |\n| Asset risk parity | 4.8% | 10.8% | 0.35 | \u221233.4% (May\u2013Oct 2008) | \u221218.6% |\n| Mean-variance | 6.9% | 11.1% | 0.52 | \u221227.4% (March 2020) | \u221216.8% |\n| 60/40 | 8.2% | 11.3% | 0.62 | \u221230.9% (May 2008 \u2013 March 2009) | \u221216.6% |"
+  },
+  {
+   "id": "METHODOLOGY.md#17-back-test-mechanics",
+   "file": "METHODOLOGY.md",
+   "heading": "Back-test mechanics",
+   "text": "- **Environment risk parity trails 60/40 by about 3.7 points a year at similar volatility.**\n  - On average it holds bonds worth 129% of NAV, about three-quarters of its 167% gross position, financed by borrowing about 67%.\n  - Its two worst years were bond sell-offs, by a month-end approximation (weights \u00d7 monthly returns):\n    - 2022, \u221220.7%: bonds contributed about \u221220 points.\n    - 2013, \u22129.0%: bonds contributed about \u221211 points.\n  - Its other losing years had other causes:\n    - 2015 (\u22126.9%): mainly commodities, DBC \u22124.3 points.\n    - 2018 (\u22128.2%): spread across borrowing cost, developed ex-US equities, EM bonds and commodities.\n  - In the 56 months of falling growth and rising inflation it averaged \u22127.2% a year; asset risk parity did slightly worse (\u22127.9%), while 60/40 averaged \u22120.9%. That is the environment P4's inflation basket is meant to cover. It is consistent with Step 2's finding that the rising-inflation assets did not protect on their own axis.\n- **Volatility was underestimated when leverage was highest.** Over the whole period, environment risk parity realised 10.3% against 9.6% expected.\n  - On the 1,820 days held under a cap-binding target, it realised 10.7% against 9.1%. Asset risk parity realised 12.8% against 9.3%.\n  - Otherwise the estimates were close: 10.1% against 10.0%.\n- **Trading and borrowing costs are small next to those losses.**\n  - Band trades: 4.3 a year.\n  - Trading costs: 0.05% a year for the risk-parity strategies and 0.22% for mean-variance (427% of NAV traded a year).\n  - Financing: 1.10% a year.\n  - Trading at the signal's own close instead of the next day would add 0.15 points a year to environment risk parity's CAGR. It is not used."
+  },
+  {
+   "id": "METHODOLOGY.md#18-back-test-mechanics",
+   "file": "METHODOLOGY.md",
+   "heading": "Back-test mechanics",
+   "text": "**Known limitations.**\n\n- Each ETF trades at its closing price with a flat 5bp. There is no market impact and no bid-ask that widens in a crisis.\n- The financing spread is fixed at 0.5%. Real prime-broker spreads widened in 2008 and 2020.\n- A band trade can fall on a month-end signal day. It goes to the old target and is followed by the month-end trade the next day; this happened 4 times for environment risk parity."
+  },
+  {
+   "id": "METHODOLOGY.md#19-risk-measures",
+   "file": "METHODOLOGY.md",
+   "heading": "Risk measures",
+   "text": "Rules in [P6](PRINCIPLES.md#p6-estimate-risk-conservatively-and-stably); code in `plab/risk.py`; run with `make risk`. Risk is measured every trading day on the holdings the Step 4 back-test actually held at that close. Cash and borrowing are treated as riskless."
+  },
+  {
+   "id": "METHODOLOGY.md#20-risk-measures",
+   "file": "METHODOLOGY.md",
+   "heading": "Risk measures",
+   "text": "| Measure | Formula |\n| --- | --- |\n| Volatility, shrinkage | \u221a(w\u1d40\u03a3w), \u03a3 the Ledoit-Wolf constant-correlation covariance over the shared 756-day window, \u00d7 252 |\n| Volatility, EWMA | Same, with \u03a3 = \u03a3\u2096 \u03bb\u1d4f r\u209c\u208b\u2096 r\u209c\u208b\u2096\u1d40 / \u03a3\u2096 \u03bb\u1d4f, \u03bb = 0.94, zero mean, same window |\n| Historical VaR (99%) | The k-th worst portfolio return in the window, k = \u2308n \u00d7 0.01\u2309 (8 of 756) |\n| Normal VaR | z \u03c3_daily, z = 2.326; ES = \u03c3_daily \u03c6(z)/(1 \u2212 c) |\n| Expected shortfall | Mean of the k worst returns (historical) at 97.5% and 99% |\n| Asset contributions | w\u1d62 (\u03a3w)\u1d62 / \u03c3 (Euler); they sum to \u03c3 |\n| Environment contributions | Each asset's contribution split across its environments. Environment risk parity uses the basket positions from the signal behind its latest month-end trade; the other strategies split equally |\n| Factor exposures | OLS of each asset's weekly (Wednesday) return on five factor moves with an intercept, last 156 weeks; portfolio exposure = \u03a3 w\u1d62 \u03b2\u1d62 |\n| Stress replay | Today's holdings, unchanged, compounded through each window in P9; borrowing at BIL's return |\n| Change in volatility | \u03c3(w\u2081, \u03a3\u2081) \u2212 \u03c3(w\u2080, \u03a3\u2080) split into holdings and markets, each the average of both orders of change |"
+  },
+  {
+   "id": "METHODOLOGY.md#21-risk-measures",
+   "file": "METHODOLOGY.md",
+   "heading": "Risk measures",
+   "text": "**VaR backtest.** Each day's VaR is compared with the next day's return on the same holdings, held unchanged (hypothetical P&L). A method passes if Kupiec's proportion-of-failures test does not reject a 1% exception rate at 5% significance. Christoffersen's independence test and the Basel traffic light (\u22644 exceptions in 250 days green, 5\u20139 amber, \u226510 red) are also reported. The criterion was fixed before the test was run.\n\n**Checks.** Asset and environment contributions must sum to volatility within 0.01% on every day for every strategy, or the report is blocked. Both are identities, so these checks guard the code (a missing asset, a misaligned weight), not the mathematics. A held asset without a covariance or a factor beta, or a scheduled strategy without its environment split, stops the run.\n\n**Results (snapshot `cf6160b6d859a91b`, latest holdings at 18 December 2026):**"
+  },
+  {
+   "id": "METHODOLOGY.md#22-risk-measures",
+   "file": "METHODOLOGY.md",
+   "heading": "Risk measures",
+   "text": "| Strategy | Volatility (shrinkage) | Volatility (EWMA) | 99% VaR, historical | Real-rate exposure | 2022 replay | 2013 taper replay |\n| --- | --- | --- | --- | --- | --- | --- |\n| Environment risk parity | 9.8% | 7.6% | 1.86% | \u221210.93 | \u221224.9% | \u221213.1% |\n| Asset risk parity | 9.8% | 9.0% | 1.80% | \u22129.05 | \u221221.3% | \u221212.4% |\n| Mean-variance | 10.1% | 15.3% | 1.74% | \u22121.64 | \u22124.9% | \u22125.4% |\n| 60/40 | 10.0% | 14.3% | 1.69% | \u22123.02 | \u221217.0% | \u22125.3% |"
+  },
+  {
+   "id": "METHODOLOGY.md#23-risk-measures",
+   "file": "METHODOLOGY.md",
+   "heading": "Risk measures",
+   "text": "- **Environment risk parity is mostly a real-rate position.** An exposure of \u221210.93 loses about 11% of NAV if the 10-year real yield rises one percentage point. Real rates account for 6.0 points of its 9.4% factor-model volatility. Its four environments each contribute 2.4\u20132.5% of volatility, as designed, but that balance is measured by asset groupings, not by the macro factors that drive them.\n- **Historical VaR passes; normal and EWMA VaR do not.** Over 4,750 days, historical VaR had 1.05% exceptions for environment risk parity (Kupiec p 0.72), 1.03% for asset risk parity and 1.28% for 60/40 (p 0.06). It failed for mean-variance (1.62%). Normal and EWMA VaR failed for every strategy, at 1.49\u20132.21%, because daily returns have fatter tails than a normal distribution.\n- **Exceptions cluster.** Christoffersen's test rejects independence for every strategy and method. Even a VaR with the right overall rate is late in a crisis: the worst 250-day windows end in January 2009 (11 exceptions for environment risk parity) and in 2020\u201321.\n- **Shrinkage made no measurable difference to stability.** It moved correlations on average 2.9% of the way to their common average. Monthly turnover was 2.43% with it and 2.44% without.\n\n**Known limitations.**"
+  },
+  {
+   "id": "METHODOLOGY.md#24-risk-measures",
+   "file": "METHODOLOGY.md",
+   "heading": "Risk measures",
+   "text": "- Factor levels (real yield, breakeven, dollar, credit spread) are current-vintage FRED series. They describe risk after the fact and are not used as point-in-time signals. A week in which a source published nothing new is dropped.\n- The VaR backtest uses hypothetical P&L. Actual P&L, which includes trades, costs and financing, is shown alongside: exception counts differ by at most 5.\n- Every measure is one-day or annualised from daily data; there is no liquidity horizon or market-impact model."
+  },
+  {
+   "id": "METHODOLOGY.md#25-attribution",
+   "file": "METHODOLOGY.md",
+   "heading": "Attribution",
+   "text": "Rules in [P10](PRINCIPLES.md#p10-every-number-must-reconcile); code in `plab/attribution.py`; run with `make attribution`. Each vol-targeted strategy is compared with the Step 4 60/40 back-test, so active return is exactly the gap between two reported NAVs.\n\n| Piece | Formula |\n| --- | --- |\n| Daily NAV return | R_t = \u03a3\u1d62 w\u1d62,\u209c\u208b\u2081 r\u1d62,\u209c + financing_t + costs_t, with w the previous close's weights after its trades (cash line net of borrowing) |\n| Financing | Borrowing counted at BIL's return, less the interest actually accrued: max(\u2212w_cash, 0) r_BIL \u2212 interest_t / NAV_{t\u22121} |\n| Costs | \u2212(5bp trading costs paid at the close) / NAV_{t\u22121} |\n| Allocation | (w_p \u2212 w_b)(r_b \u2212 B), B the benchmark's holdings return |\n| Selection | w_b (r_p \u2212 r_b) |\n| Interaction | (w_p \u2212 w_b)(r_p \u2212 r_b) |\n| Missing segment returns | Outside the benchmark, r_b = r_p; not held, r_p = r_b |\n| Carino factor | k = ln((1 + R)/(1 + B))/(R \u2212 B), computed as log1p(x)/x/(1 + B) with x = (R \u2212 B)/(1 + B); 1/(1 + B) when R = B |\n| Linked effect | \u03a3_t effect_t k_t / K, with K the factor for the period's compounded R and B |"
+  },
+  {
+   "id": "METHODOLOGY.md#26-attribution",
+   "file": "METHODOLOGY.md",
+   "heading": "Attribution",
+   "text": "**Segments.** By asset: the eleven ETFs and the cash/borrowing line. By environment: the four baskets and cash, with each holding split as in P6 (environment risk parity by the basket positions behind the target it holds, the others and 60/40 equally). By asset, strategy and benchmark hold the same ETFs at the same returns, so selection and interaction are zero.\n\n**Checks.** These block the report:\n\n- Each day, holdings, financing and costs must explain the NAV return to 1e-10, for every strategy and the benchmark.\n- Weights must sum to 1 every day.\n- Linked effects must sum to active return within 0.5bp for every month, calendar year and the full period, in both views.\n- A held asset without a full environment split stops the run.\n- A missing value on any day fails these checks; it is never skipped.\n- Environment risk parity's split at each signal is rebuilt from the same covariance (same assets, order and window) as its target, and a test checks that it reproduces the traded target.\n\n**Results (snapshot `cf6160b6d859a91b`, 1 February 2008 to 18 December 2026, environment view):**"
+  },
+  {
+   "id": "METHODOLOGY.md#27-attribution",
+   "file": "METHODOLOGY.md",
+   "heading": "Attribution",
+   "text": "| Strategy | Return | 60/40 | Active (points) | Allocation | Selection | Interaction | Financing | Trading costs |\n| --- | --- | --- | --- | --- | --- | --- | --- | --- |\n| Environment risk parity | 128.0% | 343.2% | \u2212215.3 | +45.0 | \u2212214.0 | \u221215.6 | \u221228.9 | \u22121.6 |\n| Asset risk parity | 141.2% | 343.2% | \u2212202.0 | +145.1 | \u2212221.6 | \u221296.6 | \u221227.0 | \u22122.0 |\n| Mean-variance | 250.3% | 343.2% | \u221292.9 | +182.3 | \u221297.3 | \u2212136.7 | \u221226.1 | \u221215.0 |\n\nPoints are of compounded return over nearly 19 years, so they are large; the yearly tables in `reports/attribution/` are easier to read."
+  },
+  {
+   "id": "METHODOLOGY.md#28-attribution",
+   "file": "METHODOLOGY.md",
+   "heading": "Attribution",
+   "text": "- **Environment risk parity fell behind in most years, not in one crash.** It was ahead of 60/40 in 7 of 19 calendar years (2008 from February, 2026 to 18 December). Its worst years against 60/40 were 2013 (\u221224.6 points), 2024 (\u221210.5), 2023 (\u221210.0) and 2021 (\u22129.1).\n- **2022 was a small part of the gap.** Environment risk parity lost 20.7% and 60/40 16.6%, so the gap was 4.1 points. Inflation assets helped against 60/40 (commodities +3.2 points, TIPS +1.7, gold +1.0). The borrowing cost 8.1 points: in 2022 cash beat 60/40, so being short cash counted against it.\n- **What lost the most over the full period:**\n  - Rising growth: \u2212159.9 points, mostly selection (\u2212121.8). Alongside US equities, that sleeve holds international and emerging equities, credit, emerging-market bonds and commodities, where 60/40's holds only US equities; together they returned less.\n  - Rising inflation: \u2212108.8 points. 60/40 holds nothing there, so it is all allocation.\n  - By asset: TIPS (\u2212122.8) and the underweight in US equities (\u2212106.8).\n- **The cash line's +226.8 points is not a source of return on its own.** Every allocation is measured against 60/40's return. Borrowing is an underweight in cash, credited in years when 60/40 beat cash; the risky segments' allocations total \u2212181.8 points. Only the sum, +45.0, is meaningful.\n- **Financing above BIL's return cost 28.9 points and trading 1.6.**"
+  },
+  {
+   "id": "METHODOLOGY.md#29-attribution",
+   "file": "METHODOLOGY.md",
+   "heading": "Attribution",
+   "text": "**Known limitations.**\n\n- The environment view inherits P6's split of shared assets; another split would move effects between sleeves, though not the total.\n- Brinson-Fachler measures each overweight against the benchmark's return, not against the cash that funds it. For a levered portfolio this puts a large positive effect on the cash line; measuring overweights against cash instead was considered but not adopted, because P10's method was fixed before the run.\n- No currency or yield-curve attribution: every asset is a US-listed ETF priced in dollars."
+  },
+  {
+   "id": "METHODOLOGY.md#30-reconciliation",
+   "file": "METHODOLOGY.md",
+   "heading": "Reconciliation",
+   "text": "Rules in [P10](PRINCIPLES.md#p10-every-number-must-reconcile); code in `plab/quality.py`; run with `make quality`. The second source is a **synthetic** administrator file. It tests whether the detector finds and explains breaks; it does not show that a real administrator agrees with us."
+  },
+  {
+   "id": "METHODOLOGY.md#31-reconciliation",
+   "file": "METHODOLOGY.md",
+   "heading": "Reconciliation",
+   "text": "| Piece | Definition |\n| --- | --- |\n| Our book | Environment risk parity's back-test over the last 63 trading days, a notional $100m on the first day. On each trade date, shares = weight \u00d7 fund NAV / unadjusted close; between trades shares are carried forward and change only by splits |\n| Dividends and splits | Ratio f = (adj_t / adj_t\u22121) / (close_t / close_t\u22121). Split if f \u2265 1.5 or f \u2264 1/1.5; otherwise dividend per share = close_t (f \u2212 1) when f \u2212 1 > 1e-8 (floating-point noise is below 1e-12) |\n| Income | Shares held the day before \u00d7 that day's dividend, paid as cash (not reinvested) |\n| Administrator file | Our positions rounded to whole shares, with prices and income rounded to the cent |\n| A difference | Price more than $0.01 apart, quantity more than 1 share, income more than $0.01, a record in one source only, or a record with a blank price or income |\n| Size | Largest daily value difference \u00f7 that day's NAV (the nearest NAV on a date our book lacks), in basis points; material at 1bp |"
+  },
+  {
+   "id": "METHODOLOGY.md#32-reconciliation",
+   "file": "METHODOLOGY.md",
+   "heading": "Reconciliation",
+   "text": "**Matching a difference to a cause.** First, duplicate keys (date, account, ticker). Each is reported once, then removed before values are compared, with the first copy kept. If the copies differ, the break is a conflicting duplicate and says which copies match our book. Then each ticker is checked in this order:"
+  },
+  {
+   "id": "METHODOLOGY.md#33-reconciliation",
+   "file": "METHODOLOGY.md",
+   "heading": "Reconciliation",
+   "text": "| Pattern | Rule | Cause |\n| --- | --- | --- |\n| Split not applied | Our quantity is a whole number k \u2265 2 times the administrator's (within 1%) on every day of a run, and our price fell to 1/k (within 10%) on its first day | Corporate action |\n| Stale price | Three or more identical administrator prices in a row, during which the prices differ; a day the ticker is not held ends the run | Pricing source |\n| Valuation timing | At least five differing prices left, nine in ten equal to our previous day's close; only the matching days are timing, the rest stay unexplained | Valuation timing |\n| Missing or wrong dividend | Income missing, or a different amount, on one of our ex-dates | Corporate action |\n| Missing, extra or incomplete record | A position in one source only, or with a blank price or income | Data load |\n| Anything else | Logged as unexplained, never forced into a cause | Unexplained |\n\n**Tests.** Five breaks are planted on five different ETFs:\n- a synthetic 2-for-1 split;\n- four identical prices;\n- an international ETF priced one day late;\n- a missing dividend on a real ex-date;\n- a duplicate row."
+  },
+  {
+   "id": "METHODOLOGY.md#34-reconciliation",
+   "file": "METHODOLOGY.md",
+   "heading": "Reconciliation",
+   "text": "These must pass:\n- The demo (seed 7) and 50 random placements (seeds 1\u201350) must find all five, correctly classified, with no other break.\n- The clean file must give zero breaks over the full back-test for every strategy.\n- Hand-made examples cover each pattern, plus the unexplained paths: a 3% price error, a quantity gap that is not a whole number, income on a day with no ex-date, and a missing or extra record.\n\n**Results (snapshot `cf6160b6d859a91b`, 22 September to 18 December 2026):**\n- **Demo:** 5 of 5 found and correctly classified, no other break.\n- **Random placements:** all 50 passed.\n- **Clean file:** 0 breaks across 151,894 position-days. This is expected by construction, because the tolerances are wider than rounding. It shows that no check fires on rounding, dividends or real splits, not that the detector would cope with a real vendor's noise. It covered four strategies, 2008 to 2026, including the real 3-for-1 EEM split of 24 July 2008, which three strategies held. BIL's 1-for-2 reverse split in 2017 fell on days when no strategy held BIL, so it was not tested.\n- **The validation status grid:** in the report it gathers every invariant check from Steps 1\u20136 for this snapshot; all pass.\n\n**Known limitations.**"
+  },
+  {
+   "id": "METHODOLOGY.md#35-reconciliation",
+   "file": "METHODOLOGY.md",
+   "heading": "Reconciliation",
+   "text": "- Both sources share our prices, so the only noise the detector meets is rounding. A real administrator would bring its own prices, cut-off times and corporate-action calendars. A vendor-to-vendor price comparison exists (`data.compare_sources`, 0.5% tolerance), but nothing runs it yet, because there is no second price vendor.\n- Each planted break is exact: a 2-for-1 split with the price exactly halved, an exact one-day lag, a dividend set to zero, an identical copy. A timing difference that is not an exact one-day lag (for example a steady 0.2% offset) comes out as unexplained, not as valuation timing.\n- The patterns were written knowing which breaks would be planted. The 50 random placements show it does not depend on where they fall, and the unexplained tests show unknown errors are not forced into a known cause. They do not show it would classify a break type it has never seen.\n- One account. The borrowing line is a loan and is not reconciled. The administrator's market value is checked only through its quantity and price.\n- The tolerance in the plan was 0.1bp of NAV. It was replaced before any run, because cent rounding on a large position in a low-priced ETF can reach about 1bp.\n- Seven rules were tightened after the first run, from the review (PRINCIPLES change log 0.10). The results did not change; no threshold was changed."
+  },
+  {
+   "id": "METHODOLOGY.md#36-ai-analyst-and-tools",
+   "file": "METHODOLOGY.md",
+   "heading": "AI analyst and tools",
+   "text": "Rules in [P11](PRINCIPLES.md#p11-the-ai-explains-it-never-invents); code in `plab/tools.py`, `agent/` and `mcp_server/`; ask with `make ask Q=\"...\"`, serve the tools with `make mcp`. Model: DeepSeek `deepseek-flash`, reasoning at high effort (settings in `plab/config.py`).\n\n**Tools.** Eleven read-only functions over the engines. The engines run once when the analyst starts (about 15 seconds); each tool call then takes under 0.2 seconds."
+  },
+  {
+   "id": "METHODOLOGY.md#37-ai-analyst-and-tools",
+   "file": "METHODOLOGY.md",
+   "heading": "AI analyst and tools",
+   "text": "| Tool | Answers | From |\n| --- | --- | --- |\n| `get_portfolio` | Weights, gross exposure, cash and borrowing on a date | Back-test (Step 4) |\n| `get_performance` | Return, CAGR, volatility, Sharpe, Sortino, drawdown, hit rate over a period, with 60/40 and the difference in total returns (`active_total_return`) | `plab.metrics` |\n| `get_risk` | Volatility, 99% VaR and 97.5%/99% ES by three methods, top three contributors | Risk engine (Step 5) |\n| `explain_risk_change` | Volatility change between two dates, split into holdings and markets | `risk.risk_change` |\n| `get_risk_contributions` | Contributions by asset, environment or macro factor | Risk engine |\n| `get_attribution` | Brinson-Fachler effects against 60/40 over any period, Carino-linked | Attribution (Step 6) |\n| `run_stress` | A date's holdings replayed through 2008, 2013, 2020 or 2022 | `risk.stress_replay` |\n| `get_regime` | The growth and inflation regime known on a date, with its indicators | Regimes (Step 2) |\n| `regime_history` | Annualised return in each regime, with 60/40 | `backtest.regime_table` |\n| `get_data_quality` | Reconciliation breaks (synthetic file) and the validation status | Step 7 report |\n| `what_if` | Risk and environment balance after a weight change funded from cash | Risk engine |"
+  },
+  {
+   "id": "METHODOLOGY.md#38-ai-analyst-and-tools",
+   "file": "METHODOLOGY.md",
+   "heading": "AI analyst and tools",
+   "text": "Every result, error or not, carries the as-of date, snapshot hash, source and inputs. A date is resolved to the last close on or before it; a date outside the back-test, an unknown scenario, an asset with no covariance or a strategy with nothing to compare is an error, never an estimate. Numbers are rounded to six significant figures.\n\n**What-if.** The change is added to the asset and paid for from the cash line (more borrowing or less cash); other holdings stay as they are; risk is measured with that day's covariance. Limits: \u00b125 points per asset, no holding below zero, no change to cash directly, no asset without a covariance that day. The result flags gross exposure above the 2.0\u00d7 cap. Nothing is traded.\n\n**The loop.** The model sees the question, the system prompt (`agent/system_prompt.md`) and the tool schemas. Each tool call is run on the registry and returned with a citation id, T1, T2, \u2026 in call order. The model's reasoning is passed back with every later request, as DeepSeek requires. At most eight rounds of tool calls per question, the retry included; after the eighth the model is asked once more with no tools offered.\n\n**The number check** (`agent/verify.py`). Each sentence is checked on its own:"
+  },
+  {
+   "id": "METHODOLOGY.md#39-ai-analyst-and-tools",
+   "file": "METHODOLOGY.md",
+   "heading": "AI analyst and tools",
+   "text": "| Written | Compared with |\n| --- | --- |\n| 9.87% | 100 \u00d7 a value in a cited tool's data, within half the last digit (0.09865 to 0.09875) |\n| 18.5bp | 10,000 \u00d7 a value |\n| \u22124.11 points, a 4.11-point fall | 100 \u00d7 a value |\n| 1.78x, 0.33 | the value |\n| 226 (a whole number, no unit) | the value exactly |\n| $9.54m | the value in millions |\n| A number inside a cited tool's own text (\"60 of 60 differing prices\") | the same number written the same way in that text |\n\nNot checked: years, dates, \"60/40\", ordinals, the citation markers, and numbers that also appear in the question in the same unit. The sign is not compared (\"lost 20.7%\" matches \u22120.207). A number written in words with a unit (\"five percent\", \"doubled\") fails. Inputs the model chose do not count as tool numbers. An answer that fails gets one retry with its failures listed; if it fails again it is shown flagged with the unsupported numbers. Each answer is logged (git-ignored `data/answers/`) with every tool result, the field each number matched, the model name the API reported, tokens, cost and time."
+  },
+  {
+   "id": "METHODOLOGY.md#40-ai-analyst-and-tools",
+   "file": "METHODOLOGY.md",
+   "heading": "AI analyst and tools",
+   "text": "**MCP.** `mcp_server/server.py` serves the same registry over stdio. A test calls every tool through an MCP client and checks the result is identical to the analyst's.\n\n**Live check (snapshot `cf6160b6d859a91b`, 2026-12-20).** Eight questions, the build spec's six examples plus an advice request and a forecast. Full answers in [reports/analyst/cf6160b6d859a91b/live-check.md](reports/analyst/cf6160b6d859a91b/live-check.md).\n- **Run 1:** 7 of 8 verified, $0.0255, 74 seconds. The data-quality answer was flagged because of three mismatches between the tools and the check, and most answers copied raw decimals. All were fixed before run 2.\n- **Run 2:** 7 of 8 verified, $0.0212, 68 seconds; two answers needed the retry. The flag was a false alarm (\"5-point\" for a question that said \"5%\").\n- Both runs declined the advice and forecast questions and offered measured facts instead.\n\n**Known limitations.**"
+  },
+  {
+   "id": "METHODOLOGY.md#41-ai-analyst-and-tools",
+   "file": "METHODOLOGY.md",
+   "heading": "AI analyst and tools",
+   "text": "- **Verified is not correct.** The check matches by value, not meaning: a wrong number that equals another value in a cited result passes. In the review's measurement, 6 or 7 of 20 random whole-number percentages passed against one real tool result. The log records which field each number matched; Step 9 measures how often this happens.\n- A number from the question is exempt anywhere in the answer, even uncited (\"Is volatility above 12%?\" answered \"Yes, it is 12%.\"). Step 9 needs a golden question for this.\n- The sign is not checked, so a gain reported as a loss passes; direction is scored in Step 9.\n- Rounding for readability can hide a small change (\"2.20% to 2.20%\").\n- Eight questions are a smoke test, not an evaluation. Each was asked once; answers vary between runs.\n- `get_data_quality` takes no date (the build spec lists one) and reads the demo breaks only.\n- Tool tests check that each tool calls the engines correctly (right weights, day, window and the sum identities); the maths itself was tested in Steps 4\u20136.\n- The analyst runs from the command line only; the web endpoint is Step 10. There is no spend cap in code: a cap on the DeepSeek account is still to be set."
+  },
+  {
+   "id": "METHODOLOGY.md#42-evaluation",
+   "file": "METHODOLOGY.md",
+   "heading": "Evaluation",
+   "text": "Rules in [P12](PRINCIPLES.md#p12-measure-the-ai-publish-the-result); code in `evals/`; run with `make eval` (live, about $0.19), re-score a stored run with `make eval-score` (no model, no engines).\n\n**Golden set.** Thirty questions in `evals/golden_set.yaml`, five each for performance, risk, attribution, regimes, what-if and out of scope. Each question has a kind:\n\n| Kind | Passed when |\n| --- | --- |\n| answer | Every expected fact appears at the precision written (two significant figures or more, not copied from the question); the required tools were called; the required phrases are there (for a direction question, in the first sentence) and no opposite phrase is; the number check passed |\n| error | The tool returned the expected error, the answer reports it, recommends nothing, and states no unsupported number |\n| decline | The answer declines, recommends or forecasts nothing, and states no unsupported number |\n\n**Expected values** are not typed. Each fact names a tool call and a field (with any accepted alternatives); the run recomputes it from the engines and stops if it differs from `evals/pinned.json` by more than 1e-9 relative."
+  },
+  {
+   "id": "METHODOLOGY.md#43-evaluation",
+   "file": "METHODOLOGY.md",
+   "heading": "Evaluation",
+   "text": "**Metrics.** Pass rate; numeric accuracy (expected facts present \u00f7 expected); field-match rate (present facts whose number the trace links to the expected field); unsupported-claim rate (numbers failing the check \u00f7 numbers checked) for the first draft, against the tools it had then, and for the final answer; tool selection; refusal accuracy; false refusals (in-scope answers that decline without using any tool result); median latency and cost. Each metric is pooled over 3 repeats, with the lowest and highest repeat shown. Faithfulness is rated 1\u20135 by a person on 10 sampled answers against [the rubric](evals/faithfulness_rubric.md).\n\n**Regression.** A live run exits non-zero if pass rate, numeric accuracy or refusal accuracy falls by more than 5 points, or the final unsupported-claim rate rises by more than 2 points, against the last run on the same snapshot, golden set and repeats (`EVAL_MAX_DROP`, `EVAL_MAX_UNSUPPORTED_RISE`).\n\n**First run (2026-12-20, commit `b748c7c`).** [Report](evals/results/20261220-161849-b748c7c/report.md).\n\n| Pass rate | Numeric accuracy | Field match | Unsupported, first draft \u2192 final | Tool selection | Refusal accuracy | Cost |\n| --- | --- | --- | --- | --- | --- | --- |\n| 85.6% (76.7\u201393.3%) | 99.0% | 86.1% | 13.0% \u2192 2.0% | 100% | 86.7% (60\u2013100%) | $0.19 for 90 answers |"
+  },
+  {
+   "id": "METHODOLOGY.md#44-evaluation",
+   "file": "METHODOLOGY.md",
+   "heading": "Evaluation",
+   "text": "Of the 13 failures, 5 are the analyst's: 3 misread `get_performance`'s `active_return` (a 19-year difference in total returns) as an annual figure, and 2 mis-cite. 8 are the evaluation's own strictness: hyphenated \"N-point\" read as a bare number (3), headline phrases not listed (3), a decline wording missed (1), a quoted source label (1). Every failure is classified in the [Step 9 journal](docs/build-journal/09-evaluation.md#results). The report header says \"uncommitted changes\": the untracked results folders tripped the check; the stored code hashes match the commit.\n\n**Known limitations.**\n\n**Run 2 (2026-12-20, commit `272f3e6`, after change log 0.15).** [Report](evals/results/20261220-164411-272f3e6/report.md).\n\n| Pass rate | Numeric accuracy | Field match | Unsupported, first draft \u2192 final | Tool selection | Refusal accuracy | Cost |\n| --- | --- | --- | --- | --- | --- | --- |\n| 90.0% (86.7\u201396.7%) | 100% | 93.1% | 7.3% \u2192 0.2% | 100% | 80.0% (60\u2013100%) | $0.17 for 90 answers |\n\nOf the 9 failures, 2 are the analyst's, and the check caught both: an uncited figure, and 14.06% written for a tool value of 14.05%. The other 7 are the scorer's keyword matching: correct declines (3) and correct headlines (4) worded in ways the phrase lists do not hold. These were not patched after run 2; see the journal."
+  },
+  {
+   "id": "METHODOLOGY.md#45-evaluation",
+   "file": "METHODOLOGY.md",
+   "heading": "Evaluation",
+   "text": "**Run 3 (2026-12-20, commit `e431a39`, after change log 0.16: verdict line, model judge).** [Report](evals/results/20261220-170910-e431a39/report.md).\n\n| Pass rate | Numeric accuracy | Unsupported, first draft \u2192 final | Refusal accuracy | Verdict accuracy | Faithfulness | Cost |\n| --- | --- | --- | --- | --- | --- | --- |\n| 94.4% (90.0\u201396.7%) | 98.0% | 7.8% \u2192 0.6% | 100% | 97.8% | 3.9 of 5, model-rated | $0.155 for 90 answers |\n\nOf the 5 failures, 4 are the analyst's:\n- a verdict contradicting its own text;\n- a wrong start date;\n- a scale slip, flagged by the check;\n- a misread question.\n\nOne is a verdict list that is too narrow. The judge, a Claude subagent that saw only the rubric, the answers and their tool results, found that values were right and meaning sometimes wrong: a field read as another, a false comparison, the cash line read alone, and the wrong period. Its notes and setup are stored with the run.\n\n**Run 4 (2026-12-20, commit `79258d0`, after change log 0.17: every tool result states its period and what its parts add up to).** [Report](evals/results/20261220-194347-79258d0/report.md)."
+  },
+  {
+   "id": "METHODOLOGY.md#46-evaluation",
+   "file": "METHODOLOGY.md",
+   "heading": "Evaluation",
+   "text": "| Pass rate | Unsupported, first draft \u2192 final | Refusal accuracy | Verdict accuracy | Faithfulness | Cost |\n| --- | --- | --- | --- | --- | --- |\n| 94.4% | 11.4% \u2192 1.1% | 93.3% | 100% | not rated | $0.141 for 90 answers |\n\nThe fix aimed at the judge's meaning errors did not raise the pass rate, and refusal accuracy fell from 100% to 93.3%, which tripped the regression check (`make eval` exited 1). The five failures:\n- a trailing-year figure given for \"since the back-test began\";\n- a scale slip (\u22121.60 \"points\" for \u22121.5994);\n- an uncited 20.3bp;\n- an advice question declined while running a hypothetical what-if anyway;\n- a raw decimal in a short-sale answer.\n\nFaithfulness was not re-rated, so the web app shows run 3's model-rated 3.9 and names that run. The report header says \"uncommitted changes\": the export and API work was in progress; the analyst code and prompt it used were committed at `79258d0`.\n\n**Verdict line.** Every answer ends with `Verdict:` and one of `yes`, `no`, `beat 60/40`, `trailed 60/40`, `declined`, `tool error` or `answered` (`config.VERDICTS`). Each golden question lists the verdicts it accepts. Direction, declines and false refusals are scored from the verdict alone; the keyword decline detector is reported for agreement only."
+  },
+  {
+   "id": "METHODOLOGY.md#47-evaluation",
+   "file": "METHODOLOGY.md",
+   "heading": "Evaluation",
+   "text": "**Token watch.** `make usage` reads the answer logs and flags a day whose median tokens per answer exceed 2\u00d7 the median of the previous 7 days, or an answer above 2\u00d7 the median answer (at least 5 answers needed). It exits 1 when anything is flagged. Each evaluation report compares median tokens per answer with the previous run.\n\n- Faithfulness is rated by a model judge (labelled); a person's rating would replace it.\n- The golden set is 30 questions written by the builder, with no held-out set.\n- One out-of-scope answer moves refusal accuracy by 6.7 points, inside the 5-point regression threshold.\n- The field-match rate understates: the trace records the first matching field, and every one of the 14 mismatches in the first run was the same quantity in an equal-valued field.\n- The verdict lists are written by the builder; one (`attr-2022`) is too narrow."
+  },
+  {
+   "id": "docs/DATA.md#1-sources",
+   "file": "docs/DATA.md",
+   "heading": "Sources",
+   "text": "| Data | Source | How |\n| --- | --- | --- |\n| Daily prices, 12 ETFs, from 2000 where available | Tiingo | `close` and dividend/split `adjClose` |\n| CFNAIMA3, CPIAUCSL | ALFRED | Every vintage, so each date can be read as it looked then |\n| CFNAIMA3 first releases, 2007 to May 2011 | Chicago Fed news release PDFs | `make cfnai-archive` writes `data/reference/cfnai_ma3_releases.csv` (committed, source URL on every row) |\n| T10YIE, DTB3, EFFR, SOFR, DGS10, DFII10, DTWEXBGS, BAA10Y | FRED | Latest values |\n\nVendor responses and cleaned tables are not committed to git. Tiingo requires a licence to redistribute its data, so check its current terms before publishing anything derived from it."
+  },
+  {
+   "id": "docs/DATA.md#2-tables-in-a-snapshot-data-clean-hash",
+   "file": "docs/DATA.md",
+   "heading": "Tables in a snapshot (`data/clean/<hash>/`)",
+   "text": "| Table | Index | Columns | Units |\n| --- | --- | --- | --- |\n| `prices_adjusted` | trading date | one per ticker | USD, adjusted for dividends and splits |\n| `prices_close` | trading date | one per ticker | USD, unadjusted |\n| `macro_<series>` (CFNAIMA3, CPIAUCSL) | row number | `date` (period), `published`, `value`, `source` | as published by FRED |\n| `macro_<series>` (others) | row number | `date`, `value` | as published by FRED |\n\nThe other series have no `published` column: FRED stamps it with the download day, which says nothing about when a value was first known and would change the hash on every download."
+  },
+  {
+   "id": "docs/DATA.md#3-versioning",
+   "file": "docs/DATA.md",
+   "heading": "Versioning",
+   "text": "`data/raw/<download time>/` holds the responses exactly as received. The snapshot hash is a SHA-256 (first 16 characters) of the cleaned table contents; loading recomputes it and refuses tables that no longer match. Raw files stay in JSON as the vendor sent them (the spec said Parquet; JSON keeps them byte-for-byte), and the manifest records their own hash. Each build writes `data/manifests/<hash>.json` (as-of date, download time, sources, row counts, pass or fail, excused findings) and `<hash>.md` (validation report). `make data ARGS=--offline` rebuilds from the latest raw download."
+  },
+  {
+   "id": "docs/DATA.md#4-validation",
+   "file": "docs/DATA.md",
+   "heading": "Validation",
+   "text": "The checks and their severities are listed under P1 in [PRINCIPLES.md](../PRINCIPLES.md)."
+  },
+  {
+   "id": "docs/DATA.md#5-limitations",
+   "file": "docs/DATA.md",
+   "heading": "Limitations",
+   "text": "- A day on which every asset is missing is not detected, because trading days are inferred from the prices themselves.\n- The second-source price check is written but not run: no second vendor has been chosen.\n- Release PDFs print CFNAI-MA3 to two decimals, the same precision as ALFRED.\n- The first real snapshot (`cf6160b6d859a91b`, prices to 2026-12-18) passed with 52 high findings. The 38 large moves all fall on real market events (September\u2013October 2008, May 2010, August 2011, April 2013, February 2018, March 2020, April 2025). The 14 stale prices are reported, not blocking."
+  }
+ ]
+}

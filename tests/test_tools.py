@@ -24,6 +24,7 @@ SPEC = [
     "regime_history",
     "get_data_quality",
     "what_if",
+    "search_docs",
 ]
 ERP = "environment_risk_parity"
 EXAMPLE_CALLS = {  # one valid call per tool, shared with tests/test_mcp_server.py
@@ -38,6 +39,7 @@ EXAMPLE_CALLS = {  # one valid call per tool, shared with tests/test_mcp_server.
     "regime_history": {"strategy": ERP},
     "get_data_quality": {},
     "what_if": {"strategy": ERP, "changes": {"GLD": 0.05}},
+    "search_docs": {"query": "How much borrowing is allowed?"},
 }
 
 
@@ -62,8 +64,11 @@ def portfolio(tmp_path_factory):
 
 
 @pytest.fixture(scope="module")
-def reg(portfolio):
-    return tools.Registry(portfolio)
+def reg(portfolio, tmp_path_factory):
+    from test_retrieval import FakeEmbedder, fake_index
+
+    index = fake_index(tmp_path_factory.mktemp("docs"))
+    return tools.Registry(portfolio, docs=index, embedder=FakeEmbedder())
 
 
 def call(reg, name, **args):
@@ -72,7 +77,7 @@ def call(reg, name, **args):
     return out["data"]
 
 
-def test_registry_lists_the_eleven_tools_with_closed_schemas(reg):
+def test_registry_lists_the_twelve_tools_with_closed_schemas(reg):
     assert reg.names() == SPEC
     for schema in reg.schemas():
         assert schema["type"] == "function"

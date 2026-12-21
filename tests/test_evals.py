@@ -47,7 +47,7 @@ def fact(path, tool="get_performance", paths=None):
 def test_the_golden_set_is_valid_with_five_questions_in_each_of_six_categories():
     golden = scoring.load_golden(GOLDEN)
     assert scoring.validate(golden) == []
-    assert len(golden) == 30
+    assert len(golden) == 35  # 30 from Step 9, 5 documents questions from Step 12
     counts = {}
     for q in golden:
         counts[q["category"]] = counts.get(q["category"], 0) + 1
@@ -607,3 +607,15 @@ def test_every_golden_question_names_its_verdict():
         assert set(q["verdict"]) <= set(config.VERDICTS), q["id"]
         if q["kind"] == "decline":
             assert q["verdict"] == ["declined"], q["id"]
+
+
+def test_runs_on_different_golden_sets_are_compared_on_their_shared_questions():
+    # Step 12 review: run 5 adds a category, so no like-for-like baseline exists; the report
+    # still compares the questions both runs asked instead of only saying there is none.
+    now = [{"id": "a", "passed": True}, {"id": "a", "passed": True}, {"id": "b", "passed": False},
+           {"id": "new", "passed": False}]
+    before = [{"id": "a", "passed": True}, {"id": "a", "passed": False},
+              {"id": "b", "passed": True}, {"id": "gone", "passed": True}]
+    assert scoring.shared(now, before) == {"questions": 2, "passed": 2, "answers": 3,
+                                           "previous_passed": 2, "previous_answers": 3}
+    assert scoring.shared(now, []) is None

@@ -153,6 +153,12 @@ def report(summary: dict, scores: list[dict], golden: list[dict]) -> str:
         lines += ["**Regression against the last run:** " + "; ".join(summary["regression"]), ""]
     elif summary.get("baseline"):
         lines += [f"No regression against `{summary['baseline']}`.", ""]
+    elif summary.get("shared"):
+        sh = summary["shared"]
+        lines += [f"No like-for-like baseline: the golden set changed. On the {sh['questions']} "
+                  f"questions shared with `{sh['run']}`: {sh['passed']} of {sh['answers']} answers "
+                  f"passed, against {sh['previous_passed']} of {sh['previous_answers']} then. "
+                  "The regression gate did not run.", ""]
     else:
         lines += ["No earlier run to compare with.", ""]
 
@@ -226,7 +232,8 @@ def _why(s: dict) -> list[str]:
 
 def finish(run_dir: Path, golden: list[dict], answers: list[dict], expected: dict,
            meta: dict, previous: dict | None, baseline: str | None = None,
-           golden_path: Path = GOLDEN, usage_previous: dict | None = None) -> dict:
+           golden_path: Path = GOLDEN, usage_previous: dict | None = None,
+           last: Path | None = None) -> dict:
     """Score a finished run and write its files, a copy of the golden set among them (so a
     later edit to the golden set cannot change how this run re-scores). Returns the summary."""
     run_dir = Path(run_dir)
@@ -250,7 +257,12 @@ def finish(run_dir: Path, golden: list[dict], answers: list[dict], expected: dic
         "baseline": baseline,
         "faithfulness": scoring.read_ratings(sheet),
         "usage_previous": usage_previous,
+        "shared": None,
     }
+    if baseline is None and last is not None and (last / "scores.json").exists():
+        overlap = scoring.shared(scores, json.loads((last / "scores.json").read_text()))
+        if overlap:
+            summary["shared"] = {"run": last.name, **overlap}
     (run_dir / "expected.json").write_text(json.dumps(expected, indent=1) + "\n")
     with (run_dir / "answers.jsonl").open("w") as f:
         for a in answers:
@@ -338,7 +350,7 @@ def live(repeats: int, only: list[str] | None) -> int:  # pragma: no cover - nee
     summary = finish(run_dir, golden, answers, expected, meta, previous,
                      base.name if base else None,
                      usage_previous={"run": last.name, "median_tokens": last_tokens}
-                     if last_tokens else None)
+                     if last_tokens else None, last=last)
     progress.unlink()
     print((run_dir / "report.md").read_text())
     return 1 if summary["regression"] else 0

@@ -17,6 +17,45 @@ How Principles Lab is being built with an AI coding agent. This is the raw mater
 
 The design mirrors the platform itself: write the principles, test them, automate, and keep a separate checker from the builder.
 
+## AI engineering inventory
+
+Everything below was used in the build. Counts come from the build session's transcript (Steps 1–11, 2026-12-19 to 2026-12-21) or from files in this repository. This is the evidence base for the harness PDF.
+
+**Build time: the coding agent and its controls**
+
+| Technique | What was used | Evidence |
+| --- | --- | --- |
+| Agent | Claude Code (Opus) in the IDE; 1,458 tool calls, including shell 828, edits 232, new files 172, reads 103 | session transcript |
+| Plan before code | Plan mode, exited only after Hrush approved (4 plans) | `ExitPlanMode` ×4; "plan approved" rows below |
+| Subagents | 15 sceptical principles reviews (one per step, plus a data-archive review); a faithfulness judge; a web-fetch agent that read DeepSeek's API docs | `Agent` ×17 |
+| Model routing | Reviews on Opus until Step 9, then on Sonnet for cost; the judge on a different model family (Claude) from the analyst (DeepSeek) | Steps 10–11 rows; run 3 judge notes |
+| MCP servers | Chrome DevTools MCP to drive a real browser: 23 screenshots, 14 in-page scripts, 6 light/dark emulations, 5 phone/desktop resizes, a Lighthouse audit, console checks. Claude Artifacts MCP to publish the private design preview Hrush approved before Step 10 | `mcp__…chrome-devtools__*` ×66; `mcp__claude-artifacts__*` ×6 |
+| Skills | `dataviz`: a fixed chart procedure plus a palette validator run in light and dark mode | `Skill` ×1; Step 10 |
+| Deferred tool loading | Tool schemas loaded on demand, not kept in context | `ToolSearch` ×8 |
+| Hooks | Project hook: ruff and the test suite run after every edit; permission rules deny reading `.env`. User-level plugin: a fact-forcing gate makes the agent state importers, data and the instruction before a new file or a first shell command | `.claude/settings.json`; GateGuard |
+| Slash commands | `/step`, `/journal`, `/check` | `.claude/commands/` |
+| Long-running work | Background jobs for downloads and live eval runs, a self-paced wait loop while reviews ran, and cancelling its own background tasks | `ScheduleWakeup` ×4, `TaskStop` ×8 |
+| Research | Web search, for example the Chicago Fed's first-release archive | `WebSearch` ×7 |
+| Memory and context | `CLAUDE.md` working agreement; persistent memory files; the build journal as long-term project memory; sessions resumed from summaries after the context window filled | `CLAUDE.md`, `docs/build-journal/` |
+| Human in the loop | Hrush approves every plan and every rule change made after results are seen; questions are asked only when the decision is his | log below |
+| CI | The same checks on every push; a scheduled GitHub Actions job runs the morning brief | `.github/workflows/` |
+
+**Run time: the analyst**
+
+| Technique | What was built | Where |
+| --- | --- | --- |
+| Tool calling | 11 typed, read-only tools over the engines with JSON schemas and argument checks; the model never calculates | `plab/tools.py` |
+| MCP server (built) | The same tool registry served over the Model Context Protocol (stdio), so Claude Desktop, an IDE or another agent gets identical tools and results; a test checks every tool returns the same through MCP as in-process | `mcp_server/server.py`, `tests/test_mcp_server.py`, `make mcp` |
+| Grounding check | Every number in an answer must match a field in a tool result it cites; one retry with the errors listed; an answer that still fails is shown flagged | `agent/verify.py`, `agent/analyst.py` |
+| Context engineering | A system prompt; tool descriptions that say what fields sum to and which period they cover (change log 0.17); the brief's tools picked by code, with the model offered no tools | `agent/system_prompt.md`, `agent/brief.py` |
+| Structured output | A closing verdict line, checked against the engines | P12 |
+| Safety | Out-of-scope refusals and a prompt-injection probe in the golden set; key scrubbed from errors; length cap and rate limit on the local API | `evals/golden_set.yaml`, `agent/llm.py`, `plab/config.py` |
+| Evals | A 30-question golden set asked 3 times each; expected values pinned from the engines; first-draft and final unsupported-number rates; verdict and refusal accuracy; a regression gate against the previous run; 4 runs published with every failure | `evals/`, `reports/evals/` |
+| LLM as judge | Faithfulness rated by a separate model against a written rubric, labelled as model-rated | `evals/faithfulness_rubric.md` |
+| Cost and tokens | Cost per answer logged, with cache-hit and cache-miss prompt tokens priced separately; a median-based spike watch instead of a spend cap; the brief fails if it costs more than $0.05; each run's total reported | `agent/usage.py`, `briefs/runs.csv` |
+| Test doubles | A scripted model plays back fixed replies, so the agent loop is tested without the API | `tests/test_analyst.py` |
+| Fallbacks | Brief: model text, then one retry, then a facts-only brief written by code, then no brief; each verified | `agent/brief.py` |
+
 ## Log
 
 | Date | Step | Tools used | What the agent got wrong or Hrush corrected | Fix |

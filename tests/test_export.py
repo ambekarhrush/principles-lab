@@ -8,6 +8,7 @@ import re
 from pathlib import Path
 
 import pytest
+import yaml
 
 from plab import config, export
 
@@ -143,7 +144,7 @@ def test_the_lede_is_written_from_the_data(pages):
     lede = pages["overview"]["lede"]
     years = pages["overview"]["calendar_years"]
     erp, bench = years["environment_risk_parity"], years["sixty_forty"]
-    assert export.compare(erp["2008"], bench["2008"]) + " in 2008" in lede["title"]
+    assert export.compare(erp["2008"], bench["2008"]) + " in calendar 2008" in lede["title"]
     assert export.compare(erp["2022"], bench["2022"]) in lede["title"]
     perf = pages["overview"]["performance"]
     led = perf["environment_risk_parity"]["cagr"] > perf["sixty_forty"]["cagr"]
@@ -255,3 +256,42 @@ def test_briefs_are_exported_newest_first_with_the_run_log(tmp_path, monkeypatch
 def test_no_briefs_yet_is_an_empty_archive_not_an_error(tmp_path):
     out = export.briefs(tmp_path / "briefs")
     assert out["briefs"] == [] and out["runs"]["total"] == 0
+
+
+def test_the_report_example_is_the_configured_answer_with_its_whole_record(pages):
+    """The PDF shows one stored answer, named in config, with how many of its repeats passed."""
+    ex = pages["report"]["example"]
+    q = next(q for q in pages["ask"]["questions"] if q["id"] == config.REPORT_EXAMPLE_ID)
+    assert ex["id"] == config.REPORT_EXAMPLE_ID
+    assert ex["text"] == q["answers"][0]["text"] and ex["repeat"] == q["answers"][0]["repeat"]
+    assert ex["passed_repeats"] == sum(a["passed"] for a in q["answers"])
+    assert ex["repeats"] == len(q["answers"])
+    assert ex["matched"] and all(len(m) == 3 for m in ex["matched"])
+
+
+def test_the_engineering_page_takes_every_figure_from_its_source(pages):
+    """The harness note (Step 12): retrieval scores, tool and question counts and build counts
+    come from the committed files that hold them, never typed into the page."""
+    eng = pages["engineering"]
+    stored = json.loads((ROOT / config.RAG_INDEX_DIR / "retrieval-eval.json").read_text())
+    assert eng["retrieval"]["methods"] == stored["methods"]
+    assert eng["retrieval"]["k"] == stored["k"] == config.RAG_TOP_K
+    assert eng["retrieval"]["count"] == stored["count"]
+    assert eng["retrieval"]["passages"] == stored["index"]["passages"]
+    from plab.tools import TOOLS
+
+    assert eng["tools"] == [t.name for t in TOOLS]
+    golden = yaml.safe_load((ROOT / "evals" / "golden_set.yaml").read_text())["questions"]
+    assert eng["golden"]["questions"] == len(golden)
+    assert eng["golden"]["categories"] == len({q["category"] for q in golden})
+    build = json.loads((ROOT / "docs" / "build-journal" / "harness-stats.json").read_text())
+    assert eng["build"] == build
+    assert eng["build"]["source"] and eng["build"]["as_of"]
+
+
+def test_the_engineering_page_says_when_fusion_does_not_beat_both_rankings(pages):
+    r = pages["engineering"]["retrieval"]
+    fused, others = r["methods"]["fused"], [r["methods"][m] for m in ("keyword", "meaning")]
+    beats = all(fused["recall"] > o["recall"] for o in others)
+    assert r["fusion_beats_both_on_recall"] == beats
+    assert ("did not" in r["title"]) == (not beats)

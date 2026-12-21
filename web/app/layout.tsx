@@ -7,7 +7,8 @@ import "./globals.css";
 
 const sans = Inter({ variable: "--font-sans", subsets: ["latin"], display: "swap" });
 const serif = Source_Serif_4({
-  variable: "--font-serif", subsets: ["latin"], weight: ["600", "700"], display: "swap",
+  variable: "--font-serif", subsets: ["latin"], weight: ["400", "600", "700"], style: ["normal", "italic"],
+  display: "swap",
 });
 
 export const metadata: Metadata = {

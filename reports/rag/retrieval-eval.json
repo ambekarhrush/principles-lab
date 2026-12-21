@@ -1,0 +1,152 @@
+{
+ "k": 4,
+ "count": 16,
+ "methods": {
+  "keyword": {
+   "recall": 0.8125,
+   "mrr": 0.7026041666666667
+  },
+  "meaning": {
+   "recall": 0.9375,
+   "mrr": 0.8197916666666667
+  },
+  "fused": {
+   "recall": 0.9375,
+   "mrr": 0.875
+  }
+ },
+ "questions": [
+  {
+   "id": "revised-data",
+   "question": "Why can't the back-test use today's revised economic figures?",
+   "keyword": 1,
+   "meaning": 1,
+   "fused": 1
+  },
+  {
+   "id": "growth-label",
+   "question": "How do you decide whether growth is rising or falling in a given month?",
+   "keyword": 1,
+   "meaning": 1,
+   "fused": 1
+  },
+  {
+   "id": "inflation-hedges",
+   "question": "Which holdings are there to protect against inflation surprises?",
+   "keyword": 8,
+   "meaning": 4,
+   "fused": 3
+  },
+  {
+   "id": "covariance",
+   "question": "How is the covariance matrix estimated, and why is it shrunk?",
+   "keyword": 1,
+   "meaning": 1,
+   "fused": 1
+  },
+  {
+   "id": "leverage-cap",
+   "question": "How much borrowing is the portfolio allowed, and what happens at the limit?",
+   "keyword": 2,
+   "meaning": 1,
+   "fused": 1
+  },
+  {
+   "id": "rebalance",
+   "question": "When does the portfolio trade back to its targets?",
+   "keyword": 1,
+   "meaning": 1,
+   "fused": 1
+  },
+  {
+   "id": "costs",
+   "question": "How are trading costs and the cost of borrowing charged in the simulation?",
+   "keyword": 1,
+   "meaning": 1,
+   "fused": 1
+  },
+  {
+   "id": "var-check",
+   "question": "How do you check whether the value-at-risk model is too optimistic?",
+   "keyword": 12,
+   "meaning": 1,
+   "fused": 6
+  },
+  {
+   "id": "attribution-linking",
+   "question": "How are monthly attribution effects combined over several years so they still add up?",
+   "keyword": 1,
+   "meaning": 1,
+   "fused": 1
+  },
+  {
+   "id": "break-kinds",
+   "question": "What kinds of mismatch with the fund administrator does the reconciliation catch?",
+   "keyword": 1,
+   "meaning": 1,
+   "fused": 1
+  },
+  {
+   "id": "no-invented-numbers",
+   "question": "What stops the AI analyst from making up a figure?",
+   "keyword": 2,
+   "meaning": 1,
+   "fused": 1
+  },
+  {
+   "id": "faithfulness",
+   "question": "Who rates whether the analyst's answers are faithful, and how?",
+   "keyword": 3,
+   "meaning": 1,
+   "fused": 2
+  },
+  {
+   "id": "reproducible-snapshot",
+   "question": "How can someone reproduce exactly the same data later?",
+   "keyword": 2,
+   "meaning": 5,
+   "fused": 1
+  },
+  {
+   "id": "blocking-checks",
+   "question": "Which data problems stop a build from going ahead?",
+   "keyword": 1,
+   "meaning": 1,
+   "fused": 1
+  },
+  {
+   "id": "data-limits",
+   "question": "What are the known weaknesses of the free data sources used?",
+   "keyword": 5,
+   "meaning": 3,
+   "fused": 1
+  },
+  {
+   "id": "first-year",
+   "question": "Why is a newly launched fund left out of the portfolio at first?",
+   "keyword": 1,
+   "meaning": 3,
+   "fused": 1
+  }
+ ],
+ "comparison": {
+  "keyword": {
+   "better": 7,
+   "worse": 0,
+   "tie": 9
+  },
+  "meaning": {
+   "better": 4,
+   "worse": 2,
+   "tie": 10
+  }
+ },
+ "verdict": "Fusion did not beat both rankings on recall@4. against meaning: recall 93.8% vs 93.8%, MRR 0.875 vs 0.820; better on 4, worse on 2, tied on 10 questions; against keyword: recall 93.8% vs 81.2%, MRR 0.875 vs 0.703; better on 7, worse on 0, tied on 9 questions. With 16 questions, one moves recall by 6.2%.",
+ "index": {
+  "sources_hash": "04251200fb543172",
+  "model": "BAAI/bge-small-en-v1.5",
+  "passages": 84,
+  "chunk_words": 220
+ },
+ "set_sha": "e37b11ab6872"
+}

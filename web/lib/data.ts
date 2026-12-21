@@ -58,7 +58,7 @@ export type Construction = {
   weights: Record<string, { dates: string[]; assets: string[]; rows: number[][] }>;
   latest: Record<string, Latest>;
   environments: Record<string, unknown>;
-  vol_target: number; gross_cap: number; first_held: string;
+  vol_target: number; gross_cap: number; first_held: Record<string, string>;
 };
 type VarTest = { rate: number; exceptions: number; days: number; passes: boolean; kupiec_p: number };
 type RiskLatest = {
@@ -164,10 +164,30 @@ export type Brief = {
     cost_usd: number; schedule: string; max_words: number };
 };
 
+export type Report = {
+  meta: Meta;
+  example: { id: string; question: string; text: string; repeat: number; matched: [string, string, string][];
+    tools: string[]; run: string; passed_repeats: number; repeats: number };
+};
+
 type Pages = {
   overview: Overview; construction: Construction; risk: Risk; regimes: Regimes;
   attribution: Attribution; quality: Quality; evaluation: Evaluation; principles: Principles;
-  ask: Ask; brief: Brief;
+  ask: Ask; brief: Brief; report: Report; engineering: Engineering;
+};
+
+type Ranking = { recall: number; mrr: number };
+export type Engineering = {
+  meta: Meta;
+  retrieval: { methods: { keyword: Ranking; meaning: Ranking; fused: Ranking }; k: number; count: number;
+    passages: number; model: string; fusion_beats_both_on_recall: boolean; title: string };
+  tools: string[];
+  golden: { questions: number; categories: number; repeats: number };
+  build: { as_of: string; source: string; tool_calls: number; shell: number; edits: number;
+    files_written: number; reads: number; subagents: number; reviews: number; judges: number;
+    web_fetch_agents: number; mcp_browser: number; mcp_browser_screenshots: number; mcp_artifacts: number;
+    plans_approved: number; questions_asked: number; web_searches: number; deferred_tool_loads: number;
+    self_paced_waits: number; skills: number };
 };
 
 const DIR = join(process.cwd(), "public", "data");

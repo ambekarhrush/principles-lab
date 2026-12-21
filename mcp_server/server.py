@@ -1,7 +1,7 @@
 """MCP server for the analyst's tools (P11, Step 8).
 
 Serves the same `plab.tools.Registry` the analyst calls in-process, so an MCP client (Claude
-Desktop, an IDE, another agent) sees the same eleven read-only tools, the same schemas and
+Desktop, an IDE, another agent) sees the same twelve read-only tools, the same schemas and
 identical results; `tests/test_mcp_server.py` checks this. A tool error comes back with
 is_error set and the registry's message, never an estimate.
 
