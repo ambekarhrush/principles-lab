@@ -4,7 +4,7 @@
  "methods": {
   "keyword": {
    "recall": 0.8125,
-   "mrr": 0.7130208333333333
+   "mrr": 0.7442708333333333
   },
   "meaning": {
    "recall": 0.9375,
@@ -89,7 +89,7 @@
   {
    "id": "no-invented-numbers",
    "question": "What stops the AI analyst from making up a figure?",
-   "keyword": 2,
+   "keyword": 1,
    "meaning": 1,
    "fused": 1
   },
@@ -131,9 +131,9 @@
  ],
  "comparison": {
   "keyword": {
-   "better": 7,
+   "better": 6,
    "worse": 0,
-   "tie": 9
+   "tie": 10
   },
   "meaning": {
    "better": 4,
@@ -141,9 +141,9 @@
    "tie": 11
   }
  },
- "verdict": "Fusion did not beat both rankings on recall@4. against meaning: recall 93.8% vs 93.8%, MRR 0.906 vs 0.815; better on 4, worse on 1, tied on 11 questions; against keyword: recall 93.8% vs 81.2%, MRR 0.906 vs 0.713; better on 7, worse on 0, tied on 9 questions. With 16 questions, one moves recall by 6.2%.",
+ "verdict": "Fusion did not beat both rankings on recall@4. against meaning: recall 93.8% vs 93.8%, MRR 0.906 vs 0.815; better on 4, worse on 1, tied on 11 questions; against keyword: recall 93.8% vs 81.2%, MRR 0.906 vs 0.744; better on 6, worse on 0, tied on 10 questions. With 16 questions, one moves recall by 6.2%.",
  "index": {
-  "sources_hash": "69926b26eecbe7eb",
+  "sources_hash": "da36d87f36a83a60",
   "model": "BAAI/bge-small-en-v1.5",
   "passages": 88,
   "chunk_words": 220

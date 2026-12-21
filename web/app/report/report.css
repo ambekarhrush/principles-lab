@@ -4,7 +4,11 @@
 @page { size: A4; margin: 0; }
 
 body:has(.report) { background: #e9ebee; color-scheme: light; }
-body:has(.report) nav.top, body:has(.report) footer.trust, body:has(.report) .skip { display: none; }
+/* On screen the notes sit inside the site, with its header; printed, they are only the sheets. */
+.doc-bar { max-width: 210mm; margin: 0 auto; padding: 14px 0 0; display: flex; flex-wrap: wrap; gap: 8px 20px; align-items: center; justify-content: space-between; font: 14px var(--sans); color: #3d444d; }
+.doc-bar a { font-weight: 600; }
+@media screen and (max-width: 860px) { .doc-bar { padding-inline: 16px; } }
+@media print { body:has(.report) header.top, body:has(.report) footer.trust, body:has(.report) .skip, .doc-bar { display: none; } }
 
 .report {
   --r-ink: #101418; --r-muted: #4a525c; --r-line: #dde1e6; --r-soft: #f4f6f8;

@@ -383,3 +383,47 @@ def test_the_engineering_page_quotes_the_agents_settings_from_config(pages):
                  "brief_cron": config.BRIEF_CRON, "embed_model": config.RAG_EMBED_MODEL,
                  "ask_rate_limit": config.ASK_RATE_LIMIT, "ask_max_chars": config.ASK_MAX_CHARS}
     assert config.LLM_BASE_URL.endswith(s["llm_host"])
+
+
+def _stored(run: str, qid: str, repeat: int) -> dict:
+    with open(ROOT / "evals" / "results" / run / "answers.jsonl") as fh:
+        return next(a for a in map(json.loads, fh) if (a["id"], a["repeat"]) == (qid, repeat))
+
+
+def test_the_home_replay_is_the_configured_answer_as_the_run_recorded_it(pages):
+    """The home page replays one real retried answer (config HOME_REPLAY): the first draft's
+    flagged numbers, the tool calls and the final answer, copied from the run's record."""
+    rp = pages["home"]["replay"]
+    qid, repeat = config.HOME_REPLAY
+    a = _stored(rp["run"], qid, repeat)
+    assert rp["run"] == pages["ask"]["run"]
+    assert (rp["id"], rp["repeat"], rp["question"]) == (qid, repeat, a["question"])
+    assert a["retried"] and rp["first_issues"]
+    assert [(i["number"], i["reason"]) for i in rp["first_issues"]] == [
+        (i["number"], i["reason"]) for i in a["first_issues"]]
+    assert all("**" not in i["sentence"] for i in rp["first_issues"])
+    assert [(c["id"], c["tool"], c["inputs"]) for c in rp["calls"]] == [
+        (c["id"], c["tool"], c["inputs"]) for c in a["calls"]]
+    assert rp["text"] == a["text"] and rp["status"] == a["status"] == "verified"
+    assert rp["numbers_traced"] == len(a["matched"])
+    scored = next(s for s in json.loads((ROOT / "evals" / "results" / rp["run"] / "scores.json")
+                                        .read_text()) if (s["id"], s["repeat"]) == (qid, repeat))
+    assert rp["passed"] == scored["passed"]
+
+
+def test_the_home_replay_must_be_an_answer_the_checker_sent_back(monkeypatch):
+    """A replay of an answer that was never retried would show a catch that did not happen."""
+    monkeypatch.setattr(config, "HOME_REPLAY", ("perf-drawdown", 2))
+    a = _stored(export.latest_run(ROOT / "evals" / "results").name, "perf-drawdown", 2)
+    assert not a.get("retried")
+    with pytest.raises(SystemExit, match="HOME_REPLAY"):
+        export.home(ROOT)
+
+
+def test_the_home_page_links_and_figures_come_from_config_and_the_run(pages):
+    home, ev = pages["home"], pages["evaluation"]
+    assert home["links"]["repo"] == config.REPO_URL
+    assert home["links"]["engineering_note"].startswith(config.REPO_URL)
+    assert home["links"]["research_note"].startswith(config.REPO_URL)
+    assert home["headline"] == ev["headline"]
+    assert home["refusal_accuracy"] == ev["metrics"]["refusal_accuracy"]

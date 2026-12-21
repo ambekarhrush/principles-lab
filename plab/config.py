@@ -247,6 +247,11 @@ APP_PAGE_BUDGET_SECONDS: Final[float] = 2.0  # every page loads within this (Ste
 # The one stored answer the PDF report shows (Step 12): short, and all its numbers traceable.
 # The report prints how many of its repeats passed, next to the run's overall pass count.
 REPORT_EXAMPLE_ID: Final[str] = "perf-drawdown"
+# The answer the home page replays (redesign, Step 12): a real retried answer from the latest
+# run, whose first draft held a number no tool returned. The export refuses an answer that was
+# not retried, so the replay can only show a catch that happened.
+HOME_REPLAY: Final[tuple[str, int]] = ("attr-asset-2020", 2)
+REPO_URL: Final[str] = "https://github.com/ambekarhrush/principles-lab"  # public repository
 ASK_MAX_CHARS: Final[int] = 500  # longest question the endpoint accepts (local `make api`)
 ASK_RATE_LIMIT: Final[int] = 10  # questions per visitor per window
 ASK_RATE_WINDOW_SECONDS: Final[int] = 3600

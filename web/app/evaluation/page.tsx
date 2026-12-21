@@ -6,21 +6,21 @@ import { label, num, pct } from "@/lib/format";
 export const metadata: Metadata = { title: "Evaluation" };
 const CATS: Record<string, string> = {
   performance: "Performance", risk: "Risk", attribution: "Attribution", regimes: "Regimes",
-  "what-if": "What-if", "out-of-scope": "Out of scope",
+  "what-if": "What-if", "out-of-scope": "Out of scope", documents: "Documents",
 };
 
 export default function Evaluation() {
   const d = load("evaluation");
   const m = d.metrics, h = d.history, f = d.faithfulness;
   const drops: [string, number, string][] = [
-    ["First draft", m.unsupported_first, "#f0a3a3"], ["Final answer", m.unsupported_final, "#9fe0a8"],
+    ["First draft", m.unsupported_first, "var(--loss)"], ["Final answer", m.unsupported_final, "var(--ok)"],
   ];
   return (
     <>
       <section className="band deep top">
         <div className="wrap">
-          <p className="eyebrow">Evaluation · {d.run.questions} golden questions × {d.run.repeats} repeats · run {d.run.id} · model {d.run.model}</p>
-          <h1 style={{ color: "#fff" }}>{d.headline.title}</h1>
+          <p className="eyebrow">Evaluation · {d.run.questions} questions × {d.run.repeats} repeats · {d.run.model}</p>
+          <h1>{d.headline.title}</h1>
           <div className="big">
             <div><b>{pct(m.pass_rate)}</b><span>Pass rate</span></div>
             <div><b>{pct(m.verdict_accuracy)}</b><span>Verdict accuracy</span></div>
@@ -29,7 +29,7 @@ export default function Evaluation() {
           </div>
           <div className="two">
             <div>
-              <p style={{ color: "#fff", fontWeight: 600, marginBottom: 10 }}>Unsupported numbers, first draft → final answer</p>
+              <p style={{ fontWeight: 600, marginBottom: 10 }}>Unsupported numbers, first draft → final answer</p>
               {drops.map(([n, v, c]) => (
                 <div className="drop" key={n}>
                   <span>{n}</span>
@@ -40,7 +40,7 @@ export default function Evaluation() {
               <p>The number check rejects any figure it cannot trace to a tool result and sends the draft back once. Run cost: ${num(m.total_cost)} for {m.answers} answers.</p>
             </div>
             <div>
-              <p style={{ color: "#fff", fontWeight: 600, marginBottom: 0 }}>Pass rate by category</p>
+              <p style={{ fontWeight: 600, marginBottom: 0 }}>Pass rate by category</p>
               <div className="cat">
                 {Object.entries(m.by_category).map(([k, v]) => <div key={k}><b>{pct(v, 0)}</b>{CATS[k] ?? label(k)}</div>)}
               </div>

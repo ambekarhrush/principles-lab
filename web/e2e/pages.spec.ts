@@ -9,7 +9,7 @@ const BUDGET_MS = Number(CONFIG.match(/APP_PAGE_BUDGET_SECONDS[^=]*=\s*([\d.]+)/
 const DATA = (name: string) => JSON.parse(readFileSync(join(__dirname, "..", "public", "data", `${name}.json`), "utf8"));
 const META = DATA("overview").meta;
 
-const PAGES = ["/", "/brief/", "/construction/", "/risk/", "/regimes/", "/attribution/", "/quality/", "/ask/", "/evaluation/", "/principles/"];
+const PAGES = ["/", "/portfolio/", "/brief/", "/construction/", "/risk/", "/regimes/", "/attribution/", "/quality/", "/ask/", "/evaluation/", "/principles/"];
 
 for (const path of PAGES) {
   test.describe(path, () => {
@@ -49,9 +49,35 @@ for (const path of PAGES) {
   });
 }
 
-test("the current page is marked in the navigation", async ({ page }) => {
+test("the navigation marks the section, and the portfolio row marks the page", async ({ page }) => {
   await page.goto("/risk/");
-  await expect(page.locator('nav a[aria-current="page"]')).toHaveText("Risk room");
+  await expect(page.getByRole("navigation", { name: "Sections" }).locator('a[aria-current="page"]')).toHaveText("Portfolio");
+  await expect(page.getByRole("navigation", { name: "Portfolio pages" }).locator('a[aria-current="page"]')).toHaveText("Risk");
+  await page.goto("/ask/");
+  await expect(page.getByRole("navigation", { name: "Sections" }).locator('a[aria-current="page"]')).toHaveText("Research agent");
+  await expect(page.getByRole("navigation", { name: "Portfolio pages" })).toHaveCount(0);
+});
+
+test("the home page replays the configured answer as the run recorded it", async ({ page }) => {
+  const r = DATA("home").replay;
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  const card = page.locator("figure.replay");
+  await expect(card).toContainText(r.question);
+  for (const c of r.calls) await expect(card.locator(".calls")).toContainText(c.tool);
+  for (const x of r.first_issues) await expect(card.locator(".issues mark", { hasText: x.number })).toBeVisible();
+  await expect(card.locator(".ok")).toContainText(`${r.numbers_traced} numbers traced`);
+  await card.getByRole("button", { name: /Replay/ }).click();
+  await expect(card.locator(".final")).toBeVisible();
+});
+
+test("the home page figures are the evaluation's own", async ({ page }) => {
+  const ev = DATA("evaluation");
+  await page.goto("/");
+  const figs = page.locator("dl.figures");
+  await expect(figs).toContainText(`${ev.headline.facts.passed} of ${ev.headline.facts.answers}`);
+  await expect(figs).toContainText(`${ev.headline.facts.first} → ${ev.headline.facts.final}`);
+  await expect(page.locator(".runs [role=row]")).toHaveCount(ev.history.length + 1);
 });
 
 test("choosing a year redraws the attribution waterfall and its title", async ({ page }) => {

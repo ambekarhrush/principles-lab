@@ -98,7 +98,7 @@ export function AnswerCard({ answer, stored, snapshot, badges }:
 
 const TOPICS: Record<string, string> = {
   performance: "Performance", risk: "Risk", attribution: "Attribution", regimes: "Regimes",
-  "what-if": "What-if", "out-of-scope": "Out of scope",
+  "what-if": "What-if", "out-of-scope": "Out of scope", documents: "Documents",
 };
 const topicOf = (c?: string) => (c && TOPICS[c]) || c || "Other";
 

@@ -155,6 +155,11 @@ export default function Report() {
   const late = Object.entries(co.first_held);
 
   return (
+    <>
+    <p className="doc-bar">
+      <span>The research note, as printed. Every figure is read from the exported reports.</span>
+      <a href={load("home").links.research_note}>Download the PDF</a>
+    </p>
     <div className="report">
       {/* 1 ── the note in one page */}
       <Sheet n={1} snapshot={meta.snapshot}>
@@ -393,5 +398,6 @@ export default function Report() {
         </p>
       </Sheet>
     </div>
+    </>
   );
 }

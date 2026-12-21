@@ -5,34 +5,58 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef } from "react";
 
-export const PAGES: [string, string][] = [
+/** The five sections a visitor chooses between. */
+export const SECTIONS: [string, string][] = [
   ["/", "Overview"],
-  ["/brief", "Morning brief"],
+  ["/ask", "Research agent"],
+  ["/evaluation", "Evaluation"],
+  ["/portfolio", "Portfolio"],
+  ["/engineering", "How it's built"],
+];
+
+/** The analysis pages, grouped under Portfolio with their own row of links. */
+export const PORTFOLIO: [string, string][] = [
+  ["/portfolio", "Results"],
   ["/construction", "Construction"],
-  ["/risk", "Risk room"],
   ["/regimes", "Regimes"],
+  ["/risk", "Risk"],
   ["/attribution", "Attribution"],
   ["/quality", "Data quality"],
-  ["/ask", "Ask the portfolio"],
-  ["/evaluation", "Evaluation"],
-  ["/principles", "Principles"],
+  ["/brief", "Morning brief"],
 ];
+
+const sectionOf = (path: string) =>
+  PORTFOLIO.some(([href]) => href === path) ? "/portfolio" : path === "/principles" ? "/engineering" : path;
 
 export function Nav() {
   const path = usePathname().replace(/\/$/, "") || "/";
+  const section = sectionOf(path);
   return (
-    <nav className="top" aria-label="Pages">
-      <div className="wrap">
-        <Link className="brand" href="/">Principles Lab</Link>
-        <div className="scroll">
-          {PAGES.map(([href, name]) => (
-            <Link key={href} href={href} aria-current={path === href ? "page" : undefined}>
-              {name}
-            </Link>
-          ))}
+    <header className="top">
+      <nav aria-label="Sections">
+        <div className="wrap">
+          <Link className="brand" href="/">Principles Lab</Link>
+          <div className="scroll">
+            {SECTIONS.map(([href, name]) => (
+              <Link key={href} href={href} aria-current={section === href ? "page" : undefined}>
+                {name}
+              </Link>
+            ))}
+          </div>
         </div>
-      </div>
-    </nav>
+      </nav>
+      {section === "/portfolio" ? (
+        <nav className="subnav" aria-label="Portfolio pages">
+          <div className="wrap scroll">
+            {PORTFOLIO.map(([href, name]) => (
+              <Link key={href} href={href} aria-current={path === href ? "page" : undefined}>
+                {name}
+              </Link>
+            ))}
+          </div>
+        </nav>
+      ) : null}
+    </header>
   );
 }
 

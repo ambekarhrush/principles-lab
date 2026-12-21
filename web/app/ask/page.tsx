@@ -14,7 +14,7 @@ export default function Ask() {
   return (
     <section className="band top alt" style={{ minHeight: "80vh" }}>
       <div className="wrap">
-        <p className="eyebrow">Ask the portfolio · the AI research agent calls tools and cites every number</p>
+        <p className="eyebrow">Research agent · ask the portfolio</p>
         <h1>Every number in an answer traces back to a tool result</h1>
         <p className="lede">
           The research agent never computes a number itself. It calls the platform&apos;s tools, cites each result as T1, T2

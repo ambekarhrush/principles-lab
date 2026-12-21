@@ -299,6 +299,11 @@ export default function Engineering() {
   const last = runs[runs.length - 1], prev = runs[runs.length - 2];
 
   return (
+    <>
+    <p className="doc-bar">
+      <span>The engineering note, as printed. Every figure is read from the exported reports.</span>
+      <a href={load("home").links.engineering_note}>Download the PDF</a>
+    </p>
     <div className="report eng">
       {/* 1 ── what it is, and the whole system */}
       <Sheet n={1} snapshot={meta.snapshot}>
@@ -430,5 +435,6 @@ export default function Engineering() {
         </p>
       </Sheet>
     </div>
+    </>
   );
 }

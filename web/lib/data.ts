@@ -173,7 +173,19 @@ export type Report = {
 type Pages = {
   overview: Overview; construction: Construction; risk: Risk; regimes: Regimes;
   attribution: Attribution; quality: Quality; evaluation: Evaluation; principles: Principles;
-  ask: Ask; brief: Brief; report: Report; engineering: Engineering;
+  ask: Ask; brief: Brief; report: Report; engineering: Engineering; home: Home;
+};
+
+/** The home page: one real retried answer to replay, and where to read more. */
+export type Home = {
+  meta: Meta;
+  replay: { run: string; id: string; repeat: number; question: string;
+    calls: { id: string; tool: string; inputs: Record<string, unknown> }[];
+    first_issues: { number: string; reason: string; sentence: string }[];
+    text: string; verdict: string | null; status: string; numbers_traced: number; passed: boolean;
+    model: string | null };
+  links: { repo: string; engineering_note: string; research_note: string };
+  headline: Chart; refusal_accuracy: number;
 };
 
 type Ranking = { recall: number; mrr: number };

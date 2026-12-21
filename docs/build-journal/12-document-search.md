@@ -31,7 +31,7 @@ Everything below runs locally and is tested. Nothing is pushed: there is no GitH
 
 ## Results
 
-**Retrieval** (16 questions): keyword search found the answer passage in the top 4 for 81.2%, meaning search 93.8%, fused 93.8%, with a better ranking (MRR 0.906 against 0.815 and 0.713). Fusion did not beat both on recall: against meaning search it ranked better on 4 questions, worse on 1, tied on 11.
+**Retrieval** (16 questions): keyword search found the answer passage in the top 4 for 81.2%, meaning search 93.8%, fused 93.8%, with a better ranking (MRR 0.906 against 0.815 and 0.744). Fusion did not beat both on recall: against meaning search it ranked better on 4 questions, worse on 1, tied on 11. The figures move a little whenever the indexed documents change (keyword MRR was 0.713 before the redesign's principle was added); `reports/rag/retrieval-eval.md` always has the current ones.
 
 **Evaluation run 5** (`evals/results/20261221-095758-dd408d2`, 35 questions × 3):
 
@@ -68,3 +68,13 @@ The principles-reviewer reviewed the step before run 5: 5 important and 8 minor 
 2. **Create the GitHub repository** and choose the commit email (a GitHub noreply address, not the local machine address).
 3. **Add the secrets** `FRED_API_KEY`, `PRICE_DATA_API_KEY`, `DEEPSEEK_API_KEY`, and set Pages → Source → GitHub Actions. Then the morning brief's week of unattended runs can start.
 4. **Decide on prompt rule 6** and whether to spend about $0.26 on run 6.
+
+## The site redesign (after run 5)
+
+Hrush's verdict on the first public site: too many tabs in a row, and no sense of what it was for. It opened on the back-test, where the portfolio trailed 60/40, and the AI agent was tab 8 of 10.
+
+- **Five sections instead of ten tabs:** Overview, Research agent, Evaluation, Portfolio, How it's built. The six analysis pages sit under Portfolio with their own row of links.
+- **A new home page** that tells one story: what it is, how it works, whether it works, what it analyses, how it was built.
+- **The hero replays a real answer** from run 5 (`attr-asset-2020`, repeat 2; config `HOME_REPLAY`). Its first draft said the risky assets totalled "−11.2 points", a number no tool returned; the checker sent it back and the verified answer dropped it. The export copies the record and refuses an answer that was not retried (P10, change log 0.20).
+- **One light, editorial look**, matching the PDFs. The engineering and research notes now sit inside the site, with a download link.
+- **Tests:** 3 new export tests, 3 new browser tests; 540 Python and 140 browser tests pass. Two class names clashed with the notes' own (`.steps`, `.final`) and pushed page 5 of the research note past its sheet; the replay's styles are now scoped to it. Scaling the A4 sheets down on phones changed how their text wrapped, so phones scroll them sideways instead.

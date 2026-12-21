@@ -27,7 +27,7 @@ from plab import config
 ROOT = Path(__file__).resolve().parents[1]
 PAGES = (
     "overview", "construction", "risk", "regimes", "attribution",
-    "quality", "evaluation", "principles", "ask", "brief", "report", "engineering",
+    "quality", "evaluation", "principles", "ask", "brief", "report", "engineering", "home",
 )
 ERP, BENCH = "environment_risk_parity", "sixty_forty"
 NAMES = {  # display names, not parameters
@@ -788,6 +788,39 @@ def briefs(folder: Path) -> dict:
 
 # --- assembly ----------------------------------------------------------------------------
 
+def home(root: Path) -> dict:
+    """The home page: one real retried answer to replay (config HOME_REPLAY) and the links.
+    Copied from the run's record, never rewritten; an answer the checker did not send back
+    stops the export, because the replay would then show a catch that did not happen."""
+    run = latest_run(root / "evals" / "results")
+    qid, repeat = config.HOME_REPLAY
+    with open(run / "answers.jsonl") as fh:
+        a = next((x for x in map(json.loads, fh) if (x["id"], x.get("repeat")) == (qid, repeat)),
+                 None)
+    if a is None or not a.get("retried") or not a.get("first_issues"):
+        raise SystemExit(f"HOME_REPLAY {qid} repeat {repeat} is not a retried answer in "
+                         f"run {run.name}")
+    scored = next(s for s in json.loads((run / "scores.json").read_text())
+                  if (s["id"], s["repeat"]) == (qid, repeat))
+    blob = f"{config.REPO_URL}/blob/main/docs"
+    return {
+        "replay": {
+            "run": run.name, "id": qid, "repeat": repeat, "question": a["question"],
+            "calls": [{"id": c["id"], "tool": c["tool"], "inputs": c["inputs"]}
+                      for c in a["calls"]],
+            "first_issues": [{"number": i["number"], "reason": i["reason"],
+                              "sentence": i["sentence"].replace("**", "")}
+                             for i in a["first_issues"]],
+            "text": a["text"], "verdict": a.get("verdict"), "status": a["status"],
+            "numbers_traced": len(a.get("matched", [])), "passed": scored["passed"],
+            "model": a.get("model"),
+        },
+        "links": {"repo": config.REPO_URL,
+                  "engineering_note": f"{blob}/principles-lab-agent-harness.pdf",
+                  "research_note": f"{blob}/principles-lab-research-note.pdf"},
+    }
+
+
 def build(root: Path = ROOT, snapshot: str | None = None) -> dict[str, dict]:
     snapshot = snapshot or find_snapshot(root)
     r = Reports(root, snapshot)
@@ -800,6 +833,8 @@ def build(root: Path = ROOT, snapshot: str | None = None) -> dict[str, dict]:
     }
     pages["report"] = report(pages["ask"])
     pages["engineering"] = engineering(root)
+    pages["home"] = {**home(root), "headline": pages["evaluation"]["headline"],
+                     "refusal_accuracy": pages["evaluation"]["metrics"]["refusal_accuracy"]}
     meta = {"snapshot": snapshot, "as_of": as_of, "names": NAMES, "scenarios": SCENARIOS,
             "methodology": "METHODOLOGY.md"}
     out = {name: {"meta": meta, **page} for name, page in pages.items()}
