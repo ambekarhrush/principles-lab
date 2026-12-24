@@ -1,0 +1,48 @@
+{
+  "snapshot_hash": "668d60e27045d9c4",
+  "as_of": "2026-12-23",
+  "download": "20261224T175419243934Z",
+  "downloaded_at": "2026-12-24T17:54:19.243934Z",
+  "raw_hash": "471553cfeb066a9a",
+  "sources": {
+    "prices": "Tiingo",
+    "macro": "FRED and ALFRED",
+    "CFNAIMA3": "Chicago Fed release PDFs before ALFRED's first vintage"
+  },
+  "cfnai_archive_hash": "c21ef4e0fc1fbb37",
+  "rows": {
+    "price_SPY": 6785,
+    "price_EFA": 6375,
+    "price_EEM": 5964,
+    "price_IEF": 6143,
+    "price_TLT": 6143,
+    "price_TIP": 5799,
+    "price_LQD": 6143,
+    "price_HYG": 4959,
+    "price_EMB": 4783,
+    "price_GLD": 5559,
+    "price_DBC": 5255,
+    "price_BIL": 4925,
+    "macro_CFNAIMA3": 19591,
+    "macro_CPIAUCSL": 3365,
+    "macro_T10YIE": 6255,
+    "macro_DTB3": 19037,
+    "macro_EFFR": 6908,
+    "macro_SOFR": 2277,
+    "macro_DGS10": 16951,
+    "macro_DFII10": 6254,
+    "macro_DTWEXBGS": 5470,
+    "macro_BAA10Y": 10689
+  },
+  "archive_reconciliation": {
+    "release": "2011-05-23",
+    "compared": 7,
+    "max_abs_diff": 0.0
+  },
+  "passed": true,
+  "blocking": [],
+  "excused": [],
+  "checks_not_run": [
+    "second_source"
+  ]
+}
