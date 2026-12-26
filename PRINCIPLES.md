@@ -249,6 +249,57 @@ How the evaluation works (Step 9), written before it was first run:
 
 **Code.** `evals/` (Step 9) · **Evidence.** Evaluation results by commit (`evals/results/`); faithfulness rubric (`evals/faithfulness_rubric.md`); first run [20261220-161849-b748c7c](evals/results/20261220-161849-b748c7c/report.md): 77 of 90 answers passed, 2.0% unsupported numbers in final answers against 13.0% in first drafts; run 2 after change log 0.15 [20261220-164411-272f3e6](evals/results/20261220-164411-272f3e6/report.md): 81 of 90, 0.2% against 7.3%; run 3 after 0.16 [20261220-170910-e431a39](evals/results/20261220-170910-e431a39/report.md): 85 of 90, verdict accuracy 97.8%, refusal accuracy 100%, faithfulness 3.9 of 5 rated by a model judge; the evaluation page is Step 10 · **Status.** Coded
 
+## P13. Every value shows its working
+
+**Rule.** Each holding in the live portfolio shows its method, its inputs, whether each input is real, measured or assumed, and a confidence level.
+
+How the live portfolio works (Step D1), written before its code:
+
+- **Portfolio.** One invented portfolio of 36 holdings, $100m at the close of 2026-12-23. Units are set once, so each holding starts at its target weight; afterwards values and weights move with markets. It does not represent any real investor.
+- **Methods.** Seven: market price; discounted cash flows; property income over required yield; profit times a comparable multiple, less debt; last funding round, adjusted; last reported fund value, adjusted; standard pricing formulas (Black–Scholes, swap and forward).
+- **Inputs.** Listed prices are the latest daily close. Private holdings and contracts have invented terms, valued from real market levels. A level's own date is shown, and an old one is flagged.
+- **Dates.** The S&P 500 level is published after share prices, so it is moved with SPY to the same close. Days with no trading are dropped. Share splits since the start multiply the units.
+- **Life of the terms.** The terms hold from the start date to 2027-06-23, when the contracts expire. After that the portfolio is refused until new terms are set, because no cash received is modelled.
+- **Slow repricing.** Half of a move in the 10-year yield reaches a building's required yield and a project's discount rate. This is an assumption, not a measurement.
+- **Confidence.** High for a market price, medium for a formula, cash-flow or property model, low for a private-company estimate.
+- **Exposure.** A derivative shows its market value and its exposure separately, because a small value can carry a large exposure.
+
+**Because.** A number nobody can question is a number nobody should trust.
+
+**Code.** `plab/market.py`, `plab/valuation.py`, `plab/holdings.py` (Step D1) · **Evidence.** Hand-worked tests for every method · **Status.** Coded
+
+## P14. AI reads the news; maths ranks it
+
+**Rule.** The model turns a headline into a fixed record without seeing the portfolio. Code does all repricing and ranking, so the same headlines, portfolio and time always give the same order.
+
+**Because.** A ranking that cannot be reproduced cannot be defended.
+
+**Code.** Steps D3 and D4 · **Evidence.** To come · **Status.** Drafted
+
+## P15. Shocks are measured where possible and labelled where not
+
+**Rule.** The size of a shock comes from ten years of daily moves: severity 1 is the median move, 2 the 90th percentile, 3 the 99th. Links between markets come from the last 156 weeks, and a link that is not statistically reliable (t below 2) is zero. Assumptions are marked. None of them is adjusted to make a ranking look better.
+
+**Because.** Hand-picked numbers would let us choose the answer.
+
+**Code.** Step D3 · **Evidence.** To come · **Status.** Drafted
+
+## P16. News is data, not instructions
+
+**Rule.** A headline cannot change the rules or call a tool. Quoted evidence must appear in it word for word.
+
+**Because.** Anyone can publish a headline.
+
+**Code.** Step D4 · **Evidence.** To come · **Status.** Drafted
+
+## P17. The mechanism on screen is the mechanism that ran
+
+**Rule.** Every step, time, token count and check shown comes from the run's own record. A step that did not run is not shown; a saved result says so and gives its date.
+
+**Because.** A staged demonstration would undermine everything else here.
+
+**Code.** Step D2 onwards · **Evidence.** To come · **Status.** Drafted
+
 ---
 
 ## Change log
@@ -275,3 +326,4 @@ How the evaluation works (Step 9), written before it was first run:
 | 0.18 | 2026-12-20 | P1, P10 and P11, Step 11, written with its tests before the brief's first live run, at Hrush's direction that the public site be static (GitHub Pages). P11: the morning brief is written by the analyst from five tool calls chosen by code (the day and the year to date against 60/40, risk now, what changed risk over `BRIEF_RISK_CHANGE_DAYS` trading days, the regime), with no tools offered; its numbers pass the same check as an answer, plus a `BRIEF_MAX_WORDS` limit, with the analyst's one retry; otherwise a facts-only brief written by code from the same results is published, labelled so. P1: a blocked or failed data build, or engines that fail their checks, give a dated "no brief" entry with the reason; nothing is briefed from older data. P10: every run is logged with how it was started, and only scheduled runs count as unattended; a brief over `BRIEF_MAX_COST_USD` fails the job. The static Ask page shows every golden-set question with every repeat, failures included, and leads with the run's overall pass count (from the Step 11 review: an earlier draft showed only the first repeat, the one repeat with no failures). No threshold, fact or pin changed |
 | 0.19 | 2026-12-21 | P11 and P12, Step 12, written with their settings before any retrieval code, at Hrush's direction that the analyst gain retrieval over the method documents. P11: a twelfth tool, `search_docs`, ranks passages from `PRINCIPLES.md`, `METHODOLOGY.md` and `docs/DATA.md` by BM25 and by a local embedding model, merged by reciprocal-rank fusion, from an index stamped with the sources' hash (a stale index is refused); numbers from a passage must appear in it as written. P12: a retrieval evaluation (recall and mean reciprocal rank for each ranking) and a documents category in the golden set, so run 5 is not compared like-for-like with run 4 (it is compared on the shared questions). After the Step 12 review and before run 5: the query is not evidence, a passage number needs a matching sentence, the change log is not indexed, a damaged index or unloadable model is a tool error, the retrieval report states its verdict, and the documents questions require more specific terms. An optional LangChain adapter serves the same tools and carries the number check. No threshold, fact or pin changed |
 | 0.20 | 2026-12-21 | P10, at Hrush's direction to redesign the site around what it is for, before the new home page was built. P10: the home page replays one real retried answer from the latest run (`HOME_REPLAY`), copied from the run's record; the export stops if the named answer was not retried. No result changed. |
+| 0.21 | 2026-12-26 | P13 to P17 added at Hrush's approval of `docs/triage/INPUTS.md`, with their settings and before any code, for the live portfolio dashboard (Steps D0 and D1). The 12-fund back-test, its rules and its results are unchanged. |

@@ -119,9 +119,9 @@ def test_evaluation_page_uses_the_latest_scored_run_and_labels_the_judge(pages):
         assert ev["faithfulness"]["label"] == "model-rated"
 
 
-def test_principles_page_lists_all_twelve_with_status(pages):
+def test_principles_page_lists_every_principle_with_status(pages):
     rules = pages["principles"]["principles"]
-    assert [p["id"] for p in rules] == [f"P{i}" for i in range(1, 13)]
+    assert [p["id"] for p in rules] == [f"P{i}" for i in range(1, 18)]
     assert all(p["rule"] and p["status"] for p in rules)
     assert pages["principles"]["changes"][-1]["version"].startswith("0.")
 

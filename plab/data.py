@@ -87,8 +87,10 @@ def _vendor_error(label: str, body: object, message_field: str, secret: str) -> 
     return DownloadError(f"Download of {label} failed: {text.replace(secret, '***')}")
 
 
-def fetch_tiingo(ticker: str, token: str, get: Get = http_get) -> list[dict]:
-    query = urllib.parse.urlencode({"startDate": config.DATA_START.isoformat()})
+def fetch_tiingo(
+    ticker: str, token: str, get: Get = http_get, start: date = config.DATA_START
+) -> list[dict]:
+    query = urllib.parse.urlencode({"startDate": start.isoformat()})
     url = f"{config.TIINGO_URL.format(ticker=ticker)}?{query}"
     body = _request(ticker, url, {"Authorization": f"Token {token}"}, get)
     if not isinstance(body, list):

@@ -324,6 +324,20 @@ These must pass:
 - The tolerance in the plan was 0.1bp of NAV. It was replaced before any run, because cent rounding on a large position in a low-priced ETF can reach about 1bp.
 - Seven rules were tightened after the first run, from the review (PRINCIPLES change log 0.10). The results did not change; no threshold was changed.
 
+## Live portfolio valuation
+
+The dashboard's portfolio (P13, `plab/valuation.py`) is separate from the back-test. One unit of each holding is valued by one of seven methods; the table multiplies by units fixed on 2026-12-23.
+
+- **Market price:** latest daily close × units, adjusted for splits since the start.
+- **Property:** yearly income ÷ required yield. The yield moves by half of any change in the 10-year Treasury yield.
+- **Private company:** (profit × multiple × (1 − discount) − debt) × stake, never below zero. The multiple moves with listed peers.
+- **Funding round and fund report:** last value × (1 + beta × index return since that date).
+- **Discounted cash flows:** yearly payments ÷ (1 + rate)^years. Loan rates include a multiple of the change in corporate spreads.
+- **Options:** Black–Scholes with a dividend yield; exposure is delta × underlying.
+- **Swap and rupee forward:** the rate gap × notional × annuity; notional × (1 − agreed rate ÷ fair forward), discounted.
+
+Known limits: payments are yearly; the yield curve is one point per contract; one volatility is used for all strikes, plus a fixed premium for the put; India's yield is monthly; cash received is not modelled, so the terms stop at 2027-06-23.
+
 ## AI analyst and tools
 
 Rules in [P11](PRINCIPLES.md#p11-the-ai-explains-it-never-invents); code in `plab/tools.py`, `agent/` and `mcp_server/`; ask with `make ask Q="..."`, serve the tools with `make mcp`. Model: DeepSeek `deepseek-flash`, reasoning at high effort (settings in `plab/config.py`).

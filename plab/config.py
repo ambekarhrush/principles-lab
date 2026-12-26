@@ -350,6 +350,149 @@ CFNAI_ARCHIVE_TOLERANCE: Final[float] = 0.005  # releases print two decimals
 # Critical findings that have been investigated: (rule, ticker or series, date, reason).
 KNOWN_EXCEPTIONS: Final[tuple[tuple[str, str, date | None, str], ...]] = ()
 
+# --- Live portfolio (P13, Step D1) ----------------------------------------------------------
+# The dashboard's one portfolio: invented, 36 holdings, $100m at the start date. Approved by
+# Hrush in docs/triage/INPUTS.md. Listed holdings use real prices; private holdings and
+# derivative contracts have invented terms valued from real market levels. Rates are decimals.
+
+LIVE_NAV: Final[float] = 100_000_000.0  # at the start date; it moves with markets after that
+LIVE_START: Final[date] = date(2026, 12, 23)  # units are set at this day's close
+LIVE_REPORTED: Final[date] = date(2026, 9, 30)  # last funding round and last fund report
+LIVE_EXPIRY: Final[date] = date(2027, 6, 23)  # the options and the rupee hedge
+LIVE_HISTORY_START: Final[date] = date(2016, 12, 18)  # ten years, for the shocks (P15)
+LIVE_DIR: Final[str] = "live"  # under data/, git-ignored: vendor prices stay out of Git
+LIVE_DOWNLOAD_WORKERS: Final[int] = 4
+DAYS_PER_YEAR: Final[float] = 365.25
+
+# Market levels the starting terms were set from (FRED), as published on 2026-12-26. Fixed
+# here so a later revision cannot change the units.
+LIVE_LEVELS_AT_START: Final[dict[str, float]] = {
+    "DGS10": 0.0502,  # US 10-year yield
+    "DGS5": 0.0486,  # US 5-year yield
+    "DTB3": 0.0434,  # US 3-month bill
+    "SOFR": 0.0419,  # overnight rate
+    "BAA10Y": 0.0158,  # BAA corporate yield over the 10-year
+    "T10YIE": 0.0217,  # 10-year breakeven inflation
+    "VIXCLS": 0.1568,  # S&P 500 implied volatility
+    "GVZCLS": 0.2696,  # gold implied volatility
+    "INDIRLTLT01STM": 0.0728,  # India 10-year yield, monthly
+    "SP500": 7378.44,  # index level
+    "DEXINUS": 92.31,  # rupees per dollar
+    "DTWEXBGS": 125.8799,  # broad dollar index
+}
+LIVE_NOT_PERCENT: Final[tuple[str, ...]] = ("SP500", "DEXINUS", "DTWEXBGS")
+LIVE_LEVEL_NAMES: Final[dict[str, str]] = {
+    "DGS10": "US 10-year yield",
+    "DGS5": "US 5-year yield",
+    "DTB3": "US 3-month bill rate",
+    "SOFR": "Overnight rate (SOFR)",
+    "BAA10Y": "Corporate credit spread",
+    "T10YIE": "Expected inflation (10-year)",
+    "VIXCLS": "S&P 500 implied volatility",
+    "GVZCLS": "Gold implied volatility",
+    "INDIRLTLT01STM": "India 10-year yield",
+    "SP500": "S&P 500",
+    "DEXINUS": "Rupees per dollar",
+    "DTWEXBGS": "Broad dollar index",
+}
+# A level older than this is reported as stale; India's yield is monthly and published late.
+LIVE_MAX_AGE_DAYS: Final[int] = 10
+LIVE_MAX_PRICE_AGE_DAYS: Final[int] = 5  # covers a long holiday weekend
+LIVE_MAX_AGE_EXCEPTIONS: Final[dict[str, int]] = {"INDIRLTLT01STM": 100}
+LIVE_METHODS: Final[dict[str, tuple[str, str]]] = {  # method: (name shown, confidence)
+    "market": ("Market price", "high"),
+    "cash_flows": ("Discounted cash flows", "medium"),
+    "property": ("Property income ÷ required yield", "medium"),
+    "company": ("Profit × comparable multiple", "low"),
+    "round": ("Last funding round, adjusted", "low"),
+    "fund": ("Last reported fund value, adjusted", "low"),
+    "formula": ("Standard pricing formula", "medium"),
+}
+ASSET_CLASSES: Final[tuple[str, ...]] = (
+    "Public equity", "Bonds", "Real estate", "Private equity", "Commodities",
+    "Private credit", "Cash", "Infrastructure", "Crypto", "Derivatives",
+)
+
+# (id, name, asset class, target weight, method, terms)
+LIVE_HOLDINGS: Final[tuple[tuple[str, str, str, float, str, dict], ...]] = (
+    ("sp500", "S&P 500", "Public equity", 0.06, "market", {"ticker": "SPY"}),
+    ("developed", "Developed markets", "Public equity", 0.04, "market", {"ticker": "EFA"}),
+    ("emerging", "Emerging markets", "Public equity", 0.04, "market", {"ticker": "EEM"}),
+    ("india_equity", "India", "Public equity", 0.03, "market", {"ticker": "INDA"}),
+    ("china_equity", "China", "Public equity", 0.02, "market", {"ticker": "MCHI"}),
+    ("microsoft", "Microsoft", "Public equity", 0.02, "market", {"ticker": "MSFT"}),
+    ("jpmorgan", "JPMorgan", "Public equity", 0.015, "market", {"ticker": "JPM"}),
+    ("us_energy", "US energy", "Public equity", 0.015, "market", {"ticker": "XLE"}),
+    ("treasury_mid", "Treasuries 7–10 year", "Bonds", 0.04, "market", {"ticker": "IEF"}),
+    ("treasury_long", "Treasuries 20+ year", "Bonds", 0.04, "market", {"ticker": "TLT"}),
+    ("inflation_linked", "Inflation-linked Treasuries", "Bonds", 0.05, "market",
+     {"ticker": "TIP"}),
+    ("corporate", "Corporate bonds", "Bonds", 0.02, "market", {"ticker": "LQD"}),
+    ("emerging_debt", "Emerging-market dollar bonds", "Bonds", 0.02, "market",
+     {"ticker": "EMB"}),
+    ("india_bond", "Indian government bond", "Bonds", 0.03, "cash_flows",
+     {"kind": "rupee_bond", "coupon": 0.07, "years": 10}),
+    ("office", "New York office", "Real estate", 0.04, "property",
+     {"income": 260_000.0, "required_yield": 0.065}),
+    ("warehouses", "Texas warehouses", "Real estate", 0.04, "property",
+     {"income": 236_000.0, "required_yield": 0.059}),
+    ("apartments", "Florida apartments", "Real estate", 0.04, "property",
+     {"income": 224_000.0, "required_yield": 0.056}),
+    ("listed_property", "Listed property fund", "Real estate", 0.02, "market",
+     {"ticker": "VNQ"}),
+    ("software", "Healthcare software company", "Private equity", 0.04, "company",
+     {"profit": 20e6, "multiple": 14.0, "peer": "XLK", "discount": 0.25, "debt": 50e6,
+      "stake": 0.025}),
+    ("industrial", "Industrial company", "Private equity", 0.04, "company",
+     {"profit": 25e6, "multiple": 8.0, "peer": "SPY", "discount": 0.20, "debt": 60e6,
+      "stake": 0.04}),
+    ("startup", "AI startup", "Private equity", 0.02, "round",
+     {"round_value": 500e6, "stake": 0.004, "index": "XLK", "beta": 1.5}),
+    ("buyout", "Buyout fund", "Private equity", 0.04, "fund",
+     {"reported": 4e6, "index": "SPY", "beta": 1.3}),
+    ("gold", "Gold", "Commodities", 0.06, "market", {"ticker": "GLD"}),
+    ("commodities", "Broad commodities", "Commodities", 0.03, "market", {"ticker": "DBC"}),
+    ("copper", "Copper miners", "Commodities", 0.01, "market", {"ticker": "COPX"}),
+    ("company_loan", "Senior company loan", "Private credit", 0.04, "cash_flows",
+     {"kind": "floating_loan", "face": 4e6, "spread": 0.055, "years": 5, "credit_beta": 3.0}),
+    ("property_loan", "Property loan", "Private credit", 0.02, "cash_flows",
+     {"kind": "fixed_loan", "face": 2e6, "coupon": 0.08, "years": 3, "credit_beta": 2.0}),
+    ("tbills", "T-bills", "Cash", 0.05, "market", {"ticker": "BIL"}),
+    ("solar", "Solar farm", "Infrastructure", 0.02, "cash_flows",
+     {"kind": "project", "payment": 203_700.0, "growth": 0.0, "years": 20,
+      "discount_rate": 0.08, "inflation_linked": False}),
+    ("toll_road", "Toll road", "Infrastructure", 0.02, "cash_flows",
+     {"kind": "project", "payment": 158_100.0, "growth": 0.025, "years": 25,
+      "discount_rate": 0.085, "inflation_linked": True}),
+    ("bitcoin", "Bitcoin", "Crypto", 0.015, "market", {"ticker": "IBIT"}),
+    ("ether", "Ether", "Crypto", 0.005, "market", {"ticker": "ETHA"}),
+    ("sp500_put", "S&P 500 put", "Derivatives", 0.003, "formula",
+     {"kind": "put", "strike": 7000.0, "vol_premium": 0.0232, "dividend_yield": 0.012}),
+    ("gold_call", "Gold call", "Derivatives", 0.002, "formula",
+     {"kind": "gold_call", "strike_ratio": 1.05}),
+    ("rate_swap", "Interest rate swap", "Derivatives", 0.003, "formula",
+     {"kind": "pay_fixed_swap", "notional": 10e6, "fixed": 0.0387, "years": 5,
+      "swap_spread": -0.0031}),
+    ("rupee_hedge", "Rupee hedge", "Derivatives", 0.002, "formula",
+     {"kind": "rupee_forward", "notional": 6e6, "strike": 90.13, "rupee_rate": 0.065}),
+)
+# Private assets reprice slowly: this share of a move in the 10-year yield reaches the required
+# yield of a building and the discount rate of a project (assumed, P15).
+LIVE_RATE_PASS_THROUGH: Final[float] = 0.5
+# Modelled in advance so they can be added live.
+LIVE_CANDIDATES: Final[dict[str, tuple[str, str]]] = {
+    "EWJ": ("Japan", "Public equity"),
+    "VGK": ("Europe", "Public equity"),
+    "EWZ": ("Brazil", "Public equity"),
+    "NVDA": ("Nvidia", "Public equity"),
+    "XLV": ("US healthcare", "Public equity"),
+    "XLK": ("US technology", "Public equity"),
+    "HYG": ("High-yield bonds", "Bonds"),
+    "SLV": ("Silver", "Commodities"),
+    "KRE": ("US regional banks", "Public equity"),
+    "USO": ("Oil", "Commodities"),
+}
+
 # --- Benchmark ----------------------------------------------------------------------
 
 BENCHMARK_WEIGHTS: Final[dict[str, float]] = {"SPY": 0.60, "IEF": 0.40}
