@@ -146,6 +146,16 @@ def parse_tiingo(rows: list[dict]) -> pd.DataFrame:
     return pd.DataFrame(values, index=index, dtype=float).sort_index(kind="stable")
 
 
+def untraded_days(raw: dict[str, list[dict]]) -> set[str]:
+    """Dates on which no fund traded. On some holidays the vendor repeats every fund's last
+    close with zero volume (2026-12-25), which is not a trading day. A quiet day for one fund
+    alone (EMB, 2008-02-20) keeps its price, and a row that states no volume counts as traded.
+    """
+    rows = [row for fund in raw.values() for row in fund]
+    traded = {row["date"][:10] for row in rows if row.get("volume") != 0}
+    return {row["date"][:10] for row in rows} - traded
+
+
 def parse_fred(rows: list[dict]) -> pd.DataFrame:
     """One row per (observation date, publication date). FRED writes missing values as '.'."""
     frame = pd.DataFrame(
@@ -333,8 +343,10 @@ def build(raw_run: Path, data_dir: Path = DATA_DIR) -> BuildResult:
 
     findings: list[Finding] = []
     quotes = {}
-    for ticker in config.UNIVERSE:
-        quote = parse_tiingo(read(f"price_{ticker}"))
+    raw = {ticker: read(f"price_{ticker}") for ticker in config.UNIVERSE}
+    holidays = untraded_days(raw)
+    for ticker, rows in raw.items():
+        quote = parse_tiingo([row for row in rows if row["date"][:10] not in holidays])
         findings += duplicate_dates(quote, ticker)
         quotes[ticker] = quote[~quote.index.duplicated(keep="last")]
 
