@@ -276,17 +276,36 @@ How the live portfolio works (Step D1), written before its code:
 
 **Rule.** The model turns a headline into a fixed record without seeing the portfolio. Code does all repricing and ranking, so the same headlines, portfolio and time always give the same order.
 
+How the ranking works (Step D3), written before its code:
+
+- **Record.** At most two drivers, each up or down; a severity from 0 to 3; the exact words that support it; one sentence of reason. Severity 0 means no market effect.
+- **Effect.** The record becomes a set of market moves (P15). Every holding is valued again on those moves by the same engine that values the portfolio; the difference is the effect.
+- **Score.** Size of the net change as a share of the portfolio × 0.5^(age in hours ÷ 12). The 12 hours are assumed. Gains and losses are shown separately beside the net, so a hedged risk is never hidden.
+- **Time.** Ages are fixed when the headlines are loaded, so an edit changes the order only through the portfolio.
+- **Order.** Highest score first; ties go to the newer headline, then to its id.
+- **What moved it.** After an edit, each headline shows its earlier rank and the holding whose effect changed most. If its own effect did not change, it says so.
+- **What it is not.** A score is not a forecast. It asks what a move of that size has typically meant for these holdings.
+
 **Because.** A ranking that cannot be reproduced cannot be defended.
 
-**Code.** Steps D3 and D4 · **Evidence.** To come · **Status.** Drafted
+**Code.** `plab/ranking.py` (Step D3); reading in Step D4 · **Evidence.** `tests/test_ranking.py` · **Status.** Ranking in progress
 
 ## P15. Shocks are measured where possible and labelled where not
 
 **Rule.** The size of a shock comes from ten years of daily moves: severity 1 is the median move, 2 the 90th percentile, 3 the 99th. Links between markets come from the last 156 weeks, and a link that is not statistically reliable (t below 2) is zero. Assumptions are marked. None of them is adjusted to make a ranking look better.
 
+How shocks work (Step D3), written before its code:
+
+- **Moves.** A share or index moves by a percentage; a yield, spread or volatility by points.
+- **Links.** The slope of each market's weekly change on the driver's weekly change, with an intercept, over complete weeks. Under 104 weeks of shared history, the link is zero. India's 10-year yield is monthly, so it has no link.
+- **Two drivers.** Each driver takes its own move. Every other market takes the larger of the two implied moves, never their sum, because the two links partly measure the same thing.
+- **Buildings.** Under a property headline they move by half the move in property shares, and nothing else, because property shares already react to rates. Under any other headline they follow the 10-year yield (P13).
+- **S&P 500 level.** It moves with SPY, so the put and the shares it protects see the same shock.
+- **Companies.** A named company moves by its own history. A company we do not hold and have not modelled has no effect.
+
 **Because.** Hand-picked numbers would let us choose the answer.
 
-**Code.** Step D3 · **Evidence.** To come · **Status.** Drafted
+**Code.** `plab/shocks.py`, `plab/config.py` (Step D3) · **Evidence.** `tests/test_shocks.py` · **Status.** In progress
 
 ## P16. News is data, not instructions
 
@@ -332,3 +351,4 @@ How the live portfolio works (Step D1), written before its code:
 | 0.20 | 2026-12-21 | P10, at Hrush's direction to redesign the site around what it is for, before the new home page was built. P10: the home page replays one real retried answer from the latest run (`HOME_REPLAY`), copied from the run's record; the export stops if the named answer was not retried. No result changed. |
 | 0.21 | 2026-12-26 | P13 to P17 added at Hrush's approval of `docs/triage/INPUTS.md`, with their settings and before any code, for the live portfolio dashboard (Steps D0 and D1). The 12-fund back-test, its rules and its results are unchanged. |
 | 0.22 | 2026-12-27 | P1: a day on which no fund traded is dropped, in both data paths. Tiingo sent rows for Christmas Day 2026, and the brief of 2026-12-26 reported that day as a trading day. The rule needs every fund to be idle, because EFA (2001-08-20) and EMB (2008-02-20) each had one quiet day of their own; the reviewed snapshot's hash is unchanged. P13 and P17: how edits and quotes work on the dashboard, written with their tests before the code (Step D2). |
+| 0.23 | 2026-12-27 | P14 and P15: how shocks, links and the ranking work, written with their settings before the code (Step D3). Two points the approved inputs left open are settled here: a headline with two drivers takes the larger implied move for each other market, not the sum; a link needs at least 104 weeks of history. |

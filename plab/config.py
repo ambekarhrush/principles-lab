@@ -399,6 +399,38 @@ LIVE_LEVEL_NAMES: Final[dict[str, str]] = {
 LIVE_MAX_AGE_DAYS: Final[int] = 10
 LIVE_MAX_PRICE_AGE_DAYS: Final[int] = 5  # covers a long holiday weekend
 LIVE_MAX_AGE_EXCEPTIONS: Final[dict[str, int]] = {"INDIRLTLT01STM": 100}
+# From a headline to a shock (P14, P15, Step D3). A driver is measured by one market input: a
+# ticker, or a FRED series. id: (name, input, what "up" means, what "down" means).
+LIVE_DRIVERS: Final[dict[str, tuple[str, str, str, str]]] = {
+    "rates": ("Interest rates", "DGS10", "Interest rates rise", "Interest rates fall"),
+    "inflation": ("Inflation", "T10YIE", "Expected inflation rises", "Expected inflation falls"),
+    "credit": ("Credit", "BAA10Y", "Credit spreads widen", "Credit spreads narrow"),
+    "equities": ("Equities", "SPY", "US shares rise", "US shares fall"),
+    "emerging": ("Emerging markets", "EEM", "Emerging-market shares rise",
+                 "Emerging-market shares fall"),
+    "commodities": ("Oil and commodities", "DBC", "Commodity prices rise",
+                    "Commodity prices fall"),
+    "gold": ("Gold", "GLD", "Gold rises", "Gold falls"),
+    "dollar": ("Dollar", "DTWEXBGS", "The dollar strengthens", "The dollar weakens"),
+    "india": ("India", "INDA", "Indian shares rise", "Indian shares fall"),
+    "china": ("China", "MCHI", "Chinese shares rise", "Chinese shares fall"),
+    "property": ("Property", "VNQ", "Property shares rise", "Property shares fall"),
+    "technology": ("Technology", "XLK", "Technology shares rise", "Technology shares fall"),
+    "crypto": ("Crypto", "IBIT", "Bitcoin rises", "Bitcoin falls"),
+}
+# The driver "company" uses the company's own share. Only these can be matched to a holding.
+LIVE_COMPANIES: Final[dict[str, str]] = {"MSFT": "Microsoft", "JPM": "JPMorgan", "NVDA": "Nvidia"}
+LIVE_MAX_DRIVERS: Final[int] = 2  # a headline moves at most this many
+LIVE_SHOCK_PERCENTILES: Final[tuple[float, float, float]] = (0.50, 0.90, 0.99)  # severity 1, 2, 3
+LIVE_SHOCK_YEARS: Final[int] = 10  # of daily moves
+LIVE_LINK_WEEKS: Final[int] = 156
+LIVE_LINK_MIN_WEEKS: Final[int] = 104  # with less history than this, a link is zero
+LIVE_LINK_MIN_T: Final[float] = 2.0  # a link less reliable than this is zero
+LIVE_UNLINKED: Final[tuple[str, ...]] = ("INDIRLTLT01STM",)  # monthly, so no weekly link exists
+LIVE_PROPERTY_PASS_THROUGH: Final[float] = 0.5  # of a property-share move, for buildings (assumed)
+LIVE_NEWS_HALF_LIFE_HOURS: Final[float] = 12.0  # assumed
+LIVE_EFFECT_MIN: Final[float] = 0.50  # dollars: a smaller effect on a holding is not listed
+
 # The dashboard (P13, P17, Step D2). Weight changes are paid from or into this holding.
 LIVE_CASH_HOLDING: Final[str] = "tbills"
 LIVE_QUOTES_URL: Final[str] = "https://api.tiingo.com/iex/?tickers={tickers}"
