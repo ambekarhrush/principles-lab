@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { reasonOf, withStep, type Line, type Payload, type Portfolio, type Run } from "@/lib/desk";
 import { readLines } from "@/lib/ndjson";
+import type { News } from "@/lib/news";
 
 export const API = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
 
@@ -29,6 +30,7 @@ const troubleOf = (error: unknown): Trouble =>
 export function useDesk() {
   const [portfolio, setPortfolio] = useState<Portfolio | null>(null);
   const [before, setBefore] = useState<Portfolio | null>(null); // what the last edit replaced
+  const [news, setNews] = useState<News | null>(null);
   const [run, setRun] = useState<Run | null>(null);
   const [runNumber, setRunNumber] = useState(0); // tells the mechanism panel a new run has begun
   const [refusal, setRefusal] = useState<Refusal | null>(null);
@@ -39,8 +41,9 @@ export function useDesk() {
 
   const load = useCallback(async () => {
     try {
-      const { run, portfolio }: Payload = await (await open("/live")).json();
+      const { run, portfolio, news }: Payload = await (await open("/live")).json();
       setPortfolio(portfolio);
+      setNews(news ?? null);
       setRun(run);
       setRunNumber((n) => n + 1);
       setBefore(null);
@@ -78,6 +81,7 @@ export function useDesk() {
           finished = line.run;
           setRun(line.run);
           setPortfolio(line.portfolio);
+          setNews(line.news ?? null);
           setTrouble(null);
           if (line.run.status === "ok") setBefore(body ? portfolio : null);
           const reason = reasonOf(line.run);
@@ -96,7 +100,7 @@ export function useDesk() {
   }
 
   return {
-    portfolio, before, run, runNumber, refusal, trouble, busy, load,
+    portfolio, before, news, run, runNumber, refusal, trouble, busy, load,
     clearRefusal: () => setRefusal(null),
     setWeight: (holding: string, weight: number, where = holding) => act("/live/weight", where, { holding, weight }),
     refresh: () => act("/live/refresh", TOOLBAR),

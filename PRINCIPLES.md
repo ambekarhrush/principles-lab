@@ -279,16 +279,17 @@ How the live portfolio works (Step D1), written before its code:
 How the ranking works (Step D3), written before its code:
 
 - **Record.** At most two drivers, each up or down; a severity from 0 to 3; the exact words that support it; one sentence of reason. Severity 0 means no market effect.
-- **Effect.** The record becomes a set of market moves (P15). Every holding is valued again on those moves by the same engine that values the portfolio; the difference is the effect.
+- **Effect.** The record becomes a set of market moves (P15). Every holding is valued again on those moves by the same engine that values the portfolio; the difference is the effect. Buildings under a property headline are the one exception (P15). Effects under $0.50 are rounding and are left out.
 - **Score.** Size of the net change as a share of the portfolio × 0.5^(age in hours ÷ 12). The 12 hours are assumed. Gains and losses are shown separately beside the net, so a hedged risk is never hidden.
 - **Time.** Ages are fixed when the headlines are loaded, so an edit changes the order only through the portfolio.
 - **Order.** Highest score first; ties go to the newer headline, then to its id.
-- **What moved it.** After an edit, each headline shows its earlier rank and the holding whose effect changed most. If its own effect did not change, it says so.
+- **What moved it.** After an edit, each headline shows its earlier rank and the holding that did most to push its net effect the way it went. If its score did not move in the same direction as its place, or it would stand there with its old score, it says that other headlines moved instead.
+- **Checks.** Before a new order is shown, each record is checked against P16, and each listed holding's effect is worked out again as its value × its ticker's move, without the pricing engine. Every score and the order are then worked out again from the listed effects.
 - **What it is not.** A score is not a forecast. It asks what a move of that size has typically meant for these holdings.
 
 **Because.** A ranking that cannot be reproduced cannot be defended.
 
-**Code.** `plab/ranking.py` (Step D3); reading in Step D4 · **Evidence.** `tests/test_ranking.py` · **Status.** Ranking in progress
+**Code.** `plab/ranking.py` (Step D3); reading in Step D4 · **Evidence.** `tests/test_ranking.py` · **Status.** Ranking tested; reading to come
 
 ## P15. Shocks are measured where possible and labelled where not
 
@@ -297,7 +298,7 @@ How the ranking works (Step D3), written before its code:
 How shocks work (Step D3), written before its code:
 
 - **Moves.** A share or index moves by a percentage; a yield, spread or volatility by points.
-- **Links.** The slope of each market's weekly change on the driver's weekly change, with an intercept, over complete weeks. Under 104 weeks of shared history, the link is zero. India's 10-year yield is monthly, so it has no link.
+- **Links.** The slope of each market's weekly change on the driver's weekly change, with an intercept, over complete weeks ending on Friday. Under 104 weeks of shared history, the link is zero. India's 10-year yield is monthly, so it has no link.
 - **Two drivers.** Each driver takes its own move. Every other market takes the larger of the two implied moves, never their sum, because the two links partly measure the same thing.
 - **Buildings.** Under a property headline they move by half the move in property shares, and nothing else, because property shares already react to rates. Under any other headline they follow the 10-year yield (P13).
 - **S&P 500 level.** It moves with SPY, so the put and the shares it protects see the same shock.
@@ -305,7 +306,7 @@ How shocks work (Step D3), written before its code:
 
 **Because.** Hand-picked numbers would let us choose the answer.
 
-**Code.** `plab/shocks.py`, `plab/config.py` (Step D3) · **Evidence.** `tests/test_shocks.py` · **Status.** In progress
+**Code.** `plab/shocks.py`, `plab/config.py` (Step D3) · **Evidence.** `tests/test_shocks.py` · **Status.** Tested
 
 ## P16. News is data, not instructions
 
@@ -313,7 +314,7 @@ How shocks work (Step D3), written before its code:
 
 **Because.** Anyone can publish a headline.
 
-**Code.** Step D4 · **Evidence.** To come · **Status.** Drafted
+**Code.** `plab/ranking.py` `check_reading` (Step D3); the reading itself in Step D4 · **Evidence.** `tests/test_ranking.py` · **Status.** Quote check tested; the rest drafted
 
 ## P17. The mechanism on screen is the mechanism that ran
 

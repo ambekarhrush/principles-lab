@@ -1,14 +1,22 @@
 import { splitStep, type Holding } from "@/lib/desk";
-import { dollars, inputValue, pct, signedDollars } from "@/lib/format";
+import { dollars, inputValue, pct, plural, signedDollars } from "@/lib/format";
 import { Change, Trust } from "./parts";
 
-interface Props { holding: Holding; edit: () => void; remove: () => void; busy: boolean }
+interface Props {
+  holding: Holding;
+  edit: () => void;
+  remove: () => void;
+  busy: boolean;
+  /** Only when there is news: how many headlines affect this holding, and the way to and from them. */
+  news: { count: number; show: () => void; close: () => void } | null;
+}
 
 /** How the selected holding's value was built: the sum line by line, then what went into it. */
-export function ValuationCard({ holding: h, edit, remove, busy }: Props) {
+export function ValuationCard({ holding: h, edit, remove, busy, news }: Props) {
   return (
     <aside className="card" aria-labelledby="card-name">
       <header>
+        {news ? <button className="back" onClick={news.close}><span aria-hidden="true">←</span> All news</button> : null}
         <h2 id="card-name">{h.name}<small>{h.asset_class}</small></h2>
         <div className="worth">
           <p><b>{dollars(h.value)}</b> {pct(h.weight, 2)}<span className="sr"> of the portfolio</span></p>
@@ -22,6 +30,9 @@ export function ValuationCard({ holding: h, edit, remove, busy }: Props) {
       </header>
 
       <div className="body" role="region" aria-label={`How ${h.name} is valued`} tabIndex={0}>
+        {news ? (news.count
+          ? <button className="more" onClick={news.show}>See the {plural(news.count, "headline")} affecting this</button>
+          : <p className="quiet">No headline affects this.</p>) : null}
         <Trust level={h.confidence} />
         {h.day_change === null ? null : (
           <p className="day"><Change by={h.day_change}>{signedDollars(h.day_change)}</Change> since the previous close</p>

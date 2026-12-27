@@ -1,6 +1,6 @@
 # Live portfolio dashboard: design
 
-Status: **steps D0 to D2 are built** (the portfolio, its valuations, and the dashboard with live editing); the news and the agent are still a plan. Branch `triage`, not merged. Every number here is an input we chose, a worked example or a target. None is a result.
+Status: **steps D0 to D3 are built** (the portfolio, its valuations, the dashboard with live editing, and the ranking, on invented headlines); real news and the agent are still a plan. Branch `triage`, not merged. Every number here is an input we chose, a worked example or a target. Results are in the build journal.
 
 ## 1. The idea
 
@@ -192,7 +192,7 @@ The demo runs locally, which keeps the API key private. A public version with sa
 1. **The portfolio.** 36 holdings, one table. Open the office and show how its value is built.
 2. **The news.** Refresh live and watch the panel. Open the top story: quoted words → driver → shock → holdings affected → score.
 3. **The change.** Sell emerging markets, buy commodities, re-rank. Open the panel: no AI call to rank, every holding's effect visible, then the agent's checked note on what changed.
-4. **The hedge.** Increase the S&P 500 put and show bad equity news falling down the list.
+4. **The hedge.** Raise the S&P 500 put to 1.50%: "US shares tumble" falls from number 1 to 13 (tested on the invented headlines, Step D3).
 5. **The agent.** Type any question. Watch the tools, retrieval, draft and number checks, then the cited answer.
 6. **The evidence.** Run the small live test, then show the full results and one failure.
 

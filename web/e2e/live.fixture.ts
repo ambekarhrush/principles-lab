@@ -1,5 +1,6 @@
 // TEST DATA for e2e/live.spec.ts. Round, made-up figures in the shape api/live.py sends; every name
 // says "Test". The real server is not needed, and nothing here is ever shown by the app itself.
+import type { Item, News } from "../lib/news";
 import type { Holding, Line, Payload, Portfolio, Run, Step } from "../lib/desk";
 
 const holding = (id: string, name: string, asset_class: string, weight: number, over: Partial<Holding> = {}): Holding => ({
@@ -72,3 +73,44 @@ function stream(payload: Payload): string {
 }
 
 export const EDIT_STREAM = stream(EDITED), REFUSED_STREAM = stream(REFUSED);
+
+// --- the ranked news. The figures are round and made up; only their order and signs matter.
+const effect = (id: string, change: number) => ({ id, name: `Test ${id}`, change, share: change / 1e6 });
+const headline = (id: string, rank: number, net: number, over: Partial<Item> = {}): Item => ({
+  id, rank, previous_rank: null, headline: `Test headline ${id}`, source: "Test wire", published: "2000-01-03T00:00:00Z",
+  age_hours: 12, invented: true, drivers: [{ driver: "rates", name: "Test rates", direction: "up", text: "Test rates rise" }],
+  severity: 3, severity_text: "a 1-in-100 day", quote: `headline ${id}`, reason: `Test reason ${id}.`, read_by: "Written by hand",
+  net, net_share: net / 1e6, gains: Math.max(net, 0), losses: Math.min(net, 0), freshness: 0.5, score: Math.abs(net) / 2e6,
+  moves: [
+    { input: "yield", name: "Test yield", size: 0.0016, unit: "points", kind: "direct", t: null, weeks: null },
+    { input: "gold", name: "Test metal", size: -0.016, unit: "percent", kind: "measured", t: -3.1, weeks: 156 },
+  ],
+  effects: [effect("alpha", net)], because: null, ...over,
+});
+
+/** Its gains hide most of its losses; the headline text is also an attempt to add markup (P16). */
+const HEDGED: Partial<Item> = {
+  headline: "Test headline two <img src=x onerror=alert(1)>", gains: 95_000, losses: -310_000,
+  drivers: [
+    { driver: "rates", name: "Test rates", direction: "up", text: "Test interest rates rise" },
+    { driver: "equities", name: "Test shares", direction: "down", text: "Test company shares fall" },
+  ],
+  effects: [effect("beta", -310_000), effect("put", 95_000)],
+};
+const news = (items: Item[]): News => ({
+  source: "sample", label: "Invented headlines", note: "Test note: written by hand to test the ranking.",
+  as_of: "2000-01-03T12:00:00Z", half_life_hours: 12, items,
+});
+
+export const BECAUSE = "Test alpha: −$400k → −$100k";
+export const OPENED_NEWS: Payload = {
+  ...OPENED, news: news([headline("one", 1, -400_000), headline("two", 2, -215_000, HEDGED), headline("three", 3, 50_000)]),
+};
+export const EDIT_NEWS_STREAM = stream({
+  ...EDITED,
+  news: news([
+    headline("two", 1, -215_000, { ...HEDGED, previous_rank: 2, because: { id: null, name: null, before: 0, after: 0, text: "Test: its own effect did not change." } }),
+    headline("one", 2, -100_000, { previous_rank: 1, because: { id: "alpha", name: "Test alpha", before: -400_000, after: -100_000, text: BECAUSE } }),
+    headline("three", 3, 50_000, { previous_rank: 3 }),
+  ]),
+});

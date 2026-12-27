@@ -8,7 +8,7 @@ import json
 import time
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import replace
-from datetime import date
+from datetime import UTC, date, datetime
 
 import pandas as pd
 import pytest
@@ -16,6 +16,8 @@ import pytest
 from plab import config, desk, market
 from plab.data import DownloadError
 from plab.runlog import Run
+from plab.shocks import Link
+from tests.test_ranking import make_shocks
 
 START, NEXT = pd.Timestamp(config.LIVE_START), pd.Timestamp("2026-12-24")
 
@@ -52,7 +54,9 @@ def clock():
 
 def make_desk(clock, rows=None, **kwargs):
     fetch = rows if callable(rows) else lambda: rows
-    settings = {"load": make_tables, "newest": lambda: "testhash"} | kwargs
+    settings = {"load": make_tables, "newest": lambda: "testhash",
+                "measure": lambda tables: replace(make_shocks(), snapshot=tables.snapshot),
+                "now": lambda: datetime(2026, 12, 28, 15, tzinfo=UTC)} | kwargs
     return desk.Desk(fetch_quotes=fetch, clock=clock, today=lambda: date(2026, 12, 28), **settings)
 
 
@@ -179,10 +183,11 @@ def test_an_edit_records_the_steps_that_ran_and_no_ai(d):
     d.set_weight("gold", 0.08, heard.append)
     record = d.runs[-1].record()
     assert [s["title"] for s in record["steps"]] == [
-        "Check the edit", "Move the cash", "Reprice the portfolio", "Check the result"]
+        "Check the edit", "Move the cash", "Reprice the portfolio", "Check the result",
+        "Check the records", "Rank the headlines", "Check the ranking"]
     assert record["status"] == "ok" and record["ai_calls"] == 0
     assert all(s["ms"] > 0 for s in record["steps"])
-    checks = record["steps"][-1]["checks"]
+    checks = record["steps"][3]["checks"]
     assert len(checks) == 6 and all(c["passed"] for c in checks)
     # Each step is announced when it starts and again when it ends, while the run is going
     assert [(h["step"]["id"], h["step"]["status"]) for h in heard][:4] == [
@@ -514,3 +519,134 @@ def test_an_answer_carries_its_own_run_even_when_actions_overlap(clock):
     names = ["Set Gold", "Set New York office", "Reset"] * 20
     assert all(a["run"]["action"].startswith(n) for a, n in zip(answers, names, strict=True))
     assert all(a["run"]["status"] != "running" for a in answers)
+
+
+# --- the news (Step D3) ------------------------------------------------------------------------
+
+
+def news(d):
+    return {i["id"]: i for i in d.latest()["news"]["items"]}
+
+
+def test_the_desk_opens_with_ranked_and_labelled_headlines(d):
+    shown = d.latest()["news"]
+    assert (shown["source"], shown["label"]) == ("sample", "Invented headlines")
+    assert "None of these events happened" in shown["note"]
+    assert [i["rank"] for i in shown["items"]] == list(range(1, len(shown["items"]) + 1))
+    assert all(i["invented"] and i["previous_rank"] is None for i in shown["items"])
+    json.dumps(shown, allow_nan=False)
+    titles = [s.title for s in d.runs[-1].steps]
+    assert titles[-4:] == [
+        "Check the records", "Measure the shocks", "Rank the headlines", "Check the ranking"]
+
+
+def test_an_edit_ranks_the_news_again_without_measuring_again(clock):
+    calls = []
+
+    def measure(tables):
+        calls.append(tables.snapshot)
+        return replace(make_shocks(), snapshot=tables.snapshot)
+
+    d = make_desk(clock, measure=measure)
+    before = news(d)
+    d.set_weight("microsoft", 0.0)
+    after = news(d)
+    assert calls == ["testhash"]
+    ms = after["microsoft-cloud"]
+    assert before["microsoft-cloud"]["score"] > 0 and ms["score"] == 0
+    assert ms["previous_rank"] == before["microsoft-cloud"]["rank"] < ms["rank"]
+    assert ms["because"]["id"] == "microsoft" and ms["because"]["after"] == 0
+    moved = sum(i["previous_rank"] != i["rank"] for i in after.values())
+    assert f"{moved} headlines changed place" in d.runs[-1].summary
+    assert d.runs[-1].record()["ai_calls"] == 0
+
+
+def test_a_refused_edit_leaves_the_news_as_it_was(d):
+    before = d.latest()["news"]
+    with pytest.raises(desk.EditRefused):
+        d.set_weight("gold", 0.9)
+    assert d.latest()["news"] == before
+
+
+def test_reset_returns_the_news_to_its_starting_order(d):
+    first = d.latest()["news"]["items"]
+    d.set_weight("microsoft", 0.0)
+    d.reset()
+    assert [i["id"] for i in d.latest()["news"]["items"]] == [i["id"] for i in first]
+
+
+def test_new_saved_data_measures_the_shocks_again(clock):
+    calls, newest = [], ["testhash"]
+
+    def measure(tables):
+        calls.append(tables.snapshot)
+        return replace(make_shocks(), snapshot=tables.snapshot)
+
+    d = make_desk(clock, quotes(volume=0), measure=measure, newest=lambda: newest[0],
+                  load=lambda: replace(make_tables(), snapshot=newest[0]))
+    newest[0] = "newhash"
+    d.refresh()
+    assert calls == ["testhash", "newhash"]
+
+
+def test_a_wrong_effect_or_quote_is_caught_and_nothing_changes(d, monkeypatch):
+    before = d.latest()
+    real = desk.ranking.effects
+    with monkeypatch.context() as m:
+        m.setattr(desk.ranking, "effects",
+                  lambda *a: {h: x + (h == "gold") for h, x in real(*a).items()})
+        with pytest.raises(desk.EditRefused, match="Listed holdings"):
+            d.set_weight("office", 0.03)
+    first, *rest = d.headlines
+    d.headlines = (replace(first, reading=replace(first.reading, quote="never said")), *rest)
+    with pytest.raises(desk.EditRefused, match="Every record"):
+        d.set_weight("office", 0.03)
+    after = d.latest()
+    assert (after["portfolio"], after["news"]) == (before["portfolio"], before["news"])
+
+
+def test_a_wrong_score_or_order_is_caught(d, monkeypatch):
+    """The scores are worked out again from the effects, not read back from the ranking."""
+    real = desk.ranking.rank
+
+    def wrong(change):
+        def rank(*a, **k):
+            r = real(*a, **k)
+            return replace(r, items=change(r.items))
+        return rank
+
+    for change in (lambda items: items[1:2] + items[:1] + items[2:],
+                   lambda items: (replace(items[0], score=items[0].score * 1.01), *items[1:])):
+        monkeypatch.setattr(desk.ranking, "rank", wrong(change))
+        with pytest.raises(desk.EditRefused, match="Scores"):
+            d.set_weight("office", 0.03)
+
+
+def test_a_shock_no_price_can_take_is_refused_without_the_inner_message(d):
+    d.shocks = replace(d.shocks, sizes=d.shocks.sizes | {"equities": (1.0, 1.0, 1.5)})
+    with pytest.raises(desk.EditRefused, match="could not be ranked") as refused:
+        d.set_weight("office", 0.03)
+    assert "SPY" not in str(refused.value)
+
+
+def test_a_malformed_record_is_refused_before_it_is_priced(d):
+    first, *rest = d.headlines
+    d.headlines = (replace(first, reading=replace(first.reading, severity=1.0)), *rest)
+    with pytest.raises(desk.EditRefused, match="Every record"):
+        d.set_weight("office", 0.03)
+    assert d.runs[-1].steps[-1].title == "Check the records"
+
+
+def test_ages_are_measured_from_the_opening_and_the_facts_are_right(clock):
+    times = iter([datetime(2026, 12, 28, 15, tzinfo=UTC), datetime(2026, 12, 28, 23, tzinfo=UTC)])
+    links = {"GLD": Link(1.0, 5.0, 156, True), "TLT": Link(1.0, 1.0, 156, False)}
+    d = make_desk(clock, now=lambda: next(times),
+                  measure=lambda t: replace(make_shocks(rates=links), snapshot=t.snapshot))
+    assert news(d)["shares-slide"]["age_hours"] == 1
+    facts = dict(d.runs[-1].steps[-3].facts)
+    assert facts["Links measured"] == "2, over 156 weeks"
+    assert facts["Reliable enough to use"] == "1" and facts["Shortest history"] == "2,500 days"
+    d.set_weight("microsoft", 0.0)
+    assert news(d)["shares-slide"]["age_hours"] == 1
+    moved = sum(i["previous_rank"] != i["rank"] for i in news(d).values())
+    assert dict(d.runs[-1].steps[-2].facts)["Changed place"] == str(moved)

@@ -5,6 +5,7 @@
 import { Fragment, useEffect, useRef, useState } from "react";
 import { nextSort, sortRows, type Holding, type Portfolio, type Sort, type SortKey } from "@/lib/desk";
 import { dollars, pct, plural, signedPct } from "@/lib/format";
+import { shortDollars } from "@/lib/news";
 import { AddHolding } from "./add-holding";
 import { Change } from "./parts";
 import { ADD, type Refusal } from "./use-desk";
@@ -27,8 +28,15 @@ interface Props {
   rows: Holding[];
   filter: string | null;
   clearFilter: () => void;
+  /** The row the arrow keys start from. */
   selected: Holding;
+  /** The row to mark, because its card is open or its weight is being edited. */
+  current: string | null;
+  /** What the open headline does to each holding, in the server's figures; null when none is open. */
+  effects: Map<string, number> | null;
   select: (id: string) => void;
+  /** The arrow keys: the open card follows, but a closed one stays closed. */
+  move: (id: string) => void;
   editing: string | null;
   edit: (id: string) => void;
   stopEditing: () => void;
@@ -38,7 +46,7 @@ interface Props {
 }
 
 export function Holdings(props: Props) {
-  const { portfolio, before, filter, selected, select, editing, edit, stopEditing, setWeight, refusal, busy } = props;
+  const { portfolio, before, filter, selected, current, effects, select, move, editing, edit, stopEditing, setWeight, refusal, busy } = props;
   const [sort, setSort] = useState<Sort | null>(null);
   const rows = sortRows(props.rows, sort);
 
@@ -59,7 +67,7 @@ export function Holdings(props: Props) {
       event.preventDefault(); // the row moves, not the scroll position
       const next = rows[rows.findIndex((r) => r.id === selected.id) + step];
       if (next) {
-        select(next.id);
+        move(next.id);
         nameButton(next.id)?.focus();
       }
     } else if (event.key.toLowerCase() === "e" && !selected.cash) {
@@ -78,7 +86,7 @@ export function Holdings(props: Props) {
     const added = await setWeight(id, weight, ADD);
     if (added) {
       props.clearFilter(); // the new row may belong to a class that is not shown
-      select(id);
+      move(id); // not select, which would open its card over the news it has just re-ordered
       focusNext.current = id;
     }
     return added;
@@ -89,7 +97,7 @@ export function Holdings(props: Props) {
       <header>
         <h2 id="holdings">Holdings<small>{filter ? `${rows.length} of ${portfolio.rows.length}` : portfolio.rows.length}</small></h2>
         {filter ? <button className="chip" onClick={props.clearFilter}>{filter} only <span aria-hidden="true">✕</span><span className="sr">, show all</span></button> : null}
-        <p className="keys">Click a weight to change it</p>
+        <p className="keys">{effects ? `${plural(effects.size, "holding")} affected by this headline` : "Click a weight to change it"}</p>
         <AddHolding available={portfolio.available} add={add} busy={busy}
           refused={refusal?.where === ADD ? refusal.reason : null} />
       </header>
@@ -112,13 +120,15 @@ export function Holdings(props: Props) {
           </thead>
           <tbody>
             {rows.map((r) => {
-              const on = r.id === selected.id, tab = on ? 0 : -1;
+              const on = r.id === current, tab = r.id === selected.id ? 0 : -1;
+              const effect = effects?.get(r.id);
               return (
                 <Fragment key={r.id}>
-                  <tr className={on ? "on" : undefined} data-edited={r.edited || undefined} onClick={() => select(r.id)}>
+                  <tr className={on ? "on" : undefined} data-edited={r.edited || undefined} data-hit={effect !== undefined || undefined} onClick={() => select(r.id)}>
                     <th scope="row">
                       <button id={`holding-${r.id}`} className="name" tabIndex={tab} aria-current={on || undefined}>{r.name}</button>
                       {r.terms === "invented" ? <span className="tag" title="A private holding or contract whose terms were made up for this model">invented</span> : null}
+                      {effect === undefined ? null : <span className="hit"><span className="sr">, this headline: </span><Change by={effect}>{shortDollars(effect)}</Change></span>}
                       {r.edited ? <span className="tag changed">{editNote(r, before)}</span> : null}
                     </th>
                     <td>{r.asset_class}</td>

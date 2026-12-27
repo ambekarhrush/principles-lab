@@ -429,7 +429,7 @@ LIVE_LINK_MIN_T: Final[float] = 2.0  # a link less reliable than this is zero
 LIVE_UNLINKED: Final[tuple[str, ...]] = ("INDIRLTLT01STM",)  # monthly, so no weekly link exists
 LIVE_PROPERTY_PASS_THROUGH: Final[float] = 0.5  # of a property-share move, for buildings (assumed)
 LIVE_NEWS_HALF_LIFE_HOURS: Final[float] = 12.0  # assumed
-LIVE_EFFECT_MIN: Final[float] = 0.50  # dollars: a smaller effect on a holding is not listed
+LIVE_EFFECT_MIN: Final[float] = 0.50  # dollars: smaller effects are left out, of the net too
 
 # The dashboard (P13, P17, Step D2). Weight changes are paid from or into this holding.
 LIVE_CASH_HOLDING: Final[str] = "tbills"

@@ -33,11 +33,13 @@ def test_the_portfolio_and_the_run_that_opened_it(client):
 
 def test_an_edit_streams_its_steps_then_the_new_portfolio(client):
     sent = lines(client.post("/live/weight", json={"holding": "gold", "weight": 0.08}))
-    assert [s["type"] for s in sent] == ["step"] * 8 + ["done"]  # four steps, start and end
+    assert [s["type"] for s in sent] == ["step"] * 14 + ["done"]  # seven steps, start and end
     done = sent[-1]
     gold = next(r for r in done["portfolio"]["rows"] if r["id"] == "gold")
     assert gold["weight"] == pytest.approx(0.08)
-    assert client.get("/live").json()["portfolio"] == done["portfolio"]
+    body = client.get("/live").json()
+    assert (body["portfolio"], body["news"]) == (done["portfolio"], done["news"])
+    assert done["news"]["source"] == "sample"
 
 
 def test_a_refused_edit_says_why_and_returns_the_same_portfolio(client):

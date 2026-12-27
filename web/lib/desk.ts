@@ -1,6 +1,8 @@
 // What the dashboard's server sends (plab/desk.py, plab/runlog.py, api/live.py), and the few pure
-// functions the page needs to show it. No portfolio maths here: values, weights and changes are
+// functions the page needs to show it. The news has its own file, news.ts. No portfolio maths here: values, weights and changes are
 // the server's; the page sorts, filters and formats them.
+
+import type { News } from "./news";
 
 export type Kind = "data" | "maths" | "check" | "ai";
 export type Status = "running" | "ok" | "refused" | "failed";
@@ -76,7 +78,8 @@ export interface Portfolio {
   warnings: string[];
 }
 
-export interface Payload { run: Run; portfolio: Portfolio }
+/** `news` is left out by a server that has none to rank; the page then shows no news column. */
+export interface Payload { run: Run; portfolio: Portfolio; news?: News | null }
 
 /** The lines of an action's stream. */
 export type Line =

@@ -29,3 +29,6 @@ export function StatusMark({ status, word = false }: { status: Status; word?: bo
 
 const KIND: Record<Kind, string> = { data: "Data", maths: "Maths", check: "Check", ai: "AI" };
 export const KindTag = ({ kind }: { kind: Kind }) => <span className={`kind ${kind}`}>{KIND[kind]}</span>;
+
+/** On every made-up headline, so that no single row can pass for real news. */
+export const InventedNews = () => <span className="tag fake">invented</span>;

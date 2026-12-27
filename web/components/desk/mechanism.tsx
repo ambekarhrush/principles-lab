@@ -1,6 +1,6 @@
 "use client";
 // The mechanism panel: the latest run, exactly as the server recorded it (plab/runlog.py).
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { mainStep, reasonOf, type Run, type Step } from "@/lib/desk";
 import { duration, plural } from "@/lib/format";
 import { KindTag, StatusMark } from "./parts";
@@ -11,6 +11,17 @@ export function Mechanism({ run }: { run: Run }) {
   const [chosen, setChosen] = useState<number | null>(null);
   const open = run.steps.find((s) => s.id === chosen) ?? mainStep(run);
   const reason = reasonOf(run);
+
+  // Keep the open step in view when there are more steps than fit. Only the list is scrolled:
+  // scrollIntoView would also move the page on a phone.
+  const list = useRef<HTMLOListElement>(null);
+  useEffect(() => {
+    const box = list.current, row = box?.querySelector('[aria-expanded="true"]')?.parentElement;
+    if (!box || !row) return;
+    const above = row.offsetTop - box.scrollTop, below = above + row.offsetHeight - box.clientHeight;
+    if (above < 0) box.scrollTop += above;
+    else if (below > 0) box.scrollTop += below;
+  }, [open?.id]);
 
   return (
     <section className="mechanism" aria-labelledby="mechanism">
@@ -30,7 +41,7 @@ export function Mechanism({ run }: { run: Run }) {
       </header>
       {open ? (
         <div className="record">
-          <ol>
+          <ol ref={list}>
             {run.steps.map((s) => (
               <li key={s.id}>
                 <button aria-expanded={s.id === open.id} aria-controls="step-record" onClick={() => setChosen(s.id)}>
@@ -44,15 +55,15 @@ export function Mechanism({ run }: { run: Run }) {
               </li>
             ))}
           </ol>
-          <StepRecord step={open} result={open === run.steps.at(-1) && !open.checks.length ? run.summary : ""} />
+          <StepRecord step={open} result={open === run.steps.at(-1) ? run.summary : ""} />
         </div>
       ) : <p className="quiet">This run needed no steps.</p>}
     </section>
   );
 }
 
-/** What one step worked with and what it checked. A last step with no checks to list, such
-    as a refresh that found nothing newer, shows the run's outcome instead. */
+/** What one step worked with and what it checked. The last step also gives the run's outcome
+    in full, which the header may have to cut short. */
 function StepRecord({ step, result }: { step: Step; result: string }) {
   const passed = step.checks.filter((c) => c.passed).length;
   return (
@@ -62,6 +73,8 @@ function StepRecord({ step, result }: { step: Step; result: string }) {
         {step.checks.length ? <small>{passed} of {plural(step.checks.length, "check")} passed</small> : null}
       </h3>
       {step.status === "refused" || step.status === "failed" ? <p className="why"><b>Why it stopped:</b> {step.detail}</p> : null}
+      {/* In full here, because the list may have to cut it short. */}
+      {step.status === "ok" && step.detail && !result && !step.checks.length ? <p className="why">{step.detail}</p> : null}
       {result ? <p className="why"><b>Result:</b> {result}</p> : null}
       {step.facts.length ? (
         <dl className="facts" data-many={step.facts.length > 6 || undefined}>

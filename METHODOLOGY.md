@@ -340,6 +340,22 @@ The dashboard's portfolio (P13, `plab/valuation.py`) is separate from the back-t
 
 Known limits: payments are yearly; the yield curve is one point per contract; one volatility is used for all strikes, plus a fixed premium for the put; India's yield is monthly; cash received is not modelled, so the terms stop at 2027-06-23.
 
+## News ranking
+
+Rules: P14 and P15. Code: `plab/shocks.py`, `plab/ranking.py`.
+
+**Size.** For driver $d$ and severity 1, 2 or 3: the 50th, 90th or 99th percentile of $|\Delta x_d|$ over ten years of daily moves. $\Delta$ is a percentage for prices and indices, and points for yields, spreads and volatility.
+
+**Links.** For every other market $m$, over the last 156 complete weeks ending on Friday: $\Delta x_m = a + b_{dm}\,\Delta x_d + e$. The slope $b_{dm}$ is used only if $|t| \ge 2$ with at least 104 weeks; otherwise it is zero. With two drivers, each other market takes the larger implied move.
+
+**Effect.** $e_h = V_h(\text{market after the moves}) - V_h(\text{market now})$ for each holding $h$, using the valuation engine above. Under a property headline, a building moves by half the move in property shares instead. Effects under $0.50 are left out.
+
+**Score.** $\dfrac{|\sum_h e_h|}{\sum_h V_h} \times 0.5^{\,\text{age in hours}/12}$
+
+**Worked example.** "US shares tumble" is equities, down, severity 3: SPY −4.20%. The S&P 500 holding of $6,047,301 changes by −$254,034, and the put, with volatility up 6.29 points, by +$386,741. Over all 23 holdings affected, the net is −$1,791,789, or 1.785% of $100,362,857. One hour old: 1.785% × 0.944 = 1.685%.
+
+**Limits.** Links are recent averages, not causes. They are sensitive to the day a week ends on, and weekly slopes are applied to daily moves. The half-life and the building rule are assumed.
+
 ## AI analyst and tools
 
 Rules in [P11](PRINCIPLES.md#p11-the-ai-explains-it-never-invents); code in `plab/tools.py`, `agent/` and `mcp_server/`; ask with `make ask Q="..."`, serve the tools with `make mcp`. Model: DeepSeek `deepseek-flash`, reasoning at high effort (settings in `plab/config.py`).

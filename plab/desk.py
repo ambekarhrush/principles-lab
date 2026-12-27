@@ -1,10 +1,11 @@
-"""The working portfolio behind the dashboard: open, edit, refresh, reset (P13, P17, Step D2).
+"""The working portfolio behind the dashboard: open, edit, refresh, reset (P13, P17, Steps D2-D3).
 
 One `Desk` holds the units on screen and the market they are valued on. Every action is a
 recorded run (`plab.runlog`), and each works on a copy: the portfolio on screen is replaced only
 after the last check passes, so a refused or failed action leaves it exactly as it was.
 
-A weight change is paid from cash or into it, so it never changes the total value.
+A weight change is paid from cash or into it, so it never changes the total value. Every change
+ranks the headlines again (`plab.ranking`), with the same rule: nothing is shown until checked.
 """
 
 from __future__ import annotations
@@ -17,9 +18,9 @@ from collections import Counter, deque
 from collections.abc import Callable
 from contextlib import contextmanager
 from dataclasses import asdict
-from datetime import date
+from datetime import UTC, date, datetime
 
-from plab import config, data, holdings, market
+from plab import config, data, holdings, market, ranking, sample_news, shocks
 from plab.runlog import Emit, Refused, Run, Step
 from plab.valuation import Market, ValuationError, value
 
@@ -43,9 +44,15 @@ class Desk:
         fetch_quotes: Callable[[], list[dict]] = market.fetch_quotes,
         clock: Callable[[], float] = time.monotonic,
         today: Callable[[], date] = date.today,
+        measure: Callable[[market.Tables], shocks.Shocks] = shocks.measure,
+        now: Callable[[], datetime] = lambda: datetime.now(UTC),
     ):
         self._load, self._newest, self._fetch = load, newest, fetch_quotes
-        self._clock, self._today = clock, today
+        self._clock, self._today, self._measure = clock, today, measure
+        self.opened = now()  # the invented headlines are dated, and their ages measured, from here
+        self.headlines = sample_news.headlines(self.opened)
+        self.shocks: shocks.Shocks | None = None
+        self.news: ranking.Ranking | None = None
         self.runs: deque[Run] = deque(maxlen=config.LIVE_RUNS_KEPT)
         self.version = 0
         self._quotes: tuple[float, list[dict]] | None = None  # when fetched, and the rows
@@ -62,7 +69,8 @@ class Desk:
                 step.detail = (f"{len(self.start)} holdings at their target weights on "
                                f"{config.LIVE_START}")
             self._commit(run, dict(self.start), tables, market.at(tables))
-            run.finish(f"{len(self.start)} holdings valued at {_money(self.book.total)}")
+            run.finish(f"{len(self.start)} holdings valued at {_money(self.book.total)}, "
+                       f"{len(self.news.items)} headlines ranked")
 
     # --- actions -------------------------------------------------------------------------
 
@@ -114,13 +122,15 @@ class Desk:
                                             f"{units.get(holding, 0):,.4f}")
                 step.fact("T-bills, units", f"{self.units[CASH]:,.4f} → {units[CASH]:,.4f}")
             self._commit(run, units, self.tables, self.market, (holding, target, left))
-            run.finish(f"{name} is now {weight:.2%}; the total did not change" if weight
-                       else f"{name} removed; its value moved to cash")
+            done = (f"{name} is now {weight:.2%}; the total did not change" if weight
+                    else f"{name} removed; its value moved to cash")
+            run.finish(f"{done}; {self._moved()}")
 
     def reset(self, emit: Emit | None = None) -> None:
         with self._run("Reset to the starting portfolio", emit) as run:
             self._commit(run, dict(self.start), self.tables, self.market)
-            run.finish(f"Back to the starting units, on prices for {self.market.day}")
+            run.finish(f"Back to the starting units, on prices for {self.market.day}; "
+                       f"{self._moved()}")
 
     def refresh(self, emit: Emit | None = None) -> None:
         """Bring prices up to the latest quotes: one request for every ticker."""
@@ -147,7 +157,7 @@ class Desk:
                     step.detail = f"No ticker has traded since the close of {saved.day}"
             if quoted.market or tables is not self.tables:
                 self._commit(run, dict(self.units), tables, quoted.market or saved)
-                run.finish(f"Portfolio valued on prices for {self.market.day}")
+                run.finish(f"Portfolio valued on prices for {self.market.day}; {self._moved()}")
             else:
                 run.finish("No newer prices: nothing has traded on the date of the quotes. "
                            f"Prices on screen are from {self.market.day}"
@@ -168,7 +178,9 @@ class Desk:
 
     def latest(self) -> dict:
         with self._lock:
-            return {"run": self.runs[-1].record(), "portfolio": self.view()}
+            news = ranking.view(self.news, self.book) | {
+                "source": "sample", "label": sample_news.LABEL, "note": sample_news.NOTE}
+            return {"run": self.runs[-1].record(), "portfolio": self.view(), "news": news}
 
     # --- shared steps ----------------------------------------------------------------------
 
@@ -185,6 +197,10 @@ class Desk:
     @staticmethod
     def _zero(x: float) -> float:
         return 0.0 if abs(x) <= config.LIVE_BOOK_TOLERANCE else x
+
+    def _moved(self) -> str:
+        n = self.news.moved()
+        return f"{n} headline{'' if n == 1 else 's'} changed place"
 
     def _load_step(self, run: Run) -> market.Tables:
         with run.step("Load saved market data", "data") as step:
@@ -237,13 +253,86 @@ class Desk:
                 step.fact(method, f"{count} holding{'s' if count > 1 else ''}, {_money(worth)}")
         with run.step("Check the result", "check") as step:
             self._check(step, book, now, edit)
-            failed = [c["name"] for c in step.checks if not c["passed"]]
-            if failed:
-                raise EditRefused(f"a check failed ({'; '.join(failed)}), so nothing was changed")
-            step.detail = f"{len(step.checks)} of {len(step.checks)} passed"
+            self._all_passed(step)
+        measured, news = self._rank(run, tables, book, now)
         self.units, self.tables, self.market = units, tables, now
         self.book, self.before, self.compared_with = book, before, previous.day if before else None
+        self.shocks, self.news = measured, news
         self.version += 1
+
+    @staticmethod
+    def _all_passed(step: Step) -> None:
+        failed = [c["name"] for c in step.checks if not c["passed"]]
+        if failed:
+            raise EditRefused(f"a check failed ({'; '.join(failed)}), so nothing was changed")
+        step.detail = f"{len(step.checks)} of {len(step.checks)} passed"
+
+    def _rank(self, run: Run, tables: market.Tables, book: holdings.Book,
+              now: Market) -> tuple[shocks.Shocks, ranking.Ranking]:
+        """Order the headlines by what each would do to this portfolio (P14, P15)."""
+        with run.step("Check the records", "check") as step:
+            broken = []
+            for h in self.headlines:
+                try:
+                    ranking.check_reading(h)
+                except ValueError as error:
+                    broken.append(f"{h.id}: {error}")
+            step.check("Every record follows the rules and quotes its headline",
+                       "; ".join(broken) or f"{len(self.headlines)} records", not broken)
+            self._all_passed(step)
+        measured = self.shocks
+        if measured is None or measured.snapshot != tables.snapshot:
+            with run.step("Measure the shocks", "maths") as step:
+                measured = self._measure(tables)
+                links = [k for found in measured.links.values() for k in found.values()]
+                step.detail = f"{len(measured.sizes)} drivers, from saved history"
+                step.fact("Size of a move", f"daily moves, up to {config.LIVE_SHOCK_YEARS} years")
+                step.fact("Shortest history", f"{min(measured.days.values()):,} days")
+                step.fact("Links measured", f"{len(links):,}, over {config.LIVE_LINK_WEEKS} weeks")
+                step.fact("Reliable enough to use", f"{sum(k.reliable for k in links):,}")
+        with run.step("Rank the headlines", "maths") as step:
+            try:
+                news = ranking.rank(self.headlines, book, now, measured, self.opened, self.news)
+            except ValueError:  # a move that a price or a contract cannot take
+                log.exception("ranking failed")  # the detail stays in the server's log
+                raise EditRefused("the headlines could not be ranked on these holdings, so "
+                                  "nothing was changed") from None
+            step.detail = f"{len(news.items)} headlines, each against {len(book.rows)} holdings"
+            step.fact("Score", "net change ÷ portfolio × freshness")
+            if self.news:
+                step.fact("Changed place", str(news.moved()))
+        with run.step("Check the ranking", "check") as step:
+            self._check_news(step, news, book)
+            self._all_passed(step)
+        return measured, news
+
+    @staticmethod
+    def _check_news(step: Step, news: ranking.Ranking, book: holdings.Book) -> None:
+        # A listed holding must change by its value × its ticker's move: no valuation engine.
+        gap, count = 0.0, 0
+        for item in news.items:
+            for r in book.rows:
+                _, _, _, _, method, terms = holdings.HOLDINGS[r.id][:6]
+                if method == "market":
+                    move = item.moves.get(terms["ticker"])
+                    expected = r.value * move.size if move else 0.0
+                    gap = max(gap, abs(item.effects.get(r.id, 0.0) - expected))
+                    count += 1
+        # Effects under this size are left out of the list, so a gap can be as large as that.
+        step.check("Listed holdings change by value × move",
+                   f"{count} recomputed, largest difference ${gap:,.2f}",
+                   gap <= config.LIVE_EFFECT_MIN)
+        # Worked out again from the listed effects and the values on screen.
+        total = sum(r.value for r in book.rows)
+        again = [abs(sum(i.effects.values())) / total * 2 ** (
+                 -max((news.as_of - i.headline.published).total_seconds(), 0)
+                 / 3600 / config.LIVE_NEWS_HALF_LIFE_HOURS) for i in news.items]
+        gap = max(abs(a - i.score) * total for a, i in zip(again, news.items, strict=True))
+        falling = all(a >= b - config.LIVE_BOOK_TOLERANCE / total
+                      for a, b in zip(again, again[1:], strict=False))
+        step.check("Scores and order are right when worked out again",
+                   f"{again[0]:.2%} down to {again[-1]:.2%}, largest difference ${gap:,.4f}",
+                   falling and gap <= config.LIVE_BOOK_TOLERANCE)
 
     def _check(self, step: Step, book: holdings.Book, now: Market, edit) -> None:
         """Compare the repriced portfolio with figures worked out another way."""

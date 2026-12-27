@@ -120,13 +120,15 @@ When one driver moves, others tend to move too. For each listed holding and each
 
 For a 0.10-point rise in the 10-year yield:
 
-| | Average move | Reliable? |
-| --- | --- | --- |
-| Long Treasuries (TLT) | −1.47% | Yes |
-| Gold | −0.73% | Yes |
-| Commodities | +0.62% | Yes |
-| S&P 500 | −0.14% | **No: set to zero** |
-| Emerging-market shares | −0.31% | **No: set to zero** |
+| | Average move | Reliable? | First version of this table |
+| --- | --- | --- | --- |
+| Long Treasuries (TLT) | −1.40% | Yes | −1.47% |
+| Commodities | +0.73% | Yes | +0.62% |
+| Gold | −0.21% | **No: set to zero** | −0.73%, reliable |
+| S&P 500 | +0.23% | **No: set to zero** | −0.14%, not reliable |
+| Emerging-market shares | +0.10% | **No: set to zero** | −0.31%, not reliable |
+
+*Corrected 2026-12-27 (Step D3).* The first version did not say which day a week ends on, and its figures match weeks ending on Wednesday. The code uses weeks ending on Friday, fixed before any ranking was seen. The gold link depends on that choice, so it is weak evidence either way: 201 of the 624 links measured change between reliable and not with the day chosen.
 
 These are averages from recent history, not causes or forecasts.
 
