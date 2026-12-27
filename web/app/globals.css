@@ -190,6 +190,7 @@ form.ask .bar-row { display: flex; justify-content: space-between; align-items: 
 .btn.ghost:hover { border-color: var(--ink); background: transparent; }
 .btn:disabled { opacity: 0.5; cursor: not-allowed; }
 .err { color: var(--loss); font-size: 14px; }
+.correction { border-left: 3px solid var(--warn); padding-left: 14px; margin: 24px 0; font-size: 15px; }
 
 /* evaluation band: light since the redesign, a soft panel rather than a dark one */
 .deep { background: var(--soft); color: var(--ink); }

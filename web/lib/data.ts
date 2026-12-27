@@ -156,6 +156,7 @@ export type BriefItem = {
   numbers_traced: number;
   text: string; reason: string; data: { as_of?: string; passed?: boolean; checks_not_run?: string[] };
   calls?: Call[]; matched?: [string, string, string][]; model?: string; cost?: number;
+  correction: { date: string; text: string } | null;
 };
 
 export type Brief = {
