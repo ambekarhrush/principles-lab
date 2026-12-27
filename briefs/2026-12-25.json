@@ -412,5 +412,9 @@
     ],
     "downloaded_at": "2026-12-26T16:57:17.404338Z"
   },
-  "written_at": "2026-12-26T16:57:17Z"
+  "written_at": "2026-12-26T16:57:17Z",
+  "correction": {
+    "date": "2026-12-27",
+    "text": "US markets were closed on 2026-12-25. The price vendor repeated the previous close with no trading volume, and the system treated it as a trading day. The day's move below did not happen, and the other figures include one day too many. The last real close was 2026-12-24, covered by the brief before this one. Days on which no fund traded are now dropped."
+  }
 }

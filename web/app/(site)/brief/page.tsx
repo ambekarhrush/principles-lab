@@ -45,7 +45,16 @@ function Card({ b }: { b: BriefItem }) {
       </div>
     );
   }
-  return <AnswerCard answer={asAnswer(b)} stored snapshot={b.snapshot} badges={<Badges b={b} />} />;
+  return (
+    <>
+      {b.correction ? (
+        <p className="correction" role="note">
+          <b>Correction, {b.correction.date}.</b> {b.correction.text} The original text is unchanged.
+        </p>
+      ) : null}
+      <AnswerCard answer={asAnswer(b)} stored snapshot={b.snapshot} badges={<Badges b={b} />} />
+    </>
+  );
 }
 
 export default function BriefPage() {
@@ -88,6 +97,7 @@ export default function BriefPage() {
                 <summary>
                   <b>{b.date}</b> · {b.status === "no_brief" ? `No brief: ${b.reason}` : b.headline}
                   {b.status === "facts_only" ? " (facts only)" : ""}
+                  {b.correction ? " (corrected)" : ""}
                 </summary>
                 <Card b={b} />
               </details>

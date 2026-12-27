@@ -263,6 +263,13 @@ def test_briefs_are_exported_newest_first_with_the_run_log(tmp_path, monkeypatch
     export.check_no_prices(out)
 
 
+def test_the_christmas_brief_is_published_with_its_correction():
+    out = {b["date"]: b for b in export.briefs(export.ROOT / config.BRIEF_DIR)["briefs"]}
+    assert "markets were closed" in out["2026-12-25"]["correction"]["text"]
+    assert "slipped 0.010%" in out["2026-12-25"]["text"]  # what was published is not rewritten
+    assert out["2026-12-24"]["correction"] is None
+
+
 def test_no_briefs_yet_is_an_empty_archive_not_an_error(tmp_path):
     out = export.briefs(tmp_path / "briefs")
     assert out["briefs"] == [] and out["runs"]["total"] == 0

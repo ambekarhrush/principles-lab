@@ -747,7 +747,8 @@ def _search_cost(runs: list[Path]) -> dict:
 
 def briefs(folder: Path) -> dict:
     """The morning-brief archive (Step 11), newest first. The newest config.BRIEF_ARCHIVE_FULL
-    keep their tool calls, for the citation chips; older ones keep the text and headline. The
+    keep their tool calls, for the citation chips; older ones keep the text and headline. A
+    brief found wrong after publication keeps its text and carries a dated correction. The
     run log is summarised as written, so the page can say how many scheduled runs there were
     and what each produced (the evidence for "runs unattended")."""
     folder = Path(folder)
@@ -759,7 +760,8 @@ def briefs(folder: Path) -> dict:
         item = {"date": b["date"], "snapshot": b.get("snapshot", ""), "status": b["status"],
                 "headline": first.strip("* "), "text": b.get("text", ""),
                 "numbers_traced": b.get("numbers_traced", len(b.get("matched", []))),
-                "reason": b.get("reason", ""), "data": b.get("data", {})}
+                "reason": b.get("reason", ""), "data": b.get("data", {}),
+                "correction": b.get("correction")}
         if i < config.BRIEF_ARCHIVE_FULL:
             item.update({"calls": [{"id": c["id"], "tool": c["tool"], "inputs": c["inputs"],
                                     "error": c["result"].get("error"),
