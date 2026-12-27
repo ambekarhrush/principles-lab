@@ -1,0 +1,426 @@
+{
+  "date": "2026-12-21",
+  "snapshot": "1d1e5da54fe88a3c",
+  "status": "verified",
+  "text": "**All Weather fell 0.48% on the day while 60/40 rose 0.23% [T1], leaving the portfolio 4.83 points behind for the year [T2].**\n\n- **Day and year.** Over 2026-12-18 to 2026-12-21: -0.48% against +0.23% for 60/40, an active -0.71 points [T1]. Year to date: -0.36% against +4.46%, an active -4.83 points [T2].\n- **Risk now.** Annualised volatility 9.77%, EWMA 7.62%, gross 1.79x, one-day 99% historical VaR 1.87% of NAV [T3]. The largest contributor is TIP at 1.65 points, a 16.9% share [T3]; the tool lists only the largest contributions, so they do not sum to volatility [T3].\n- **Since 2026-12-14.** Annualised volatility eased from 9.91% to 9.77%, a total of -14.4bp: holdings +4.19bp, markets -18.6bp [T4].\n- **Regime.** No label for 2026-11: growth falling, inflation direction unknown [T5].\n\nBack-test, not live; figures are after costs and financing [T1, T2]. Regime inputs come from the 2026-10-01 data month [T5].",
+  "numbers_traced": 22,
+  "calls": [
+    {
+      "id": "T1",
+      "tool": "get_performance",
+      "inputs": {
+        "strategy": "environment_risk_parity",
+        "start": "2026-12-21"
+      },
+      "result": {
+        "tool": "get_performance",
+        "as_of": "2026-12-21",
+        "snapshot_hash": "1d1e5da54fe88a3c",
+        "source": "plab.metrics on the Step 4 back-test",
+        "inputs": {
+          "strategy": "environment_risk_parity",
+          "start": "2026-12-21"
+        },
+        "data": {
+          "strategy": {
+            "start": "2026-12-18",
+            "end": "2026-12-21",
+            "total_return": -0.00475293,
+            "cagr": -0.440129,
+            "volatility": null,
+            "sharpe": null,
+            "sortino": -15.8745,
+            "max_drawdown": {
+              "depth": -0.00475293,
+              "peak": "2026-12-18",
+              "trough": "2026-12-21",
+              "recovery": null
+            },
+            "calmar": -92.6016,
+            "hit_rate": null,
+            "months": 0,
+            "worst_month": null,
+            "best_month": null
+          },
+          "benchmark": {
+            "start": "2026-12-18",
+            "end": "2026-12-21",
+            "total_return": 0.0023208,
+            "cagr": 0.326084,
+            "volatility": null,
+            "sharpe": null,
+            "sortino": null,
+            "max_drawdown": {
+              "depth": 0.0,
+              "peak": "2026-12-18",
+              "trough": "2026-12-18",
+              "recovery": "2026-12-18"
+            },
+            "calmar": null,
+            "hit_rate": null,
+            "months": 0,
+            "worst_month": null,
+            "best_month": null
+          },
+          "benchmark_name": "sixty_forty",
+          "active_total_return": -0.00707373,
+          "period": {
+            "start": "2026-12-18",
+            "end": "2026-12-21"
+          },
+          "adds_up": "active_total_return is the strategy's total_return minus the benchmark's; cagr and volatility are a year, total_return covers the whole period",
+          "note": "after costs and financing; total_return is for the whole period, cagr a year; active_total_return is total_return minus the benchmark's, over the whole period, not a year"
+        }
+      }
+    },
+    {
+      "id": "T2",
+      "tool": "get_performance",
+      "inputs": {
+        "strategy": "environment_risk_parity",
+        "start": "2026-01-01"
+      },
+      "result": {
+        "tool": "get_performance",
+        "as_of": "2026-12-21",
+        "snapshot_hash": "1d1e5da54fe88a3c",
+        "source": "plab.metrics on the Step 4 back-test",
+        "inputs": {
+          "strategy": "environment_risk_parity",
+          "start": "2026-01-01"
+        },
+        "data": {
+          "strategy": {
+            "start": "2025-12-31",
+            "end": "2026-12-21",
+            "total_return": -0.00364685,
+            "cagr": -0.00375195,
+            "volatility": 0.0854252,
+            "sharpe": -0.45566,
+            "sortino": -0.601481,
+            "max_drawdown": {
+              "depth": -0.0774436,
+              "peak": "2026-05-11",
+              "trough": "2026-11-20",
+              "recovery": null
+            },
+            "calmar": -0.0484475,
+            "hit_rate": 0.545455,
+            "months": 11,
+            "worst_month": -0.0477499,
+            "best_month": 0.0354557
+          },
+          "benchmark": {
+            "start": "2025-12-31",
+            "end": "2026-12-21",
+            "total_return": 0.0446143,
+            "cagr": 0.0459316,
+            "volatility": 0.0994409,
+            "sharpe": 0.112861,
+            "sortino": 0.160256,
+            "max_drawdown": {
+              "depth": -0.0697904,
+              "peak": "2026-08-13",
+              "trough": "2026-11-20",
+              "recovery": null
+            },
+            "calmar": 0.658136,
+            "hit_rate": 0.545455,
+            "months": 11,
+            "worst_month": -0.0388978,
+            "best_month": 0.0621574
+          },
+          "benchmark_name": "sixty_forty",
+          "active_total_return": -0.0482611,
+          "period": {
+            "start": "2025-12-31",
+            "end": "2026-12-21"
+          },
+          "adds_up": "active_total_return is the strategy's total_return minus the benchmark's; cagr and volatility are a year, total_return covers the whole period",
+          "note": "after costs and financing; total_return is for the whole period, cagr a year; active_total_return is total_return minus the benchmark's, over the whole period, not a year"
+        }
+      }
+    },
+    {
+      "id": "T3",
+      "tool": "get_risk",
+      "inputs": {
+        "strategy": "environment_risk_parity"
+      },
+      "result": {
+        "tool": "get_risk",
+        "as_of": "2026-12-21",
+        "snapshot_hash": "1d1e5da54fe88a3c",
+        "source": "plab.risk (Step 5)",
+        "inputs": {
+          "strategy": "environment_risk_parity"
+        },
+        "data": {
+          "date": "2026-12-21",
+          "volatility": 0.0976785,
+          "volatility_ewma": 0.0761555,
+          "gross": 1.78803,
+          "var_99": {
+            "historical": 0.0186551,
+            "normal": 0.0143144,
+            "ewma": 0.0111603
+          },
+          "es_975": {
+            "historical": 0.0179996,
+            "normal": 0.0143849,
+            "ewma": 0.0112152
+          },
+          "es_990": {
+            "historical": 0.0221045,
+            "normal": 0.0163995,
+            "ewma": 0.012786
+          },
+          "top_contributors": [
+            {
+              "asset": "TIP",
+              "contribution": 0.0165314,
+              "share": 0.169243
+            },
+            {
+              "asset": "IEF",
+              "contribution": 0.0146534,
+              "share": 0.150017
+            },
+            {
+              "asset": "TLT",
+              "contribution": 0.0145911,
+              "share": 0.149378
+            }
+          ],
+          "confidence": {
+            "var": 0.99,
+            "es": [
+              0.975,
+              0.99
+            ]
+          },
+          "period": {
+            "date": "2026-12-21"
+          },
+          "adds_up": "top_contributors lists only the largest contributions, so they do not sum to volatility; each share is its contribution divided by volatility",
+          "note": "volatility is annualised; VaR and ES are one-day losses as a share of NAV, by historical simulation, a normal distribution and EWMA (lambda 0.94)"
+        }
+      }
+    },
+    {
+      "id": "T4",
+      "tool": "explain_risk_change",
+      "inputs": {
+        "strategy": "environment_risk_parity",
+        "date_from": "2026-12-14"
+      },
+      "result": {
+        "tool": "explain_risk_change",
+        "as_of": "2026-12-21",
+        "snapshot_hash": "1d1e5da54fe88a3c",
+        "source": "plab.risk.risk_change (Step 5)",
+        "inputs": {
+          "strategy": "environment_risk_parity",
+          "date_from": "2026-12-14"
+        },
+        "data": {
+          "date_from": "2026-12-14",
+          "date_to": "2026-12-21",
+          "before": 0.0991201,
+          "after": 0.0976785,
+          "total": -0.00144161,
+          "exposure": 0.00041892,
+          "market": -0.00186053,
+          "by_asset": {
+            "SPY": 0.000665151,
+            "EFA": 0.000330989,
+            "EEM": 0.000157445,
+            "IEF": -0.000596231,
+            "TLT": -0.000779802,
+            "TIP": -0.000772518,
+            "LQD": -0.000138466,
+            "HYG": -3.58184e-05,
+            "EMB": -0.000151506,
+            "GLD": -5.64332e-05,
+            "DBC": -6.44244e-05
+          },
+          "period": {
+            "start": "2026-12-14",
+            "end": "2026-12-21"
+          },
+          "adds_up": "exposure plus market equals total, and by_asset also sums to total: by_asset splits the whole change by asset, not the exposure or the market part",
+          "note": "annualised volatility; exposure = change from holdings, market = change from the covariance, each averaged over both orders, so they sum to the total"
+        }
+      }
+    },
+    {
+      "id": "T5",
+      "tool": "get_regime",
+      "inputs": {},
+      "result": {
+        "tool": "get_regime",
+        "as_of": "2026-12-21",
+        "snapshot_hash": "1d1e5da54fe88a3c",
+        "source": "plab.regimes (Step 2)",
+        "inputs": {},
+        "data": {
+          "date": "2026-12-21",
+          "month": "2026-11",
+          "regime": null,
+          "growth": {
+            "direction": "falling",
+            "data_month": "2026-10-01",
+            "now": -0.05,
+            "then": 0.02
+          },
+          "inflation": {
+            "direction": null,
+            "data_month": "2026-10-01",
+            "now": null,
+            "then": 0.0377925
+          },
+          "period": {
+            "date": "2026-12-21"
+          },
+          "adds_up": "nothing is summed: one month's growth and inflation directions",
+          "note": "the latest labelled month on or before the date, from data published by then (P2); growth is CFNAI-MA3, inflation is CPI year on year; no regime when a direction is unknown"
+        }
+      }
+    }
+  ],
+  "matched": [
+    [
+      "0.48%",
+      "T1",
+      "strategy.total_return"
+    ],
+    [
+      "0.23%",
+      "T1",
+      "benchmark.total_return"
+    ],
+    [
+      "4.83 points",
+      "T2",
+      "active_total_return"
+    ],
+    [
+      "-0.48%",
+      "T1",
+      "strategy.total_return"
+    ],
+    [
+      "+0.23%",
+      "T1",
+      "benchmark.total_return"
+    ],
+    [
+      "-0.71 points",
+      "T1",
+      "active_total_return"
+    ],
+    [
+      "-0.36%",
+      "T2",
+      "strategy.total_return"
+    ],
+    [
+      "+4.46%",
+      "T2",
+      "benchmark.total_return"
+    ],
+    [
+      "-4.83 points",
+      "T2",
+      "active_total_return"
+    ],
+    [
+      "9.77%",
+      "T3",
+      "volatility"
+    ],
+    [
+      "7.62%",
+      "T3",
+      "volatility_ewma"
+    ],
+    [
+      "1.79x",
+      "T3",
+      "gross"
+    ],
+    [
+      "99%",
+      "T3",
+      "confidence.var"
+    ],
+    [
+      "1.87%",
+      "T3",
+      "var_99.historical"
+    ],
+    [
+      "1.65 points",
+      "T3",
+      "top_contributors.0.contribution"
+    ],
+    [
+      "16.9%",
+      "T3",
+      "top_contributors.0.share"
+    ],
+    [
+      "9.91%",
+      "T4",
+      "before"
+    ],
+    [
+      "9.77%",
+      "T4",
+      "after"
+    ],
+    [
+      "-14.4bp",
+      "T4",
+      "total"
+    ],
+    [
+      "+4.19bp",
+      "T4",
+      "exposure"
+    ],
+    [
+      "-18.6bp",
+      "T4",
+      "market"
+    ],
+    [
+      "11",
+      "T5",
+      "month"
+    ]
+  ],
+  "issues": [],
+  "draft": "",
+  "retried": true,
+  "reason": "",
+  "model": "deepseek-flash",
+  "usage": {
+    "prompt_cache_hit_tokens": 4224,
+    "prompt_cache_miss_tokens": 3228,
+    "completion_tokens": 3305
+  },
+  "cost": 0.0049597439999999994,
+  "seconds": 11.951908469999992,
+  "data": {
+    "snapshot": "1d1e5da54fe88a3c",
+    "as_of": "2026-12-21",
+    "passed": true,
+    "excused": 0,
+    "checks_not_run": [
+      "second_source"
+    ],
+    "downloaded_at": "2026-12-22T18:10:48.279516Z"
+  },
+  "written_at": "2026-12-22T18:10:48Z"
+}

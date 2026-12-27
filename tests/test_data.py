@@ -254,6 +254,28 @@ def test_build_is_reproducible_and_writes_manifest(tmp_path):
     assert (tmp_path / "manifests" / f"{first.snapshot_hash}.md").exists()
 
 
+def test_a_day_when_no_fund_traded_is_not_a_trading_day(tmp_path):
+    # Tiingo sent a row for every fund on Christmas Day 2026: the last close again, volume 0.
+    raw = tmp_path / "raw" / "20260101T000000000000Z"
+    write_raw(raw)
+    clean = data.build(raw, tmp_path)
+    for path in raw.glob("price_*.json"):
+        rows = [r | {"volume": 1000} for r in json.loads(path.read_text())]
+        holiday = pd.Timestamp(rows[-1]["date"][:10]) + pd.Timedelta(days=1)
+        rows.append(rows[-1] | {"date": f"{holiday.date()}T00:00:00.000Z", "volume": 0})
+        path.write_text(json.dumps(rows))
+    assert data.build(raw, tmp_path).snapshot_hash == clean.snapshot_hash
+
+
+def test_one_fund_without_trades_keeps_its_price():
+    # EFA on 2001-08-20 and EMB on 2008-02-20: a quiet day for one fund, not a holiday.
+    day = "2008-02-20T00:00:00.000Z"
+    quiet, busy = {"date": day, "volume": 0}, {"date": day, "volume": 500}
+    assert data.untraded_days({"EMB": [quiet], "SPY": [busy]}) == set()
+    assert data.untraded_days({"EMB": [quiet], "SPY": [quiet]}) == {"2008-02-20"}
+    assert data.untraded_days({"EMB": [quiet], "SPY": [{"date": day}]}) == set()  # not stated
+
+
 def test_blocked_snapshot_cannot_be_loaded(tmp_path):
     raw = tmp_path / "raw" / "run1"
     write_raw(raw)
