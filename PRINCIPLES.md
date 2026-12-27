@@ -23,6 +23,7 @@ The checks, run on every build (thresholds in `plab/config.py`):
 | A macro series has no values, or none from the date it is needed (back-test start, except SOFR) | Critical |
 | First-release CFNAI-MA3 values from the Chicago Fed's release PDFs disagree with ALFRED on the release they share (May 2011) | Critical |
 | Macro history used for decisions is published before its month ends, or its first vintage is later than the back-test start | Critical |
+| A day on which no fund traded (the vendor repeats the last close, volume zero, on some holidays) | Dropped: not a trading day |
 | A daily move exceeds 8 standard deviations of the previous 252 days (at least 60) | High |
 | A price is unchanged for 3 closes in a row (except the cash fund, BIL, which can close unchanged for days when rates are near zero) | High |
 | Two vendors' closes differ by more than 0.5% (not run until a second vendor is chosen) | Medium |
@@ -260,13 +261,16 @@ How the live portfolio works (Step D1), written before its code:
 - **Inputs.** Listed prices are the latest daily close. Private holdings and contracts have invented terms, valued from real market levels. A level's own date is shown, and an old one is flagged.
 - **Dates.** The S&P 500 level is published after share prices, so it is moved with SPY to the same close. Days with no trading are dropped. Share splits since the start multiply the units.
 - **Life of the terms.** The terms hold from the start date to 2027-06-23, when the contracts expire. After that the portfolio is refused until new terms are set, because no cash received is modelled.
+- **Edits (Step D2).** A weight change is paid from or into the cash holding, so the total does not move. An edit that needs more cash than there is, or gives a weight to a contract worth less than nothing, is refused with its reason. After every action the portfolio is repriced and checked, and the one on screen is replaced only if every check passes.
+- **Quotes (Step D2).** During the day prices come from one quote request. A ticker's quote is used only if it is dated after the saved close and has volume; otherwise the ticker keeps its saved close and date. A quote whose previous close does not match the saved one (`LIVE_QUOTES_TOLERANCE`), or that has moved more than `LIVE_QUOTES_MAX_MOVE`, is refused as a possible split or missing day until the full download. FRED levels keep their own dates; the S&P 500 level moves with SPY.
+- **Day change.** The units held now, at today's prices less the last close before. An edit therefore changes it: it describes the portfolio on screen, not a trading record.
 - **Slow repricing.** Half of a move in the 10-year yield reaches a building's required yield and a project's discount rate. This is an assumption, not a measurement.
 - **Confidence.** High for a market price, medium for a formula, cash-flow or property model, low for a private-company estimate.
 - **Exposure.** A derivative shows its market value and its exposure separately, because a small value can carry a large exposure.
 
 **Because.** A number nobody can question is a number nobody should trust.
 
-**Code.** `plab/market.py`, `plab/valuation.py`, `plab/holdings.py` (Step D1) · **Evidence.** Hand-worked tests for every method · **Status.** Coded
+**Code.** `plab/market.py`, `plab/valuation.py`, `plab/holdings.py` (Step D1), `plab/desk.py` (Step D2) · **Evidence.** Hand-worked tests for every method; `tests/test_desk.py` · **Status.** Tested
 
 ## P14. AI reads the news; maths ranks it
 
@@ -298,7 +302,7 @@ How the live portfolio works (Step D1), written before its code:
 
 **Because.** A staged demonstration would undermine everything else here.
 
-**Code.** Step D2 onwards · **Evidence.** To come · **Status.** Drafted
+**Code.** `plab/runlog.py`, `plab/desk.py`, `api/live.py` (Step D2: opening, editing, refreshing) · **Evidence.** `tests/test_desk.py`, `tests/test_live_api.py` · **Status.** Tested for the portfolio; the news and the agent follow in Steps D4 and D5
 
 ---
 
@@ -327,3 +331,4 @@ How the live portfolio works (Step D1), written before its code:
 | 0.19 | 2026-12-21 | P11 and P12, Step 12, written with their settings before any retrieval code, at Hrush's direction that the analyst gain retrieval over the method documents. P11: a twelfth tool, `search_docs`, ranks passages from `PRINCIPLES.md`, `METHODOLOGY.md` and `docs/DATA.md` by BM25 and by a local embedding model, merged by reciprocal-rank fusion, from an index stamped with the sources' hash (a stale index is refused); numbers from a passage must appear in it as written. P12: a retrieval evaluation (recall and mean reciprocal rank for each ranking) and a documents category in the golden set, so run 5 is not compared like-for-like with run 4 (it is compared on the shared questions). After the Step 12 review and before run 5: the query is not evidence, a passage number needs a matching sentence, the change log is not indexed, a damaged index or unloadable model is a tool error, the retrieval report states its verdict, and the documents questions require more specific terms. An optional LangChain adapter serves the same tools and carries the number check. No threshold, fact or pin changed |
 | 0.20 | 2026-12-21 | P10, at Hrush's direction to redesign the site around what it is for, before the new home page was built. P10: the home page replays one real retried answer from the latest run (`HOME_REPLAY`), copied from the run's record; the export stops if the named answer was not retried. No result changed. |
 | 0.21 | 2026-12-26 | P13 to P17 added at Hrush's approval of `docs/triage/INPUTS.md`, with their settings and before any code, for the live portfolio dashboard (Steps D0 and D1). The 12-fund back-test, its rules and its results are unchanged. |
+| 0.22 | 2026-12-27 | P1: a day on which no fund traded is dropped, in both data paths. Tiingo sent rows for Christmas Day 2026, and the brief of 2026-12-26 reported that day as a trading day. The rule needs every fund to be idle, because EFA (2001-08-20) and EMB (2008-02-20) each had one quiet day of their own; the reviewed snapshot's hash is unchanged. P13 and P17: how edits and quotes work on the dashboard, written with their tests before the code (Step D2). |

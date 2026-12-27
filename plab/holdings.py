@@ -22,7 +22,11 @@ def _money(x: float) -> str:
     return f"{'−' if x < 0 else ''}${abs(x) / 1e6:,.2f}m"
 
 
-HOLDINGS = {h[0]: h for h in config.LIVE_HOLDINGS}
+# Every holding that can be priced: the 36, then the ones modelled in advance so they can be added.
+HOLDINGS = {h[0]: h for h in config.LIVE_HOLDINGS} | {
+    ticker.lower(): (ticker.lower(), name, asset_class, 0.0, "market", {"ticker": ticker})
+    for ticker, (name, asset_class) in config.LIVE_CANDIDATES.items()
+}
 
 
 @dataclass(frozen=True)
@@ -40,8 +44,7 @@ class Row:
     def steps(self) -> tuple[str, ...]:
         """The full working, from inputs to the value in the table."""
         units = f"{self.units:,.4f}".rstrip("0").rstrip(".")
-        last = (f"× {units} unit{'' if units == '1' else 's'}, set at the start to reach the "
-                f"target weight = {_money(self.value)}")
+        last = f"× {units} unit{'' if units == '1' else 's'} held = {_money(self.value)}"
         return (*self.valuation.steps, last)
 
 

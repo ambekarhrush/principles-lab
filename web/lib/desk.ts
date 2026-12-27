@@ -1,0 +1,153 @@
+// What the dashboard's server sends (plab/desk.py, plab/runlog.py, api/live.py), and the few pure
+// functions the page needs to show it. No portfolio maths here: values, weights and changes are
+// the server's; the page sorts, filters and formats them.
+
+export type Kind = "data" | "maths" | "check" | "ai";
+export type Status = "running" | "ok" | "refused" | "failed";
+
+export interface Step {
+  id: number;
+  title: string;
+  kind: Kind;
+  status: Status;
+  detail: string;
+  ms: number;
+  facts: [string, string][];
+  checks: { name: string; found: string; passed: boolean }[];
+}
+
+/** One action, as the server recorded it. `ms` and `ai_calls` are null until the run has ended. */
+export interface Run {
+  action: string;
+  started: string;
+  status: Status;
+  summary: string;
+  ms: number | null;
+  ai_calls: number | null;
+  steps: Step[];
+}
+
+export interface Input {
+  label: string;
+  value: number;
+  unit: string;
+  kind: "real" | "assumed";
+  source: string;
+  as_of: string | null;
+}
+
+export interface Holding {
+  id: string;
+  name: string;
+  asset_class: string;
+  units: number;
+  value: number;
+  weight: number;
+  exposure: number;
+  exposure_to: string;
+  day_change: number | null;
+  day_return: number | null;
+  method: string;
+  confidence: "high" | "medium" | "low";
+  terms: "real" | "invented";
+  inputs: Input[];
+  steps: string[];
+  cash: boolean;
+  edited: boolean;
+}
+
+export interface AssetClass { asset_class: string; value: number; weight: number }
+export interface Candidate { id: string; name: string; asset_class: string }
+
+export interface Portfolio {
+  version: number;
+  as_of: string;
+  compared_with: string | null;
+  snapshot: string;
+  total: number;
+  day_change: number | null;
+  day_return: number | null;
+  cash: number;
+  market_priced: number;
+  classes: AssetClass[];
+  rows: Holding[];
+  available: Candidate[];
+  edited: boolean;
+  warnings: string[];
+}
+
+export interface Payload { run: Run; portfolio: Portfolio }
+
+/** The lines of an action's stream. */
+export type Line =
+  | { type: "step"; action: string; started: string; step: Step }
+  | ({ type: "done" } & Payload);
+
+/**
+ * Add one announced step to the run on screen. The server announces a step twice, when it starts
+ * and when it ends, so the second replaces the first.
+ */
+export function withStep(run: Run | null, line: { action: string; started: string; step: Step }): Run {
+  const steps = (run?.steps ?? []).filter((s) => s.id !== line.step.id);
+  return {
+    action: line.action, started: line.started, status: "running", summary: "", ms: null, ai_calls: null,
+    steps: [...steps, line.step].sort((a, b) => a.id - b.id),
+  };
+}
+
+/** Why a run did not go through, in the server's words; null if it did. */
+export function reasonOf(run: Run): string | null {
+  if (run.status !== "refused" && run.status !== "failed") return null;
+  const stopped = run.steps.find((s) => s.status === "refused" || s.status === "failed");
+  return stopped?.detail || "the server did not say why; its log has the detail";
+}
+
+/** The step to open first: the one that stopped the run, or else the last one. */
+export const mainStep = (run: Run): Step | undefined =>
+  run.steps.find((s) => s.status === "refused" || s.status === "failed") ?? run.steps.at(-1);
+
+/**
+ * A typed percentage as the share the server expects: "8.5%" -> 0.085. Null if it is not a number.
+ * The range is not checked here: the server refuses 140% itself, and says why.
+ */
+export function parseWeight(text: string): number | null {
+  const cleaned = text.trim().replace(/\s*%$/, "").replace(/^[−–]/, "-");
+  return /^-?(\d+\.?\d*|\.\d+)$/.test(cleaned) ? Number(cleaned) / 100 : null;
+}
+
+/**
+ * Split a line of working into the sum and its answer, so answers can line up on the right:
+ * "Business: $0.4m × 9.27 = $3.7m" -> ["Business: $0.4m × 9.27", "$3.7m"].
+ */
+export function splitStep(step: string): [work: string, answer: string | null] {
+  const at = step.lastIndexOf(" = ");
+  const [work, answer] = at > 0 ? [step.slice(0, at), step.slice(at + 3)] : [step, null];
+  const price = answer === null ? work.match(/^(Latest close of [^:]+): (\$[\d,.]+)$/) : null;
+  const [w, a] = price ? [price[1], price[2]] : [work, answer];
+  return [w.charAt(0).toUpperCase() + w.slice(1), a];
+}
+
+export type SortKey =
+  | "name" | "asset_class" | "weight" | "value" | "day_change" | "day_return" | "exposure" | "method" | "confidence";
+export interface Sort { key: SortKey; down: boolean }
+
+const RANK = { low: 0, medium: 1, high: 2 };
+
+/** Sorted copy; no sort keeps the server's order (by asset class). Missing figures go last. */
+export function sortRows(rows: Holding[], sort: Sort | null): Holding[] {
+  if (!sort) return rows;
+  const of = (r: Holding) => (sort.key === "confidence" ? RANK[r.confidence] : r[sort.key]);
+  return [...rows].sort((a, b) => {
+    const x = of(a), y = of(b);
+    if (x === null || y === null) return Number(x === null) - Number(y === null);
+    const order = typeof x === "string" ? x.localeCompare(String(y)) : x - Number(y);
+    return sort.down ? -order : order;
+  });
+}
+
+/** First click sorts (figures from the largest), the second reverses, the third restores the order. */
+export function nextSort(now: Sort | null, key: SortKey): Sort | null {
+  const first = !["name", "asset_class", "method"].includes(key);
+  if (now?.key !== key) return { key, down: first };
+  return now.down === first ? { key, down: !first } : null;
+}

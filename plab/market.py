@@ -12,8 +12,9 @@ Vendor prices stay in this git-ignored folder. The 12-fund back-test keeps its o
 from __future__ import annotations
 
 import json
+import math
 from concurrent.futures import ThreadPoolExecutor
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import UTC, date, datetime
 from pathlib import Path
 
@@ -52,22 +53,25 @@ def tickers() -> list[str]:
 def _download(get: data.Get) -> tuple[dict, dict]:
     fred_key, price_key = data.read_key("FRED_API_KEY"), data.read_key("PRICE_DATA_API_KEY")
 
-    def prices(ticker: str) -> tuple[pd.DataFrame, list[tuple]]:
-        rows = data.fetch_tiingo(ticker, price_key, get, config.LIVE_HISTORY_START)
-        # On some holidays the vendor repeats the last close with no volume. That is not a trading
-        # day. If only one ticker did not trade, the gap it leaves blocks the snapshot instead.
-        traded = [r for r in rows if r.get("volume") != 0]
-        splits = [(ticker, pd.Timestamp(r["date"][:10]), float(r["splitFactor"]))
-                  for r in traded if r.get("splitFactor", 1.0) != 1.0]
-        return data.parse_tiingo(traded), splits
+    def prices(ticker: str) -> list[dict]:
+        return data.fetch_tiingo(ticker, price_key, get, config.LIVE_HISTORY_START)
 
     def level(series: str) -> pd.DataFrame:
         return data.parse_fred(data.fetch_fred(series, fred_key, False, get))
 
+    names, series = tickers(), list(config.LIVE_LEVELS_AT_START)
     with ThreadPoolExecutor(config.LIVE_DOWNLOAD_WORKERS) as pool:
-        names, series = tickers(), list(config.LIVE_LEVELS_AT_START)
-        return (dict(zip(names, pool.map(prices, names), strict=True)),
-                dict(zip(series, pool.map(level, series), strict=True)))
+        raw = dict(zip(names, pool.map(prices, names), strict=True))
+        levels = dict(zip(series, pool.map(level, series), strict=True))
+    # On some holidays the vendor repeats every last close with no volume (P1).
+    holidays = data.untraded_days(raw)
+    quotes = {}
+    for ticker, rows in raw.items():
+        traded = [r for r in rows if r["date"][:10] not in holidays]
+        splits = [(ticker, pd.Timestamp(r["date"][:10]), float(r["splitFactor"]))
+                  for r in traded if r.get("splitFactor", 1.0) != 1.0]
+        quotes[ticker] = data.parse_tiingo(traded), splits
+    return quotes, levels
 
 
 def _levels(raw: dict[str, pd.DataFrame]) -> pd.DataFrame:
@@ -150,6 +154,86 @@ def load(folder: Path = LIVE_DIR) -> Tables:
     if data.content_hash(tables) != snapshot:
         raise data.ValidationError(f"live data {snapshot} does not match its hash; refresh it")
     return Tables(snapshot, **tables)
+
+
+def fetch_quotes(get: data.Get = data.http_get) -> list[dict]:
+    """The latest quote for every ticker, in one request (a full refresh takes one for each)."""
+    key = data.read_key("PRICE_DATA_API_KEY")
+    url = config.LIVE_QUOTES_URL.format(tickers=",".join(tickers()))
+    body = data._request("quotes", url, {"Authorization": f"Token {key}"}, get)
+    if not isinstance(body, list):
+        raise data._vendor_error("quotes", body, "detail", key)
+    return body
+
+
+@dataclass(frozen=True)
+class Quoted:
+    market: Market | None  # None if nothing has traded since the saved close
+    traded: int = 0  # tickers with a new price
+    day: date | None = None  # the latest date stamped on a quote
+    largest_gap: float = 0.0  # between a quote's previous close and ours
+
+
+def with_quotes(tables: Tables, rows: list[dict]) -> Quoted:
+    """The market on the latest quotes.
+
+    A quote's own timestamp is not proof of trading: on 2026-12-25 the vendor stamped the previous
+    close with the holiday's date. So a ticker's quote is used only if it is dated after our saved
+    close and has volume; otherwise the ticker keeps its saved close and that close's date.
+
+    A quote that is used must follow our saved close. A gap means a split or a day we never saved,
+    and so does a very large move; both need the full download (`make live`). Adjusted prices move
+    by the same ratio, which leaves out a dividend paid today until that download.
+    """
+    names, quotes = tickers(), {str(q.get("ticker")).upper(): q for q in rows}
+    days = {t: _quote_day(quotes.get(t, {})) for t in names}
+    bad = [t for t in names if days[t] is None
+           or not all(_is_price(quotes[t].get(k)) for k in ("tngoLast", "prevClose"))]
+    if bad:
+        raise data.ValidationError(f"no usable quote for {', '.join(bad)}")
+    saved, latest = at(tables), max(days.values())
+    dated = [t for t in names if days[t] > saved.day]
+    if dated and all(quotes[t].get("volume") is None for t in dated):
+        raise data.ValidationError("the quotes give no volume, so they do not show any trading")
+    new = [t for t in dated if quotes[t].get("volume")]
+    if not new:
+        return Quoted(None, day=latest)
+
+    gap = {t: abs(quotes[t]["prevClose"] / saved.close[t] - 1) for t in new}
+    ratio = {t: quotes[t]["tngoLast"] / saved.close[t] for t in new}
+    broken = [t for t in new if gap[t] > config.LIVE_QUOTES_TOLERANCE
+              or abs(ratio[t] - 1) > config.LIVE_QUOTES_MAX_MOVE]
+    if broken:
+        raise data.ValidationError(
+            f"the saved closes are from {saved.day} and do not lead up to these quotes "
+            f"({', '.join(broken)}); run `make live`, then refresh again")
+    levels, dates, notes = dict(saved.levels), saved.dates | {t: days[t] for t in new}, saved.notes
+    if "SPY" in ratio:
+        levels["SP500"] *= ratio["SPY"]
+        dates["SP500"] = days["SPY"]
+        notes = notes | {"SP500": f"FRED SP500, moved with SPY to {days['SPY']}"}
+    now = replace(
+        saved, day=max(days[t] for t in new), levels=levels, dates=dates, notes=notes,
+        close=saved.close | {t: float(quotes[t]["tngoLast"]) for t in new},
+        adjusted=saved.adjusted | {t: saved.adjusted[t] * ratio[t] for t in new},
+    )
+    return Quoted(now, len(new), latest, max(gap.values()))
+
+
+def _quote_day(quote: dict) -> date | None:
+    """The New York date of a quote, or None if it has no readable time."""
+    stamp = pd.to_datetime(quote.get("timestamp"), utc=True, errors="coerce")
+    return None if pd.isna(stamp) else stamp.tz_convert(config.LIVE_QUOTES_TIMEZONE).date()
+
+
+def _is_price(x: object) -> bool:
+    return isinstance(x, int | float) and not isinstance(x, bool) and math.isfinite(x) and x > 0
+
+
+def newest(folder: Path = LIVE_DIR) -> str:
+    """The snapshot `load` would give now, so a running server can see that it has changed."""
+    pointer = folder / "latest"
+    return pointer.read_text().strip() if pointer.exists() else ""
 
 
 def _row(table: pd.DataFrame, day: date) -> dict[str, float]:

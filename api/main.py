@@ -1,8 +1,8 @@
-"""The web app's one live endpoint: "Ask the portfolio" (P11, Step 10).
+"""The web app's server: "Ask the portfolio" (P11, Step 10), and the dashboard (`api/live.py`).
 
-Every other page reads static JSON exported from the reports (`plab/export.py`); only a question
-needs the model, so only this needs a server. It holds the DeepSeek key, which is read from
-`.env` on the server and never sent to the browser or put in a response.
+The public pages read static JSON exported from the reports (`plab/export.py`); only a question
+needs the model, and only the dashboard needs live prices, so only they need a server. It holds
+the DeepSeek key, which is read from `.env` and never sent to the browser or put in a response.
 
 Guards (P11, `plab/config.py`): a question longer than ASK_MAX_CHARS is refused; each visitor may
 ask ASK_RATE_LIMIT questions per ASK_RATE_WINDOW_SECONDS, counted only for questions sent to the
@@ -31,6 +31,7 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
 from agent import analyst, llm
+from api import live
 from plab import config
 
 log = logging.getLogger("principles_lab.api")
@@ -87,11 +88,13 @@ def create_app(
     make_analyst: Callable[[], analyst.Analyst] = default_analyst,
     clock: Callable[[], float] = time.monotonic,
     log_dir: Path = analyst.ANSWERS_DIR,
+    make_desk: Callable[[], live.desk.Desk] = live.desk.Desk,
 ) -> FastAPI:
     app = FastAPI(title="Principles Lab: Ask the portfolio", docs_url=None, redoc_url=None)
     app.add_middleware(CORSMiddleware, allow_origins=list(config.ASK_ALLOWED_ORIGINS),
                        allow_methods=["GET", "POST"], allow_headers=["Content-Type"],
                        expose_headers=["Retry-After"])
+    app.include_router(live.create_router(make_desk))
     limiter = RateLimiter(config.ASK_RATE_LIMIT, config.ASK_RATE_WINDOW_SECONDS, clock)
     state: dict = {}
     loading = threading.Lock()

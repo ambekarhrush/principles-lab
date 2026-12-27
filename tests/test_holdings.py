@@ -77,7 +77,7 @@ def test_the_working_reads_cleanly(units):
     # A rounding error of a hair below zero must not print as "−0.00%"
     office = holdings.value_book(units, start_market(DGS10=-1e-12)).row("office")
     assert "−0.00%" not in " ".join(office.steps)
-    assert "× 1 unit, set" in office.steps[-1]
+    assert "× 1 unit held" in office.steps[-1]
 
 
 def test_units_for_an_unknown_holding_are_refused(units):

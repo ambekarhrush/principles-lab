@@ -336,6 +336,8 @@ The dashboard's portfolio (P13, `plab/valuation.py`) is separate from the back-t
 - **Options:** Black–Scholes with a dividend yield; exposure is delta × underlying.
 - **Swap and rupee forward:** the rate gap × notional × annuity; notional × (1 − agreed rate ÷ fair forward), discounted.
 
+- **Edits on the dashboard:** a new weight × the total value sets the holding's units; cash pays the difference. Day change is the units held now, valued today less at the last close before.
+
 Known limits: payments are yearly; the yield curve is one point per contract; one volatility is used for all strikes, plus a fixed premium for the put; India's yield is monthly; cash received is not modelled, so the terms stop at 2027-06-23.
 
 ## AI analyst and tools

@@ -1,7 +1,10 @@
 // The pages format numbers exactly as the export writes titles (plab/export.py), so a figure
 // in a chart reads the same as the figure in its title.
 import { describe, expect, it } from "vitest";
-import { bp, cost, label, money, plural, pct, points, ratio, signedPct, signedPoints } from "./format";
+import {
+  bp, cost, dollars, duration, inputValue, label, money, plural, pct, points, ratio, signedDollars, signedPct,
+  signedPoints,
+} from "./format";
 
 describe("format", () => {
   it("writes percentages with a true minus sign", () => {
@@ -44,5 +47,32 @@ describe("format", () => {
     expect(plural(1, "brief")).toBe("1 brief");
     expect(plural(3, "brief")).toBe("3 briefs");
     expect(plural(2, "day with no brief", "days with no brief")).toBe("2 days with no brief");
+  });
+
+  it("writes whole dollars with separators and a true minus sign", () => {
+    expect(dollars(6047301.3452)).toBe("$6,047,301");
+    expect(dollars(-3350602.17)).toBe("−$3,350,602");
+    expect(dollars(null)).toBe("–");
+    expect(signedDollars(362856.86)).toBe("+$362,857");
+    expect(signedDollars(-28428.3)).toBe("−$28,428");
+    expect(signedDollars(-0.2)).toBe("$0");
+  });
+
+  it("writes measured times without hiding a very short one", () => {
+    expect(duration(0.0069)).toBe("under 0.01 ms");
+    expect(duration(0.0279)).toBe("0.03 ms");
+    expect(duration(8.976)).toBe("8.98 ms");
+    expect(duration(412.4)).toBe("412 ms");
+    expect(duration(2310)).toBe("2.31 s");
+  });
+
+  it("writes a valuation input by its unit", () => {
+    expect(inputValue(740.23, "money")).toBe("$740.23");
+    expect(inputValue(158100, "money")).toBe("$158,100");
+    expect(inputValue(0.050199999999999995, "percent")).toBe("5.02%");
+    expect(inputValue(-0.0031, "percent")).toBe("−0.31%");
+    expect(inputValue(0.5, "percent")).toBe("50%");
+    expect(inputValue(9, "multiple")).toBe("9×");
+    expect(inputValue(7436.608, "number")).toBe("7,436.61");
   });
 });

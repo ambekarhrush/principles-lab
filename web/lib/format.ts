@@ -53,3 +53,30 @@ export const label = (key: string) => {
   const s = key.replace(/_/g, " ");
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
+
+// --- the live dashboard -------------------------------------------------------------------------
+
+const grouped = (x: number, least = 0, most = least) =>
+  Math.abs(x).toLocaleString("en-US", { minimumFractionDigits: least, maximumFractionDigits: most });
+
+/** Whole dollars: 6047301.3 -> "$6,047,301" */
+export const dollars = (x: Num) => (missing(x) ? DASH : signed(`$${grouped(x)}`, x, false));
+
+/** A change in whole dollars: 47301.3 -> "+$47,301" */
+export const signedDollars = (x: Num) => (missing(x) ? DASH : signed(`$${grouped(x)}`, x, true));
+
+/** A measured time in milliseconds, never rounded down to nothing: 0.0278 -> "0.03 ms" */
+export function duration(ms: Num): string {
+  if (missing(ms)) return DASH;
+  if (ms < 0.01) return "under 0.01 ms";
+  if (ms < 10) return `${ms.toFixed(2)} ms`;
+  return ms < 1000 ? `${ms.toFixed(0)} ms` : `${(ms / 1000).toFixed(2)} s`;
+}
+
+/** One input to a valuation, written by its unit: 0.0502, "percent" -> "5.02%" */
+export function inputValue(x: Num, unit: string): string {
+  if (missing(x)) return DASH;
+  if (unit === "money") return signed(`$${grouped(x, Number.isInteger(x) ? 0 : 2)}`, x, false);
+  if (unit === "percent") return signed(`${grouped(x * 100, 0, 2)}%`, x, false);
+  return signed(grouped(x, 0, 2) + (unit === "multiple" ? "×" : ""), x, false);
+}

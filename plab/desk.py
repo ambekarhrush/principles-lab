@@ -1,0 +1,315 @@
+"""The working portfolio behind the dashboard: open, edit, refresh, reset (P13, P17, Step D2).
+
+One `Desk` holds the units on screen and the market they are valued on. Every action is a
+recorded run (`plab.runlog`), and each works on a copy: the portfolio on screen is replaced only
+after the last check passes, so a refused or failed action leaves it exactly as it was.
+
+A weight change is paid from cash or into it, so it never changes the total value.
+"""
+
+from __future__ import annotations
+
+import logging
+import math
+import threading
+import time
+from collections import Counter, deque
+from collections.abc import Callable
+from contextlib import contextmanager
+from dataclasses import asdict
+from datetime import date
+
+from plab import config, data, holdings, market
+from plab.runlog import Emit, Refused, Run, Step
+from plab.valuation import Market, ValuationError, value
+
+CASH = config.LIVE_CASH_HOLDING
+log = logging.getLogger("principles_lab.desk")
+
+
+class EditRefused(Refused):
+    """The portfolio was left as it was. The message says why, in words for the screen."""
+
+
+def _money(x: float) -> str:
+    return f"{'−' if x < 0 else ''}${abs(x):,.0f}"
+
+
+class Desk:
+    def __init__(
+        self,
+        load: Callable[[], market.Tables] = market.load,
+        newest: Callable[[], str] = market.newest,
+        fetch_quotes: Callable[[], list[dict]] = market.fetch_quotes,
+        clock: Callable[[], float] = time.monotonic,
+        today: Callable[[], date] = date.today,
+    ):
+        self._load, self._newest, self._fetch = load, newest, fetch_quotes
+        self._clock, self._today = clock, today
+        self.runs: deque[Run] = deque(maxlen=config.LIVE_RUNS_KEPT)
+        self.version = 0
+        self._quotes: tuple[float, list[dict]] | None = None  # when fetched, and the rows
+        self._lock = threading.RLock()  # one action at a time
+        with self._run("Open the portfolio", None) as run:
+            tables = self._load_step(run)
+            with run.step("Set the units", "maths") as step:
+                start = market.at_start(tables)
+                self.start = holdings.starting_units(start)
+                total = holdings.value_book(self.start, start).total
+                step.check("The portfolio starts at its set size",
+                           f"{_money(total)} against {_money(config.LIVE_NAV)}",
+                           abs(total - config.LIVE_NAV) <= config.LIVE_BOOK_TOLERANCE)
+                step.detail = (f"{len(self.start)} holdings at their target weights on "
+                               f"{config.LIVE_START}")
+            self._commit(run, dict(self.start), tables, market.at(tables))
+            run.finish(f"{len(self.start)} holdings valued at {_money(self.book.total)}")
+
+    # --- actions -------------------------------------------------------------------------
+
+    def set_weight(self, holding: str, weight: float, emit: Emit | None = None) -> None:
+        """Set one holding's weight; 0 removes it. Cash takes the other side."""
+        known = holdings.HOLDINGS.get(holding)
+        name = known[1] if known else holding
+        limit = config.LIVE_BOOK_TOLERANCE
+        with self._run(f"Set {name} to {weight:.2%}", emit) as run:
+            with run.step("Check the edit", "check") as step:
+                if known is None:
+                    raise EditRefused(f"{holding} is not a holding this portfolio can price")
+                if holding == CASH:
+                    raise EditRefused(f"{name} is the cash holding: it takes the other side of "
+                                      "every edit, so change another holding instead")
+                if not (math.isfinite(weight) and 0 <= weight <= 1):
+                    raise EditRefused("a weight must be between 0% and 100%")
+                if not weight and holding not in self.units:
+                    raise EditRefused(f"{name} is not held, so there is nothing to remove")
+                unit = value(*known[4:6], self.market).amount
+                if weight and unit <= 0:
+                    raise EditRefused(f"{name} is worth less than nothing today, so it can be "
+                                      "removed but not given a weight")
+                held = self.units.get(holding, 0.0) * unit
+                target, cash = weight * self.book.total, self.book.row(CASH).value
+                cost = target - held
+                step.fact("Weight now", f"{held / self.book.total:.2%}")
+                step.fact("New weight", f"{weight:.2%}")
+                step.fact("Cash needed", _money(cost))
+                step.fact("Cash available", _money(cash))
+                # The screen shows two decimals; retyping what it shows is not a trade.
+                if weight and f"{weight:.2%}" == f"{held / self.book.total:.2%}":
+                    raise EditRefused(f"{name} is already at {weight:.2%}")
+                if cost > cash + limit:
+                    raise EditRefused(f"this needs {_money(cost)} and there is {_money(cash)} of "
+                                      "cash; reduce something else first")
+                step.detail = f"Needs {_money(cost)}; cash holds {_money(cash)}" if cost > 0 \
+                    else f"Frees {_money(-cost)}"
+            with run.step("Move the cash", "maths") as step:
+                units, left = dict(self.units), cash - cost
+                units[holding] = target / unit
+                if not weight:
+                    units.pop(holding)
+                # Rounding can leave a hair above or below zero when every dollar is used.
+                units[CASH] = (0.0 if abs(left) <= limit
+                               else left / self.book.row(CASH).valuation.amount)
+                step.detail = f"Cash {_money(cash)} → {_money(self._zero(left))}"
+                step.fact(f"{name}, units", f"{self.units.get(holding, 0):,.4f} → "
+                                            f"{units.get(holding, 0):,.4f}")
+                step.fact("T-bills, units", f"{self.units[CASH]:,.4f} → {units[CASH]:,.4f}")
+            self._commit(run, units, self.tables, self.market, (holding, target, left))
+            run.finish(f"{name} is now {weight:.2%}; the total did not change" if weight
+                       else f"{name} removed; its value moved to cash")
+
+    def reset(self, emit: Emit | None = None) -> None:
+        with self._run("Reset to the starting portfolio", emit) as run:
+            self._commit(run, dict(self.start), self.tables, self.market)
+            run.finish(f"Back to the starting units, on prices for {self.market.day}")
+
+    def refresh(self, emit: Emit | None = None) -> None:
+        """Bring prices up to the latest quotes: one request for every ticker."""
+        with self._run("Refresh prices", emit) as run:
+            tables = self.tables
+            if self._newest() != tables.snapshot:  # `make live` has run since we loaded
+                tables = self._load_step(run)
+            rows = self._quote_step(run)
+            with run.step("Check them against saved closes", "check") as step:
+                saved = market.at(tables)
+                step.fact("Saved closes", saved.day)
+                try:
+                    quoted = market.with_quotes(tables, rows)
+                except data.ValidationError as error:
+                    raise EditRefused(str(error)) from None
+                step.fact("Latest date on a quote", quoted.day)
+                if quoted.market:
+                    step.check(f"{quoted.traded} quotes follow our saved closes",
+                               f"largest gap {quoted.largest_gap:.3%}, limit "
+                               f"{config.LIVE_QUOTES_TOLERANCE:.1%}",
+                               quoted.largest_gap <= config.LIVE_QUOTES_TOLERANCE)
+                    step.detail = f"{quoted.traded} of {len(rows)} tickers have traded"
+                else:
+                    step.detail = f"No ticker has traded since the close of {saved.day}"
+            if quoted.market or tables is not self.tables:
+                self._commit(run, dict(self.units), tables, quoted.market or saved)
+                run.finish(f"Portfolio valued on prices for {self.market.day}")
+            else:
+                run.finish("No newer prices: nothing has traded on the date of the quotes. "
+                           f"Prices on screen are from {self.market.day}"
+                           if quoted.day > self.market.day else
+                           f"No newer prices. Prices on screen are from {self.market.day}")
+
+    def perform(self, action: Callable[[Emit | None], None], emit: Emit | None = None) -> dict:
+        """Run one action and return its own record with the portfolio it left behind. Both are
+        taken before another action can start, so they always belong together."""
+        with self._lock:
+            try:
+                action(emit)
+            except Refused:
+                pass  # the record says so, and why
+            except Exception:
+                log.exception("dashboard action failed")  # the detail stays in the server's log
+            return self.latest()
+
+    def latest(self) -> dict:
+        with self._lock:
+            return {"run": self.runs[-1].record(), "portfolio": self.view()}
+
+    # --- shared steps ----------------------------------------------------------------------
+
+    @contextmanager
+    def _run(self, action: str, emit: Emit | None):
+        with self._lock:
+            run = Run(action, emit)
+            self.runs.append(run)
+            try:
+                yield run
+            finally:
+                run.close()
+
+    @staticmethod
+    def _zero(x: float) -> float:
+        return 0.0 if abs(x) <= config.LIVE_BOOK_TOLERANCE else x
+
+    def _load_step(self, run: Run) -> market.Tables:
+        with run.step("Load saved market data", "data") as step:
+            try:
+                tables = self._load()
+            except data.ValidationError as error:
+                raise EditRefused(str(error)) from None
+            now = market.at(tables)
+            step.detail = f"Prices to {now.day}, {len(now.close)} tickers"
+            step.fact("Snapshot (hash of the contents)", tables.snapshot)
+            for series, name in config.LIVE_LEVEL_NAMES.items():
+                step.fact(name, f"as of {now.dates[series]}")
+        return tables
+
+    def _quote_step(self, run: Run) -> list[dict]:
+        """Fetch quotes, or reuse the last ones if they are under a minute old."""
+        age = None if self._quotes is None else self._clock() - self._quotes[0]
+        if age is not None and age < config.LIVE_QUOTES_MIN_SECONDS:
+            with run.step("Reuse the last quotes", "data") as step:
+                step.detail = f"Fetched {age:.0f} seconds ago; no new request"
+            return self._quotes[1]
+        with run.step("Fetch quotes", "data") as step:
+            try:
+                rows = self._fetch()
+            except data.DownloadError as error:
+                reason = str(error).rstrip(".")
+                raise EditRefused(f"{reason}. The prices on screen are unchanged") from None
+            self._quotes = (self._clock(), rows)
+            step.detail = f"1 request, {len(rows)} tickers"
+            step.fact("Source", "Tiingo IEX quotes")
+        return rows
+
+    def _commit(self, run: Run, units: dict[str, float], tables: market.Tables, now: Market,
+                edit: tuple[str, float, float] | None = None) -> None:
+        """Reprice, check, and only then replace the portfolio on screen. `edit` is the holding
+        changed, the value it should have, and the cash that should be left."""
+        with run.step("Reprice the portfolio", "maths") as step:
+            earlier = tables.close.index[tables.close.index < str(now.day)]
+            try:
+                book = holdings.value_book(units, now)
+                # The same units at the close before, so the day change is about prices only.
+                previous = market.at(tables, earlier[-1].date())
+                before = (holdings.value_book(units, previous)
+                          if previous.day >= config.LIVE_START else None)
+            except ValuationError as error:
+                raise EditRefused(str(error)) from None
+            step.detail = f"{len(book.rows)} holdings = {_money(book.total)}"
+            for method, count in Counter(r.valuation.method for r in book.rows).most_common():
+                worth = sum(r.value for r in book.rows if r.valuation.method == method)
+                step.fact(method, f"{count} holding{'s' if count > 1 else ''}, {_money(worth)}")
+        with run.step("Check the result", "check") as step:
+            self._check(step, book, now, edit)
+            failed = [c["name"] for c in step.checks if not c["passed"]]
+            if failed:
+                raise EditRefused(f"a check failed ({'; '.join(failed)}), so nothing was changed")
+            step.detail = f"{len(step.checks)} of {len(step.checks)} passed"
+        self.units, self.tables, self.market = units, tables, now
+        self.book, self.before, self.compared_with = book, before, previous.day if before else None
+        self.version += 1
+
+    def _check(self, step: Step, book: holdings.Book, now: Market, edit) -> None:
+        """Compare the repriced portfolio with figures worked out another way."""
+        limit = config.LIVE_BOOK_TOLERANCE
+        values = {r.id: r.value for r in book.rows}
+        # Straight from the price table, without the valuation engine.
+        listed = [(r, holdings.HOLDINGS[r.id][5]["ticker"]) for r in book.rows
+                  if holdings.HOLDINGS[r.id][4] == "market"]
+        gap = max((abs(r.units * now.close[t] * now.splits.get(t, 1.0) - r.value)
+                   for r, t in listed), default=0.0)
+        step.check("Listed holdings equal units × price",
+                   f"{len(listed)} recomputed, largest difference ${gap:,.4f}", gap <= limit)
+        step.check("Cash is not negative", _money(values[CASH]), values[CASH] >= 0)
+        if edit is None:
+            return
+        holding, target, left = edit
+        gap = abs(values.get(holding, 0.0) - target)
+        step.check("The holding has the value asked for", f"difference ${gap:,.4f}", gap <= limit)
+        gap = abs(values[CASH] - left)
+        step.check("Cash moved by the cost of the edit", f"difference ${gap:,.4f}", gap <= limit)
+        gap = abs(book.total - self.book.total)
+        step.check("The total did not change", f"difference ${gap:,.4f}", gap <= limit)
+        others = [r for r in self.book.rows if r.id not in (holding, CASH)]
+        gap = max((abs(values.get(r.id, 0.0) - r.value) for r in others), default=0.0)
+        step.check("No other holding changed value",
+                   f"{len(others)} compared, largest difference ${gap:,.4f}", gap <= limit)
+
+    # --- what the page shows ------------------------------------------------------------------
+
+    def view(self) -> dict:
+        with self._lock:
+            before = {r.id: r.value for r in self.before.rows} if self.before else {}
+            rows = [self._row(r, before.get(r.id)) for r in self.book.rows]
+            change = self.book.total - self.before.total if self.before else None
+            marked = sum(r["value"] for r in rows if r["confidence"] == "high")
+            return {
+                "version": self.version,
+                "as_of": str(self.market.day),
+                "compared_with": str(self.compared_with) if self.before else None,
+                "snapshot": self.tables.snapshot,
+                "total": self.book.total,
+                "day_change": change,
+                "day_return": change / self.before.total if self.before else None,
+                "cash": self.book.row(CASH).value,
+                "market_priced": marked / self.book.total,
+                "classes": [c for c in self.book.by_class() if c["value"]],
+                "rows": rows,
+                "available": [{"id": h[0], "name": h[1], "asset_class": h[2]}
+                              for h in holdings.HOLDINGS.values() if h[0] not in self.units],
+                "edited": any(r["edited"] for r in rows) or self.units.keys() != self.start.keys(),
+                "warnings": market.warnings(self.market, self._today()),
+            }
+
+    def _row(self, r: holdings.Row, before: float | None) -> dict:
+        v = r.valuation
+        return {
+            "id": r.id, "name": r.name, "asset_class": r.asset_class, "units": r.units,
+            "value": r.value, "weight": r.weight, "exposure": r.exposure,
+            "exposure_to": v.exposure_to,
+            "day_change": None if before is None else r.value - before,
+            # A return on a contract that was worth nothing or less has no meaning.
+            "day_return": r.value / before - 1 if before and before > 0 else None,
+            "method": v.method, "confidence": v.confidence,
+            "terms": "invented" if any(i.kind == "assumed" for i in v.inputs) else "real",
+            "inputs": [asdict(i) | {"as_of": str(i.as_of) if i.as_of else None}
+                       for i in v.inputs],
+            "steps": list(r.steps), "cash": r.id == CASH,
+            "edited": self.units.get(r.id) != self.start.get(r.id),
+        }

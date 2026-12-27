@@ -121,15 +121,15 @@ def test_a_holiday_placeholder_is_not_a_trading_day(tmp_path, keys):
     assert market.at(market.load(tmp_path)).day == date(2026, 12, 24)
 
 
-def test_one_ticker_that_did_not_trade_blocks_rather_than_vanishes(tmp_path, keys):
+def test_one_ticker_that_did_not_trade_keeps_its_price(tmp_path, keys):
     def idle(url, headers):
         rows = fake_get(url, headers)
         if "/GLD/" in url:
             rows[30] = rows[30] | {"volume": 0}
         return rows
 
-    with pytest.raises(ValidationError, match="GLD"):
-        market.refresh(tmp_path, idle)
+    market.refresh(tmp_path, idle)
+    assert len(market.load(tmp_path).close["GLD"].dropna()) == len(DAYS)
 
 
 def test_splits_since_the_start_are_multiplied_up(tmp_path, keys):

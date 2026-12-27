@@ -4,11 +4,11 @@
  "methods": {
   "keyword": {
    "recall": 0.8125,
-   "mrr": 0.733110119047619
+   "mrr": 0.7310267857142857
   },
   "meaning": {
-   "recall": 0.9375,
-   "mrr": 0.809375
+   "recall": 0.875,
+   "mrr": 0.7645833333333333
   },
   "fused": {
    "recall": 0.9375,
@@ -48,7 +48,7 @@
    "id": "leverage-cap",
    "question": "How much borrowing is the portfolio allowed, and what happens at the limit?",
    "keyword": 2,
-   "meaning": 1,
+   "meaning": 3,
    "fused": 1
   },
   {
@@ -117,7 +117,7 @@
   {
    "id": "data-limits",
    "question": "What are the known weaknesses of the free data sources used?",
-   "keyword": 5,
+   "keyword": 6,
    "meaning": 4,
    "fused": 1
   },
@@ -125,7 +125,7 @@
    "id": "first-year",
    "question": "Why is a newly launched fund left out of the portfolio at first?",
    "keyword": 1,
-   "meaning": 4,
+   "meaning": 5,
    "fused": 1
   }
  ],
@@ -136,16 +136,16 @@
    "tie": 10
   },
   "meaning": {
-   "better": 4,
+   "better": 5,
    "worse": 1,
-   "tie": 11
+   "tie": 10
   }
  },
- "verdict": "Fusion did not beat both rankings on recall@4. against meaning: recall 93.8% vs 93.8%, MRR 0.906 vs 0.809; better on 4, worse on 1, tied on 11 questions; against keyword: recall 93.8% vs 81.2%, MRR 0.906 vs 0.733; better on 6, worse on 0, tied on 10 questions. With 16 questions, one moves recall by 6.2%.",
+ "verdict": "Fusion beat both rankings on recall@4. against meaning: recall 93.8% vs 87.5%, MRR 0.906 vs 0.765; better on 5, worse on 1, tied on 10 questions; against keyword: recall 93.8% vs 81.2%, MRR 0.906 vs 0.731; better on 6, worse on 0, tied on 10 questions. With 16 questions, one moves recall by 6.2%.",
  "index": {
-  "sources_hash": "7553b50c8382e760",
+  "sources_hash": "8d8cfc2c30dfcdec",
   "model": "BAAI/bge-small-en-v1.5",
-  "passages": 96,
+  "passages": 97,
   "chunk_words": 220
  },
  "set_sha": "e37b11ab6872"

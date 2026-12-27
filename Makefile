@@ -1,4 +1,4 @@
-.PHONY: rag-index rag-eval setup lint test check data cfnai-archive regimes construct backtest risk attribution quality ask mcp usage eval eval-score export live api app brief pdf web-test
+.PHONY: dashboard desk-web rag-index rag-eval setup lint test check data cfnai-archive regimes construct backtest risk attribution quality ask mcp usage eval eval-score export live api app brief pdf web-test
 
 PYTHON ?= $(if $(wildcard .venv/bin/python),.venv/bin/python,python)
 
@@ -65,6 +65,12 @@ export:           ## Step 10: write the pages' data from the committed reports (
 
 live:             ## Step D1: refresh live market data and value the portfolio (needs both data keys)
 	$(PYTHON) -m plab.holdings --refresh
+
+dashboard:        ## Step D2: the live portfolio on http://localhost:3000/live (run `make live` first)
+	$(MAKE) -j2 api desk-web
+
+desk-web:
+	cd web && NEXT_PUBLIC_API_URL=http://localhost:8000 npm run dev
 
 api:              ## Step 10: serve the Ask endpoint on :8000 (needs DEEPSEEK_API_KEY in .env)
 	$(PYTHON) -m uvicorn api.main:app --port 8000

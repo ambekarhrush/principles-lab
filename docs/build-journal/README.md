@@ -25,7 +25,8 @@ Each entry answers the same five questions so a reader can follow the reasoning,
 | 10 | [Front end](10-front-end.md) | Done |
 | 11 | [Morning brief](11-morning-brief.md) | Built; the week of unattended runs has not started (no GitHub remote yet) |
 | 12 | [Document search, run 5 and the notes](12-document-search.md) | Built and evaluated (101 of 105); public since 2026-12-21 |
-| 13 | [The live portfolio and its valuations](13-live-portfolio.md) | Built on the branch `triage`; the dashboard is next |
+| 13 | [The live portfolio and its valuations](13-live-portfolio.md) | Built on the branch `triage` |
+| 14 | [The dashboard and its mechanism panel](14-dashboard.md) | Built on the branch `triage`; the news ranking is next |
 
 The agent harness used to build it, and a log of what the agent got wrong and how it was corrected, is in [HARNESS.md](HARNESS.md).
 

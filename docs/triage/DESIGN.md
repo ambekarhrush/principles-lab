@@ -1,6 +1,6 @@
 # Live portfolio dashboard: design
 
-Status: **plan, not built.** Branch `triage`, not merged. Every number here is an input we chose, a worked example or a target. None is a result.
+Status: **steps D0 to D2 are built** (the portfolio, its valuations, and the dashboard with live editing); the news and the agent are still a plan. Branch `triage`, not merged. Every number here is an input we chose, a worked example or a target. None is a result.
 
 ## 1. The idea
 
