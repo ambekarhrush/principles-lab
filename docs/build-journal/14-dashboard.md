@@ -42,6 +42,8 @@ In the browser the screen was checked against the real server, plus two prepared
 - **Spending exactly all the cash was refused** for 8 of 35 holdings, because of rounding.
 - **The Christmas prices reached the public site.** The main project's brief of 26 December described a day when markets were closed. The obvious fix, dropping any price with no volume, would have blocked every later brief: two funds each had one quiet day years ago. A day is now dropped only if no fund traded, and the published brief carries a dated correction.
 
+- **The first table was too busy.** Hrush did not know what the confidence column meant. The table went from nine columns to six; dollar change, exposure and a plain sentence on how good the estimate is moved to the card.
+
 ## The AI engineer's view
 
 This step makes no AI call, and the panel says so. The same record will carry the prompt, the tool calls and the checks once the news and the agent arrive, so they will be shown on the same terms as the maths. Two subagents worked in parallel: one built the screen from the server's written contract, the other attacked the server without having written it.

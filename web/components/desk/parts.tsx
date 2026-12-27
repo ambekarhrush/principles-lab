@@ -6,17 +6,16 @@ export function Change({ by, children }: { by: number | null; children: React.Re
   return <span className={by === null || by === 0 ? "flat" : by > 0 ? "up" : "down"}>{children}</span>;
 }
 
-const LEVEL = { low: 1, medium: 2, high: 3 };
+/** The server's confidence level (it follows the method), said in words. */
+const TRUST: Record<Holding["confidence"], [verdict: string, why: string]> = {
+  high: ["Market price", "This is what it traded at."],
+  medium: ["Good estimate", "Worked out with a standard method and real market rates."],
+  low: ["Rough estimate", "There is no market price for this, so treat it with care."],
+};
 
-export function Confidence({ level }: { level: Holding["confidence"] }) {
-  return (
-    <span className="confidence">
-      <span className="bars" aria-hidden="true">
-        {[1, 2, 3].map((n) => <i key={n} data-on={n <= LEVEL[level] || undefined} />)}
-      </span>
-      {level.charAt(0).toUpperCase() + level.slice(1)}
-    </span>
-  );
+export function Trust({ level }: { level: Holding["confidence"] }) {
+  const [verdict, why] = TRUST[level];
+  return <p className="trust"><b>{verdict}.</b> {why}</p>;
 }
 
 const STATUS: Record<Status, [mark: string, word: string]> = {

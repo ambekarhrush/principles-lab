@@ -57,16 +57,14 @@ describe("splitStep", () => {
 });
 
 describe("sorting", () => {
-  const row = (name: string, day_return: number | null, confidence: Holding["confidence"]) =>
-    ({ name, day_return, confidence }) as Holding;
-  const rows = [row("B", 0.01, "low"), row("A", null, "high"), row("C", -0.02, "medium")];
+  const row = (name: string, day_return: number | null) => ({ name, day_return }) as Holding;
+  const rows = [row("B", 0.01), row("A", null), row("C", -0.02)];
   const names = (r: Holding[]) => r.map((x) => x.name).join("");
 
   it("sorts figures and words, with missing figures last either way", () => {
     expect(names(sortRows(rows, { key: "day_return", down: true }))).toBe("BCA");
     expect(names(sortRows(rows, { key: "day_return", down: false }))).toBe("CBA");
     expect(names(sortRows(rows, { key: "name", down: false }))).toBe("ABC");
-    expect(names(sortRows(rows, { key: "confidence", down: true }))).toBe("ACB");
     expect(sortRows(rows, null)).toBe(rows);
   });
 

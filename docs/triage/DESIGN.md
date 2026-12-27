@@ -34,7 +34,7 @@ A $100m model portfolio, so 1% is always $1m. It is invented for this project an
 That is 36 holdings and 100%.
 
 - Listed holdings use real prices. Private holdings and derivative contracts use invented terms. Each row shows which it is.
-- Derivatives show market value and exposure in separate columns, because a small value can carry a large exposure.
+- A derivative's card shows its exposure beside its market value, because a small value can carry a large exposure.
 - About 10 more holdings are modelled in advance, so one can be added live. Free-text tickers are not supported: an unmodelled holding has no tested risk profile.
 
 ## 3. Valuation

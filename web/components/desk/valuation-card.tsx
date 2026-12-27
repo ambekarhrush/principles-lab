@@ -1,6 +1,6 @@
 import { splitStep, type Holding } from "@/lib/desk";
-import { dollars, inputValue, pct } from "@/lib/format";
-import { Confidence } from "./parts";
+import { dollars, inputValue, pct, signedDollars } from "@/lib/format";
+import { Change, Trust } from "./parts";
 
 interface Props { holding: Holding; edit: () => void; remove: () => void; busy: boolean }
 
@@ -22,6 +22,10 @@ export function ValuationCard({ holding: h, edit, remove, busy }: Props) {
       </header>
 
       <div className="body" role="region" aria-label={`How ${h.name} is valued`} tabIndex={0}>
+        <Trust level={h.confidence} />
+        {h.day_change === null ? null : (
+          <p className="day"><Change by={h.day_change}>{signedDollars(h.day_change)}</Change> since the previous close</p>
+        )}
         <h3>How the value is built<small>{h.method}</small></h3>
         <ol className="working">
           {h.steps.map((step, i) => {
@@ -35,7 +39,7 @@ export function ValuationCard({ holding: h, edit, remove, busy }: Props) {
             holding of that size{h.exposure < 0 ? ", in the opposite direction" : ""}.</p>
         ) : null}
 
-        <h3>What went into it<Confidence level={h.confidence} /></h3>
+        <h3>What went into it</h3>
         <table className="inputs">
           <thead><tr><th scope="col">Input and source</th><th scope="col">Type</th><th scope="col">Figure</th></tr></thead>
           <tbody>

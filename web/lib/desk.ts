@@ -128,15 +128,13 @@ export function splitStep(step: string): [work: string, answer: string | null] {
 }
 
 export type SortKey =
-  | "name" | "asset_class" | "weight" | "value" | "day_change" | "day_return" | "exposure" | "method" | "confidence";
+  | "name" | "asset_class" | "weight" | "value" | "day_return" | "method";
 export interface Sort { key: SortKey; down: boolean }
-
-const RANK = { low: 0, medium: 1, high: 2 };
 
 /** Sorted copy; no sort keeps the server's order (by asset class). Missing figures go last. */
 export function sortRows(rows: Holding[], sort: Sort | null): Holding[] {
   if (!sort) return rows;
-  const of = (r: Holding) => (sort.key === "confidence" ? RANK[r.confidence] : r[sort.key]);
+  const of = (r: Holding) => r[sort.key];
   return [...rows].sort((a, b) => {
     const x = of(a), y = of(b);
     if (x === null || y === null) return Number(x === null) - Number(y === null);

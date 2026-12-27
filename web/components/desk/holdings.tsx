@@ -4,9 +4,9 @@
 // the arrow keys move between rows.
 import { Fragment, useEffect, useRef, useState } from "react";
 import { nextSort, sortRows, type Holding, type Portfolio, type Sort, type SortKey } from "@/lib/desk";
-import { dollars, pct, plural, signedDollars, signedPct } from "@/lib/format";
+import { dollars, pct, plural, signedPct } from "@/lib/format";
 import { AddHolding } from "./add-holding";
-import { Change, Confidence } from "./parts";
+import { Change } from "./parts";
 import { ADD, type Refusal } from "./use-desk";
 import { WeightEditor } from "./weight-editor";
 
@@ -15,11 +15,8 @@ const COLUMNS: [key: SortKey, name: string, className: string, help?: string][] 
   ["asset_class", "Class", ""],
   ["weight", "Weight", "num"],
   ["value", "Value", "num"],
-  ["day_change", "Day $", "num", "Change since the previous close, in dollars"],
-  ["day_return", "Day %", "num", "Change since the previous close, in percent"],
-  ["exposure", "Exposure", "num", "Shown only where it differs from the value: a small contract can move like a large holding"],
+  ["day_return", "Day change", "num", "Change since the previous close"],
   ["method", "How it is valued", "method"],
-  ["confidence", "Confidence", "", "How far the value can be trusted: high for a market price, low for a private-company estimate"],
 ];
 
 const nameButton = (id: string) => document.getElementById(`holding-${id}`);
@@ -92,7 +89,7 @@ export function Holdings(props: Props) {
       <header>
         <h2 id="holdings">Holdings<small>{filter ? `${rows.length} of ${portfolio.rows.length}` : portfolio.rows.length}</small></h2>
         {filter ? <button className="chip" onClick={props.clearFilter}>{filter} only <span aria-hidden="true">✕</span><span className="sr">, show all</span></button> : null}
-        <p className="keys"><kbd>↑</kbd> <kbd>↓</kbd> move <kbd>E</kbd> edit weight <kbd>Enter</kbd> apply <kbd>Esc</kbd> cancel</p>
+        <p className="keys">Click a weight to change it</p>
         <AddHolding available={portfolio.available} add={add} busy={busy}
           refused={refusal?.where === ADD ? refusal.reason : null} />
       </header>
@@ -137,11 +134,8 @@ export function Holdings(props: Props) {
                       )}
                     </td>
                     <td className="num">{dollars(r.value)}</td>
-                    <td className="num"><Change by={r.day_change}>{signedDollars(r.day_change)}</Change></td>
                     <td className="num"><Change by={r.day_change}>{signedPct(r.day_return, 2)}</Change></td>
-                    <td className="num">{r.exposure === r.value ? <span className="sr">same as the value</span> : dollars(r.exposure)}</td>
                     <td className="method" title={r.method}>{r.method}</td>
-                    <td><Confidence level={r.confidence} /></td>
                   </tr>
                   {refusal?.where === r.id ? (
                     <tr className="refused">
@@ -158,7 +152,6 @@ export function Holdings(props: Props) {
       </div>
       <p className="under">
         <span>{plural(portfolio.rows.filter((r) => r.terms === "invented").length, "holding")} marked <span className="tag">invented</span> have made-up terms, priced with real market data.</span>
-        <span>A blank exposure is the same as the value.</span>
       </p>
     </section>
   );

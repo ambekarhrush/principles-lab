@@ -37,7 +37,6 @@ test("loads the portfolio and the run that opened it, without the site's frame",
   await expect(page.locator(".figures")).toContainText("since the close of 1999-12-31");
   await expect(page.locator(".holdings tbody tr")).toHaveCount(4);
   await expect(row(page, "Test put")).toContainText("invented");
-  await expect(row(page, "Test put")).toContainText("−$500");
   await expect(mechanism(page)).toContainText("Open the test portfolio");
   await expect(mechanism(page)).toContainText("AI calls:0");
   await expect(page.getByText("It represents no real investor")).toBeVisible();
@@ -88,6 +87,15 @@ test("opens a step to show what it found and checked", async ({ page }) => {
   await load.click();
   await expect(load).toHaveAttribute("aria-expanded", "true");
   await expect(page.locator("#step-record")).toContainText("Test finding");
+});
+
+test("the table keeps to six plain columns; the card says how good the estimate is", async ({ page }) => {
+  await serve(page);
+  await expect(page.getByRole("columnheader")).toHaveText(
+    ["Holding", "Class", "Weight", "Value", "Day change", "How it is valued", "Input and source", "Type", "Figure"]);
+  await expect(page.locator(".trust")).toHaveText(/^(Market price|Good estimate|Rough estimate)\. /);
+  await page.getByRole("button", { name: "Test put", exact: true }).click();
+  await expect(page.locator(".exposure")).toContainText("−$500"); // a contract's exposure is in its card
 });
 
 test("sorts, filters by class, and moves the selection with the arrow keys", async ({ page }) => {
