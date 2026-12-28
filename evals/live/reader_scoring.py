@@ -406,13 +406,13 @@ def labellers(rows: Sequence[Mapping], labels: Mapping[str, Mapping]) -> dict:
 
 
 def score_all(sample: Sequence[Mapping], groups: Mapping, labels: Mapping[str, Mapping],
-              readings: Sequence[Mapping], labelled_by: Sequence[Mapping]) -> dict:
+              readings: Sequence[Mapping], labelled_by: Sequence[Mapping], extra: str) -> dict:
     """Every result of a run, from what the run stores. `readings` has rows for the readers
-    "model" (several repeats), "keyword" and "thinking".
+    "model" (several repeats), "keyword" and `extra`: the same model with its other setting, once.
 
-    A failed request says nothing about the model, so a run that holds one is not scored. The
-    thinking pass is an extra: if it is not complete, or holds no record at all, `thinking_missing`
-    says so and everything else is scored as usual."""
+    A failed request says nothing about the model, so a run that holds one is not scored. If
+    the extra pass is not complete, or holds no record at all, `<extra>_missing` says so and
+    everything else is scored as usual."""
     if any(r["reader"] == "model" and r.get("failed") for r in readings):
         raise ValueError("a failed request is not a reading: the run is not finished")
     whole = frame(sample, groups, labels)
@@ -422,20 +422,20 @@ def score_all(sample: Sequence[Mapping], groups: Mapping, labels: Mapping[str, M
     for r in readings:
         passes.setdefault(r["reader"], {}).setdefault(r["repeat"], []).append(r)
     by = {who: [found[n] for n in sorted(found)] for who, found in passes.items()}
-    pass_ = by.pop("thinking", [[]])[0]
+    pass_ = by.pop(extra, [[]])[0]
     missing = None
     if len(pass_) < len(at.ids) or any(r.get("failed") for r in pass_):
         missing = "unanswered"
     elif all(r["severity"] is None for r in pass_):
         missing = "unusable"
     else:
-        by["thinking"] = [pass_]
+        by[extra] = [pass_]
     return {
         "readers": {who: score(at, p, times) for who, p in sorted(by.items())},
         "against_keyword": against_baseline(at, by["model"], by["keyword"], times),
-        "thinking_missing": missing,
-        "thinking_less_model": (None if missing
-                                else compare(at, by["thinking"], by["model"], times)),
+        f"{extra}_missing": missing,
+        f"{extra}_less_model": (None if missing
+                                else compare(at, by[extra], by["model"], times)),
         "repeats": repeats_agree(at, by["model"], times),
         "filter": filter_loss(whole),
         "labelled": {"read": len(at.ids), "stories_read": _round(at.weight.sum()),

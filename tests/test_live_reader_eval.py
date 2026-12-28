@@ -27,7 +27,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from agent import llm, reader
+from agent import collect, llm, reader
 from evals.live import reader_scoring as scoring
 from evals.live import run_reader as runner
 from evals.live import sample as real_sample
@@ -376,7 +376,7 @@ def desk(tmp_path):
         (public / "frozen.json").write_text(json.dumps(runner.fingerprints(setup)))
 
     freeze()
-    clients = {"model": Model(MODEL), "thinking": Model(MODEL)}
+    clients = {"model": Model(MODEL), "plain": Model(MODEL)}
     return SimpleNamespace(setup=setup, public=public, private=private, changed=changed,
                            clients=clients, past=past, waits=waits, freeze=freeze,
                            run=lambda half="development", repeats=None, at=1, **how: runner.run(
@@ -403,7 +403,7 @@ def test_a_run_stores_the_hand_worked_scores(desk):
 
 
 def test_nothing_published_contains_a_word_of_a_headline(desk):
-    desk.clients["thinking"].broken = {"a"}
+    desk.clients["plain"].broken = {"a"}
     folder = desk.run()
     for path in folder.iterdir():
         text = path.read_text().lower()
@@ -592,40 +592,40 @@ def test_what_a_failed_reading_already_cost_is_kept():
 def test_scoring_itself_refuses_a_failed_model_reading():
     failed = [{**r, "reader": "model", "repeat": 1, "failed": r["id"] == "a"} for r in rows(MODEL)]
     with pytest.raises(ValueError, match="failed"):
-        scoring.score_all(SAMPLE, GROUPS, LABELS, failed, [])
+        scoring.score_all(SAMPLE, GROUPS, LABELS, failed, [], "plain")
 
 
-def test_a_held_out_thinking_pass_is_not_lost_to_an_outage(desk):
+def test_a_held_out_extra_pass_is_not_lost_to_an_outage(desk):
     desk.run()
-    desk.clients["thinking"].broken = {"a"}
-    with pytest.raises(runner.Refused, match="--without-thinking"):
+    desk.clients["plain"].broken = {"a"}
+    with pytest.raises(runner.Refused, match="--without-plain"):
         desk.run("held_out", at=2)
     assert not runner.stored(desk.public, "held_out")
     desk.clients["model"].asked.clear()
-    desk.clients["thinking"].broken = set()
+    desk.clients["plain"].broken = set()
     folder = desk.run("held_out", at=3)
     assert "-020000-" in folder.name and not desk.clients["model"].asked
     assert "| not run |" not in (folder / "report.md").read_text()
 
 
-def test_a_held_out_run_can_leave_thinking_out_on_purpose(desk):
+def test_a_held_out_run_can_leave_the_extra_pass_out_on_purpose(desk):
     desk.run()
-    desk.clients["thinking"].broken = {"a"}
+    desk.clients["plain"].broken = {"a"}
     with pytest.raises(runner.Refused):
         desk.run("held_out", at=2)
-    folder = desk.run("held_out", at=3, thinking=False)
+    folder = desk.run("held_out", at=3, plain=False)
     assert "-020000-" in folder.name
     text = (folder / "report.md").read_text()
-    assert f"The thinking pass has no result: {runner.NO_THINKING['skipped']}" in text
+    assert f"The pass with thinking off has no result: {runner.NO_EXTRA['skipped']}" in text
     assert runner.rescore(folder, real_sample.sha) == 0
 
 
-def test_leaving_thinking_out_sends_none_of_it(desk, capsys):
-    ask = ["--half", "development", "--without-thinking"]
+def test_leaving_the_extra_pass_out_sends_none_of_it(desk, capsys):
+    ask = ["--half", "development", "--without-plain"]
     assert runner.main(ask, desk.setup, lambda: desk.clients) == 0
-    assert not desk.clients["thinking"].asked
+    assert not desk.clients["plain"].asked
     assert runner.main([*ask, "--dry-run"], desk.setup) == 0
-    assert "thinking on" not in capsys.readouterr().out.split("## Limits")[1]
+    assert "thinking off" not in capsys.readouterr().out.split("## Limits")[1]
 
 
 # --- the held-out half, once ---------------------------------------------------------------------
@@ -766,21 +766,21 @@ def test_the_hashed_code_includes_what_reading_and_scoring_import():
     ("efg", False, 4, "unanswered", 7),  # it stops answering half-way
     ("", True, 160, "unusable", 7),  # it answers, but never with a record
 ])
-def test_a_failed_thinking_pass_does_not_lose_the_main_result(
+def test_a_failed_extra_pass_does_not_lose_the_main_result(
         desk, monkeypatch, broken, refused, batch, why, kept):
     monkeypatch.setattr(config, "READ_SAVE_EVERY", batch)
-    desk.clients["thinking"].broken = set(broken)
+    desk.clients["plain"].broken = set(broken)
     if refused:
-        desk.clients["thinking"].answers = {i: rec(None) for i in LABELS}
+        desk.clients["plain"].answers = {i: rec(None) for i in LABELS}
     folder = desk.run()
     summary = json.loads((folder / "summary.json").read_text())
-    assert summary["results"]["thinking_missing"] == why
+    assert summary["results"]["plain_missing"] == why
     assert summary["results"]["readers"]["model"]["metrics"]["f1"]["k"] == [3, 3]
-    assert "thinking" not in summary["results"]["readers"]
-    assert summary["results"]["thinking_less_model"] is None
-    assert summary["use"]["thinking"]["readings"] == kept  # what was paid for stays in the cost
+    assert "plain" not in summary["results"]["readers"]
+    assert summary["results"]["plain_less_model"] is None
+    assert summary["use"]["plain"]["readings"] == kept  # what was paid for stays in the cost
     text = (folder / "report.md").read_text()
-    assert f"The thinking pass has no result: {runner.NO_THINKING[why]}" in text
+    assert f"The pass with thinking off has no result: {runner.NO_EXTRA[why]}" in text
     assert "| no result |" in text and "Zebra" not in text
     assert runner.rescore(folder, real_sample.sha) == 0
 
@@ -793,9 +793,9 @@ def test_dry_run_estimates_and_sends_nothing(desk, capsys):
     assert runner.main(ask, desk.setup, no_clients) == 0
     out = capsys.readouterr().out
     assert "7 headlines x 3 = 21 requests" in out and "It can start" in out
-    # 21 x $0.1007 / 878 = $0.0024
-    assert "thinking off, likely: $0.002" in out
-    assert "thinking on, likely: no measurement exists" in out
+    # On: 21 x $0.099 / 200 = $0.0104. Off: 7 x $0.067 / 600 = $0.0008.
+    assert "thinking on: 7 headlines x 3 = 21 requests, likely $0.010" in out
+    assert "thinking off: 7 headlines x 1 = 7 requests, likely $0.001" in out
     (desk.public / "labels-development.jsonl").unlink()
     assert runner.main(ask, desk.setup, no_clients) == 2
     assert "is missing" in capsys.readouterr().out
@@ -835,7 +835,7 @@ def test_thinking_changes_only_what_it_must():
         return {"choices": [{}]}
 
     llm.DeepSeek("k", post).record([])
-    runner.ThinkingDeepSeek("k", post).record([])
+    reader.ThinkingDeepSeek("k", post).record([])
     (off, _), (on, wait) = sent
     assert on["thinking"] == {"type": "enabled"} and "temperature" not in on
     assert on["max_tokens"] == config.LLM_MAX_TOKENS and wait == config.LLM_TIMEOUT_SECONDS
@@ -852,14 +852,14 @@ def test_the_report_leads_with_the_first_metric_and_the_baseline(desk):
     lines = text.splitlines()
     assert lines[2].startswith("**This is the development half, not the final result.**")
     opening = text.split("\n\n")[1]
-    assert "The model listed **50%** of important headlines" in opening
+    assert "The model, with thinking on, listed **50%** of important headlines" in opening
     assert "2, 2 of 3 over the repeats" in opening
     assert "AI-labelled under published rules" in opening
     # e was refused in both repeats; it is labelled 2. g's label is 0.
-    assert "Refused: model 2 of 14 (0 on headlines labelled severity 0)" in text
+    assert "Refused: thinking on 2 of 14 (0 on headlines labelled severity 0)" in text
     assert "| Group dropped | Titles |" in text and "count titles" in text
-    assert "| Metric | Model | Keyword baseline | Thinking on | Behind it |" in text
-    assert "model 2, 2 of 3; keyword 1 of 3; thinking 2 of 3 important" in text
+    assert "| Metric | Thinking on | Keyword baseline | Thinking off | Behind it |" in text
+    assert "thinking on 2, 2 of 3; keyword 1 of 3; thinking off 2 of 3 important" in text
     assert "AI-labelled under published rules" in text and "kappa" in text
     # Labellers: 10 of 11 the same. The third settled f and g, though both had given g the same.
     assert "91% (10 of 11)" in text
@@ -878,7 +878,7 @@ def test_a_held_out_report_is_not_called_development(desk):
 
 def test_refusals_on_unimportant_headlines_are_stated(desk):
     desk.clients["model"].answers = {**MODEL, "g": rec(None)}
-    assert "Refused: model 4 of 14 (2 on headlines labelled severity 0)" in (
+    assert "Refused: thinking on 4 of 14 (2 on headlines labelled severity 0)" in (
         desk.run() / "report.md").read_text()
 
 
@@ -914,3 +914,76 @@ def test_the_report_when_no_headline_mattered(desk, monkeypatch):
 def test_a_rounded_percentage_never_claims_all_or_none():
     assert [runner._pct(x) for x in (1.0, 0.996, 0.004, 0.0, None)] == [
         "100%", "over 99%", "under 1%", "0%", "n/a"]
+
+
+# --- which setting is which ----------------------------------------------------------------------
+
+
+def test_the_model_scored_is_the_one_the_dashboard_uses(monkeypatch):
+    monkeypatch.setattr(collect.data, "read_key", lambda name: "k")
+    clients = runner.clients_for("k")
+    assert type(clients["model"]) is type(collect._client())
+    assert type(clients["plain"]) is llm.DeepSeek
+    assert runner.SETTINGS == {"model": reader.SETTING, "plain": "thinking off"}
+
+
+def test_a_run_stores_its_settings_and_the_report_takes_its_words_from_them(desk):
+    folder = desk.run()
+    summary = json.loads((folder / "summary.json").read_text())
+    assert summary["meta"]["settings"] == {"model": "thinking on", "plain": "thinking off"}
+    assert "Thinking off changed F1 by +0.0 points against thinking on" in runner.report(summary)
+    summary["meta"]["settings"] = {"model": "setting A", "plain": "setting B"}
+    text = runner.report(summary)
+    assert "| Metric | Setting A | Keyword baseline | Setting B | Behind it |" in text
+    assert "Setting B changed F1" in text and "against setting A" in text
+    assert "thinking" not in text.lower()
+
+
+def test_an_older_run_without_settings_keeps_its_own_layout(desk):
+    # The first layout: "model" had thinking off, and the extra pass was called "thinking".
+    folder = desk.run()
+    lines = runner._lines(folder / "readings.jsonl")
+    (folder / "readings.jsonl").write_text(runner._jsonl(
+        [{**r, "reader": "thinking"} if r["reader"] == "plain" else r for r in lines]))
+    summary = json.loads((folder / "summary.json").read_text())
+    del summary["meta"]["settings"]
+    summary["readings_sha"] = real_sample.sha(folder / "readings.jsonl")
+    summary["results"] = {k.replace("plain_", "thinking_"): v
+                          for k, v in summary["results"].items()}
+    readers = summary["results"]["readers"]
+    readers["thinking"] = readers.pop("plain")
+    summary["use"]["thinking"] = summary["use"].pop("plain")
+    (folder / "summary.json").write_text(json.dumps(summary))
+    assert runner.rescore(folder, real_sample.sha) == 0
+    text = runner.report(summary)
+    assert "| Metric | Thinking off | Keyword baseline | Thinking on | Behind it |" in text
+    assert "Thinking on changed F1 by" in text
+
+
+@pytest.mark.parametrize("folder", sorted((runner.HERE / "results").glob("reader-*/summary.json")),
+                         ids=lambda p: p.parent.name)
+def test_every_stored_run_scores_again_identically(folder):
+    assert runner.rescore(folder.parent, real_sample.sha) == 0
+
+
+def test_the_held_out_report_says_where_the_setting_was_chosen(desk):
+    first = desk.run()
+    folder = desk.run("held_out", at=2)
+    opening = (folder / "report.md").read_text().split("\n\n")[1]
+    assert (f"The setting, thinking on, was chosen on [the development half](../{first.name}/"
+            "report.md), before the held-out half was read.") in opening
+    assert (folder / f"../{first.name}/report.md").resolve().exists()
+    assert "was chosen on" not in (first / "report.md").read_text()
+
+
+def test_the_held_out_half_needs_both_settings_scored_in_development(desk):
+    desk.run(plain=False)
+    desk.clients["model"].asked.clear()
+    assert "no development run scored both settings" in refusal(desk, "held_out", at=2)
+
+
+def test_a_later_development_run_does_not_block_a_stopped_held_out_run(stopped):
+    first = next((stopped.public / "results").glob("reader-development-*")).name
+    stopped.run(at=3)
+    text = (stopped.run("held_out", at=4) / "report.md").read_text()
+    assert f"../{first}/report.md" in text  # the run it was chosen on, not the newest
