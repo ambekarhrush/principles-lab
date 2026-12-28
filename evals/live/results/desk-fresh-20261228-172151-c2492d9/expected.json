@@ -1,0 +1,169 @@
+{
+ "fresh-holdings-1#0": [
+  {
+   "value": 80427.45,
+   "field": "day_change",
+   "of": "Bitcoin"
+  }
+ ],
+ "fresh-holdings-2#0": [
+  {
+   "value": 36.0,
+   "field": "holdings",
+   "of": "Whole portfolio"
+  }
+ ],
+ "fresh-holdings-2#1": [
+  {
+   "value": 20.0,
+   "field": "holdings",
+   "of": "Market price"
+  },
+  {
+   "value": 20.0,
+   "field": "holdings",
+   "of": "real"
+  },
+  {
+   "value": 20.0,
+   "field": "holdings",
+   "of": "high"
+  }
+ ],
+ "fresh-holdings-3#0": [
+  {
+   "value": 3768319.88,
+   "field": "value",
+   "of": "T-bills"
+  },
+  {
+   "value": 0.037547,
+   "field": "weight",
+   "of": "T-bills"
+  },
+  {
+   "value": 4994244.05,
+   "field": "value",
+   "of": "Inflation-linked Treasuries"
+  },
+  {
+   "value": 0.0497619,
+   "field": "weight",
+   "of": "Inflation-linked Treasuries"
+  }
+ ],
+ "fresh-exposure-3#0": [
+  {
+   "value": -18573881.49,
+   "field": "exposure",
+   "of": "S&P 500 put"
+  },
+  {
+   "value": -0.185067,
+   "field": "exposure_share",
+   "of": "S&P 500 put"
+  }
+ ],
+ "fresh-news-3#0": [
+  {
+   "value": 342497.91,
+   "field": "net_change",
+   "of": "Chinese shares rally as Beijing widens support for exporters"
+  },
+  {
+   "value": 0.0034126,
+   "field": "net_share",
+   "of": "Chinese shares rally as Beijing widens support for exporters"
+  }
+ ],
+ "fresh-shocks-1#0": [
+  {
+   "value": -785529.89,
+   "field": "net_change",
+   "of": "Credit spreads widen"
+  },
+  {
+   "value": -0.0078269,
+   "field": "net_share",
+   "of": "Credit spreads widen"
+  },
+  {
+   "value": -1252936.56,
+   "field": "losses",
+   "of": "Credit spreads widen"
+  },
+  {
+   "value": 218053.74,
+   "field": "change",
+   "of": "S&P 500 put"
+  },
+  {
+   "value": 0.00217265,
+   "field": "change_share",
+   "of": "S&P 500 put"
+  }
+ ],
+ "fresh-shocks-2#0": [
+  {
+   "value": -307299.75,
+   "field": "net_change",
+   "of": "Bitcoin falls"
+  },
+  {
+   "value": -0.00306189,
+   "field": "net_share",
+   "of": "Bitcoin falls"
+  }
+ ],
+ "fresh-shocks-2#1": [
+  {
+   "value": -87380.25,
+   "field": "net_change",
+   "of": "Commodity prices fall"
+  },
+  {
+   "value": -0.000870643,
+   "field": "net_share",
+   "of": "Commodity prices fall"
+  }
+ ],
+ "fresh-shocks-3#0": [
+  {
+   "value": -1223598.1,
+   "field": "net_change",
+   "of": "Technology shares fall"
+  },
+  {
+   "value": -0.0121917,
+   "field": "net_share",
+   "of": "Technology shares fall"
+  }
+ ],
+ "fresh-change-2#0": [
+  {
+   "value": -115264.25,
+   "field": "net_after",
+   "of": "Technology shares drop as chip orders are cancelled"
+  },
+  {
+   "value": 496214.04,
+   "field": "net_difference",
+   "of": "Technology shares drop as chip orders are cancelled"
+  },
+  {
+   "value": -0.00114848,
+   "field": "net_share",
+   "of": "Technology shares drop as chip orders are cancelled"
+  },
+  {
+   "value": 605429.4,
+   "field": "change",
+   "of": "S&P 500 put"
+  },
+  {
+   "value": 0.0060324,
+   "field": "change_share",
+   "of": "S&P 500 put"
+  }
+ ]
+}
