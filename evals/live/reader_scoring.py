@@ -18,7 +18,8 @@ two F1s are not proportions of headlines, so they keep the first range, unless i
 **When a group holds no example at all,** the true share may still be up to about 3 in the number
 looked at (the "rule of three", 95% confidence).
 
-A refused or failed reading counts as not listed. It is never dropped.
+A refused reading, one whose record broke the rules twice, counts as not listed. It is never
+dropped. A failed request is not a reading, and a run that holds one is not scored.
 """
 
 from __future__ import annotations
@@ -243,7 +244,9 @@ def score(at: Frame, passes: Sequence[Sequence[Mapping]], times: np.ndarray) -> 
     return {"metrics": {m: _rate([t[m] for t in terms], at.weight, times, m != "f1")
                         for m in METRICS},
             "wrong_direction": [_opposite(at, g) for g in got],
-            "no_reading": [int((g.severity == NO_READING).sum()) for g in got]}
+            "no_reading": [int((g.severity == NO_READING).sum()) for g in got],
+            "no_reading_on_zero": [int(((g.severity == NO_READING) & (at.severity == 0)).sum())
+                                   for g in got]}
 
 
 def repeats_agree(at: Frame, passes: Sequence[Sequence[Mapping]], times: np.ndarray) -> dict | None:
@@ -407,8 +410,11 @@ def score_all(sample: Sequence[Mapping], groups: Mapping, labels: Mapping[str, M
     """Every result of a run, from what the run stores. `readings` has rows for the readers
     "model" (several repeats), "keyword" and "thinking".
 
-    The thinking pass is scored only if it is complete and holds at least one record. Otherwise
-    `thinking_missing` says why not, and everything else is scored as usual."""
+    A failed request says nothing about the model, so a run that holds one is not scored. The
+    thinking pass is an extra: if it is not complete, or holds no record at all, `thinking_missing`
+    says so and everything else is scored as usual."""
+    if any(r["reader"] == "model" and r.get("failed") for r in readings):
+        raise ValueError("a failed request is not a reading: the run is not finished")
     whole = frame(sample, groups, labels)
     at = whole.only_read()
     times = redraw(at)
@@ -418,7 +424,7 @@ def score_all(sample: Sequence[Mapping], groups: Mapping, labels: Mapping[str, M
     by = {who: [found[n] for n in sorted(found)] for who, found in passes.items()}
     pass_ = by.pop("thinking", [[]])[0]
     missing = None
-    if len(pass_) < len(at.ids):
+    if len(pass_) < len(at.ids) or any(r.get("failed") for r in pass_):
         missing = "unanswered"
     elif all(r["severity"] is None for r in pass_):
         missing = "unusable"

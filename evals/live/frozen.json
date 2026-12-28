@@ -1,0 +1,10 @@
+{
+ "sample.json": "3f2c2c6a37ed9fec",
+ "keyword_reader.py": "b4d89830cad066eb",
+ "labels-development.jsonl": "92f8642419d42516",
+ "labellers-development.jsonl": "efb218f6738a0190",
+ "private/sample-development.jsonl": "1f86039030b0de62",
+ "labels-held_out.jsonl": "a9d488409343dc5a",
+ "labellers-held_out.jsonl": "7ab761d39abf3e11",
+ "private/sample-held_out.jsonl": "cd7da96550fc03dd"
+}

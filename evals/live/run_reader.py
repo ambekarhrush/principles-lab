@@ -4,10 +4,13 @@
     python -m evals.live.run_reader --half development --dry-run  what it would send and cost
     python -m evals.live.run_reader --rescore <folder>            score a stored run again
 
-A run starts only if the labels and the sample are committed and unchanged. The held-out half
-also needs a development run first and committed code, and it is scored once: a second look needs
-new headlines. If a run stops part-way, the same command continues it. Each run is stored in
-evals/live/results/reader-<half>-<time>-<commit>/:
+A run starts only if the labels, the sample and the keyword reader are those in frozen.json. The
+held-out half also needs a development run first and committed code, and it is scored once: a second
+look needs new headlines.
+
+A request that fails is sent again. While any is still unanswered the run is not finished and
+nothing is scored; the same command continues it. `--without-thinking` leaves the extra pass out.
+Each run is stored in evals/live/results/reader-<half>-<time>-<commit>/:
 
     readings.jsonl   every reading by story number: no titles, reasons or quotes
     labels.jsonl     the labels used
@@ -28,6 +31,7 @@ import shutil
 import statistics
 import subprocess
 import sys
+import time
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import datetime
@@ -44,17 +48,23 @@ ROOT = Path(__file__).resolve().parents[2]
 HERE = Path(__file__).resolve().parent
 # The code and rules a run depends on: hashed into its summary.
 CODE = ("evals/live/reader_scoring.py", "evals/live/run_reader.py", "evals/live/keyword_reader.py",
-        "evals/live/sample.py", "agent/reader.py", "agent/llm.py", "agent/reading_rules.md",
-        "plab/ranking.py", "plab/config.py")
+        "evals/live/sample.py", "evals/live/labels.py", "agent/reader.py", "agent/llm.py",
+        "agent/reading_rules.md", "plab/ranking.py", "plab/news.py", "plab/shocks.py",
+        "plab/config.py")
+FROZEN = "frozen.json"  # the inputs as they were committed before any reading, by hash
 READERS = ("model", "keyword", "thinking")
 # What reading once with thinking off cost: 878 stories for $0.1007, second tries included, from
 # docs/build-journal/16-real-headlines.md ("The same stories, corrected rulebook").
 MEASURED_COST, MEASURED_STORIES = 0.1007, 878
 NO_THINKING = {  # fixed words, so nothing the service said is published
-    "unanswered": "the service left a whole batch of its requests unanswered",
+    "unanswered": "the service left some of its requests unanswered",
+    "skipped": "it was left out on request",
     "unusable": "the model answered, but none of its replies was a record that passes the rules",
 }
 UNFINISHED = "readings.partial.jsonl"
+# What may differ between a run and its continuation. The hashes of the code must be the same, so
+# a commit of something else does not matter.
+MAY_DIFFER = ("started", "commit", "uncommitted_code", "earlier_runs")
 # The start of every reason agent/reader.py can give. Only these words are published, because the
 # rest of a reason can repeat what the model wrote, and so a headline.
 NOTES = ("the request to the model failed", "the model's reply did not have the expected shape",
@@ -103,6 +113,16 @@ def committed(path: Path) -> bool:
     return True
 
 
+def held_out_history(root: Path = ROOT) -> list[str] | None:
+    """Every held-out result file that any commit in this repository ever held, deleted ones too.
+    None if git cannot say."""
+    done = subprocess.run(
+        ["git", "log", "--all", "--full-history", "--format=", "--name-only", "--",
+         "evals/live/results/reader-held_out-*"],
+        cwd=root, capture_output=True, text=True, check=False)
+    return None if done.returncode else sorted({p for p in done.stdout.splitlines() if p})
+
+
 @dataclass(frozen=True)
 class Setup:
     """Where the files are and what reads them. Tests pass their own."""
@@ -114,6 +134,8 @@ class Setup:
     committed: Callable[[Path], bool] = committed
     public: Path = HERE
     root: Path = ROOT
+    history: Callable[[], list[str] | None] = held_out_history
+    wait: Callable[[float], None] = time.sleep
 
     def labels(self, half: str) -> Path:
         return self.public / f"labels-{half}.jsonl"
@@ -139,17 +161,76 @@ def stored(public: Path, half: str) -> list[tuple[Path, dict]]:
             for p in sorted(Path(public, "results").glob(f"reader-{half}-*/summary.json"))]
 
 
-def problems(half: str, setup: Setup) -> list[str]:
+def fingerprints(setup: Setup) -> dict[str, str | None]:
+    """The hash of every input that must not change once a model has read a headline."""
+    paths = {"sample.json": setup.public / "sample.json",
+             "keyword_reader.py": setup.public / "keyword_reader.py"}
+    for half in config.LIVE_EVAL_DAYS:
+        paths |= {setup.labels(half).name: setup.labels(half),
+                  setup.labellers(half).name: setup.labellers(half),
+                  f"private/sample-{half}.jsonl": setup.private / f"sample-{half}.jsonl"}
+    return {name: setup.sample.sha(p) if p.exists() else None for name, p in paths.items()}
+
+
+def unfinished(half: str, meta: Mapping, setup: Setup) -> tuple[Path | None, list[str]]:
+    """The run this one would continue, and why each other unfinished run cannot be continued."""
+    same, others = None, []
+    for folder in sorted(Path(setup.public, "results").glob(f"reader-{half}-*")):
+        if (folder / "summary.json").exists():
+            continue
+        about = folder / "run.json"
+        if not about.exists():
+            others.append(f"{folder.name} is unfinished and does not say how it was started")
+            continue
+        old = json.loads(about.read_text())
+        changed = sorted(k for k in {*old, *meta}
+                         if k not in MAY_DIFFER and old.get(k) != meta.get(k))
+        if changed:
+            others.append(f"{folder.name} is unfinished and was started under other conditions "
+                          f"({', '.join(changed)})")
+        else:
+            same = same or folder
+    return same, others
+
+
+def _held_out_problems(repeats: int, setup: Setup) -> list[str]:
+    """The held-out half is looked at once. A run that stopped may only be continued."""
+    found = [f"{path} is not committed, or was changed after its commit"
+             for path in CODE if not setup.committed(setup.root / path)]
+    if repeats != config.EVAL_REPEATS:
+        found.append(f"the held-out half needs {config.EVAL_REPEATS} repeats, not {repeats}")
+    if not stored(setup.public, "development"):
+        found.append("the development half must be scored first")
+    found += [f"{run.name} already scored the held-out half: a second look needs new headlines"
+              for run, _ in stored(setup.public, "held_out")]
+    _, others = unfinished("held_out", _meta("held_out", repeats, setup), setup)
+    found += [f"{why}. A second look at the held-out half needs new headlines" for why in others]
+    past = setup.history()
+    if past is None:
+        return [*found, "the git history could not be read, so an earlier look cannot be ruled out"]
+    # A committed run that is only unfinished, and still here, was dealt with above.
+    earlier = {Path(p).parent.name for p in past
+               if p.endswith("/summary.json")
+               or not (setup.public / "results" / Path(p).parent.name).exists()}
+    return found + [f"git history holds {name}: the held-out half was already used"
+                    for name in sorted(earlier)]
+
+
+def problems(half: str, repeats: int, setup: Setup) -> list[str]:
     """Every reason this run may not start. Empty when it may."""
     labels, sample = setup.labels(half), setup.private / f"sample-{half}.jsonl"
     meta = setup.public / "sample.json"
     labellers = setup.labellers(half)
-    missing = [p.name for p in (labels, labellers, sample, meta) if not p.exists()]
+    frozen = setup.public / FROZEN
+    missing = [p.name for p in (labels, labellers, sample, meta, frozen) if not p.exists()]
     if missing:
         return [f"{name} is missing" for name in missing]
-    found = []
+    found = [] if repeats > 0 else ["at least one repeat is needed"]
     found += [f"{p.name} is not committed, or was changed after its commit"
-              for p in (labels, labellers, meta) if not setup.committed(p)]
+              for p in (labels, labellers, meta, frozen) if not setup.committed(p)]
+    wanted, now = json.loads(frozen.read_text()), fingerprints(setup)
+    found += [f"{Path(name).name} is not the frozen file: its hash is not the one in {FROZEN}"
+              for name in sorted({*wanted, *now}) if wanted.get(name) != now.get(name)]
     try:
         about = setup.sample.load_meta()[half]
         if setup.sample.sha(sample) != about["sample_sha"]:
@@ -161,17 +242,10 @@ def problems(half: str, setup: Setup) -> list[str]:
         # The type and story numbers only: a damaged line could hold a title.
         why = str(error) if type(error) is ValueError else type(error).__name__
         found.append(f"the sample and the labels do not fit together: {why}")
-    if half == "held_out":
-        found += [f"{path} is not committed, or was changed after its commit"
-                  for path in CODE if not setup.committed(setup.root / path)]
-        if not stored(setup.public, "development"):
-            found.append("the development half must be scored first")
-        found += [f"{run.name} already scored the held-out half: a second look needs new headlines"
-                  for run, _ in stored(setup.public, half)]
-    return found
+    return found + (_held_out_problems(repeats, setup) if half == "held_out" else [])
 
 
-def estimate(half: str, repeats: int, setup: Setup) -> str:
+def estimate(half: str, repeats: int, setup: Setup, thinking: bool = True) -> str:
     """The requests, what they are likely to cost, and the most they can cost: nothing cached, and
     every reply as long as allowed. A token is taken as three characters, which overstates
     English text."""
@@ -179,7 +253,7 @@ def estimate(half: str, repeats: int, setup: Setup) -> str:
     sent = sum(len(reader.rulebook()) + len(t) + 50 for t in titles) / 3
     price, lines, total = config.LLM_PRICES, [], 0.0
     for name, times, longest in (("thinking off", repeats, config.READ_MAX_TOKENS),
-                                 ("thinking on", 1, config.LLM_MAX_TOKENS)):
+                                 ("thinking on", 1, config.LLM_MAX_TOKENS))[:1 + thinking]:
         most = times * (sent * price["input_cache_miss"]
                         + len(titles) * longest * price["output"]) / 1e6
         total += most
@@ -191,7 +265,8 @@ def estimate(half: str, repeats: int, setup: Setup) -> str:
     likely = len(titles) * repeats * MEASURED_COST / MEASURED_STORIES
     lines.append(f"thinking off, likely: ${likely:.3f}, at the ${MEASURED_COST} measured for "
                  f"{MEASURED_STORIES} stories read once (docs/build-journal/16-real-headlines.md)")
-    lines.append("thinking on, likely: no measurement exists, so only the bound above")
+    if thinking:
+        lines.append("thinking on, likely: no measurement exists, so only the bound above")
     return "\n".join(lines)
 
 
@@ -211,9 +286,16 @@ def row(who: str, repeat: int, story: str, done: reader.Read, as_label: Callable
            "note": note(done.reason), "tries": len(done.tries),
            "ms": round(sum(t.ms for t in done.tries), 1),
            "tokens": sum(t.tokens for t in done.tries),
-           "cost": round(sum(t.cost for t in done.tries), 9)}
+           "cost": round(sum(t.cost for t in done.tries), 9), "failed_before": 0}
     scoring.check_record(out)
     return out
+
+
+def again(old: Mapping, new: Mapping) -> dict:
+    """A reading that replaces a failed one, with what the failed one had already used."""
+    return {**new, "tries": old["tries"] + new["tries"], "tokens": old["tokens"] + new["tokens"],
+            "cost": round(old["cost"] + new["cost"], 9),
+            "failed_before": old["failed_before"] + 1}
 
 
 def _lines(path: Path) -> list[dict]:
@@ -228,36 +310,52 @@ def _write(path: Path, text: str) -> None:
 
 
 def read_sample(folder: Path, headlines: Sequence[Mapping], repeats: int, setup: Setup,
-                clients: Mapping[str, reader.Client]) -> list[dict]:
-    """Every reading of a run, saved after each batch. Readings already saved are not repeated.
+                clients: Mapping[str, reader.Client], thinking: bool, extra: bool) -> list[dict]:
+    """Every reading of a run, saved after each batch. An answered one is never asked for again.
 
-    If the model leaves a whole batch unanswered, the run stops and can be continued. The thinking
-    pass is an extra, so there the run goes on without it."""
+    Failed requests are sent again up to LIVE_EVAL_MORE_TRIES times. If some still fail, the run stops and can
+    be continued. Only the thinking pass, where it is an `extra`, may be left incomplete."""
     saved = folder / UNFINISHED
-    rows = _lines(saved) if saved.exists() else []
-    done = {(r["reader"], r["repeat"], r["id"]) for r in rows}
-    plan = [("model", n) for n in range(1, repeats + 1)] + [("thinking", 1)]
+    kept = {(r["reader"], r["repeat"], r["id"]): r
+            for r in (_lines(saved) if saved.exists() else [])}
+    plan = [("model", n) for n in range(1, repeats + 1)] + [("thinking", 1)] * thinking
+
+    def unanswered(who: str, repeat: int) -> list[Mapping]:
+        return [h for h in headlines
+                if kept.get((who, repeat, h["id"]), {"failed": True})["failed"]]
+
     for who, repeat in plan:
-        left = [h for h in headlines if (who, repeat, h["id"]) not in done]
-        for start in range(0, len(left), config.READ_SAVE_EVERY):
-            batch = left[start:start + config.READ_SAVE_EVERY]
-            reads = reader.read_all(clients[who], [h["title"] for h in batch])
-            if all(r.failed for r in reads):
-                if who == "thinking":
-                    print(f"thinking: {NO_THINKING['unanswered']}", flush=True)
-                    break
-                raise Refused("no request in this batch was answered, so it was not saved. Run the "
-                              "same command again to continue.")
-            rows += [row(who, repeat, h["id"], r, setup.sample.as_label)
-                     for h, r in zip(batch, reads, strict=True)]
-            _write(saved, _jsonl(rows))
-            print(f"{who} {repeat}: {start + len(batch)} of {len(left)}", flush=True)
+        for attempt in range(1 + config.LIVE_EVAL_MORE_TRIES):
+            left = unanswered(who, repeat)
+            if left and attempt:
+                print(f"{who} {repeat}: {len(left)} failed, sending them again", flush=True)
+                setup.wait(config.LIVE_EVAL_WAIT_SECONDS)
+            for start in range(0, len(left), config.READ_SAVE_EVERY):
+                batch = left[start:start + config.READ_SAVE_EVERY]
+                reads = reader.read_all(clients[who], [h["title"] for h in batch])
+                for h, r in zip(batch, reads, strict=True):
+                    key, new = (who, repeat, h["id"]), row(who, repeat, h["id"], r,
+                                                           setup.sample.as_label)
+                    kept[key] = again(kept[key], new) if key in kept else new
+                _write(saved, _jsonl(list(kept.values())))
+                print(f"{who} {repeat}: {start + len(batch)} of {len(left)}", flush=True)
+        failed = len(unanswered(who, repeat))
+        if failed and who == "thinking" and extra:
+            print(f"thinking: {NO_THINKING['unanswered']}", flush=True)
+        elif failed:
+            leave = (", or add --without-thinking to finish without this pass"
+                     if who == "thinking" else "")
+            raise Refused(
+                f"{failed} reading{'s' if failed > 1 else ''} ({who}, repeat {repeat}) still had "
+                f"no answer after {1 + config.LIVE_EVAL_MORE_TRIES} tries. Nothing was scored. The rest is saved in "
+                f"{folder.name}: run the same command again to continue{leave}.")
+    rows = list(kept.values())
     for h in headlines:
         found = setup.keyword(h["title"])
         rows.append({"id": h["id"], "reader": "keyword", "repeat": 1,
                      "severity": found["severity"], "drivers": [list(d) for d in found["drivers"]],
                      "refused": False, "failed": False, "note": "", "tries": 0, "ms": 0.0,
-                     "tokens": 0, "cost": 0.0})
+                     "tokens": 0, "cost": 0.0, "failed_before": 0})
         scoring.check_record(rows[-1])
     return rows
 
@@ -266,10 +364,11 @@ def _jsonl(rows: Sequence[Mapping]) -> str:
     return "".join(json.dumps(r) + "\n" for r in rows)
 
 
-def _meta(half: str, repeats: int, setup: Setup, started: datetime) -> dict:
+def _meta(half: str, repeats: int, setup: Setup) -> dict:
+    """The conditions of a run: everything that decides what is read and how it is scored."""
     sha = setup.sample.sha
     return {
-        "started": started.isoformat(timespec="seconds"), "half": half, "repeats": repeats,
+        "half": half, "repeats": repeats,
         "commit": setup.commit, "model": config.LLM_MODEL, "rulebook": reader.version(),
         "uncommitted_code": [p for p in CODE if not setup.committed(setup.root / p)],
         "sample_sha": setup.sample.load_meta()[half]["sample_sha"],
@@ -283,35 +382,40 @@ def _meta(half: str, repeats: int, setup: Setup, started: datetime) -> dict:
 
 def _open(meta: dict, half: str, setup: Setup, started: datetime) -> tuple[Path, dict]:
     """The folder of a run that stopped part-way under the same conditions, or a new one."""
-    results = setup.public / "results"
-    for old in sorted(results.glob(f"reader-{half}-*/run.json")):
-        about = json.loads(old.read_text())
-        if {**about, "started": ""} == {**meta, "started": ""}:
-            print(f"continuing {old.parent.name}")
-            return old.parent, about
-    folder = results / f"reader-{half}-{started:%Y%m%d-%H%M%S}-{setup.commit or 'nocommit'}"
+    old, _ = unfinished(half, meta, setup)
+    if old:
+        print(f"continuing {old.name}")
+        return old, json.loads((old / "run.json").read_text())
+    name = f"reader-{half}-{started:%Y%m%d-%H%M%S}-{setup.commit or 'nocommit'}"
+    # Built under another name: a crash here must not look like a run that read something.
+    folder = setup.public / "results" / f"new-{name}"
+    shutil.rmtree(folder, ignore_errors=True)
     folder.mkdir(parents=True)
+    meta = {"started": started.isoformat(timespec="seconds"), **meta}
     shutil.copyfile(setup.labels(half), folder / "labels.jsonl")
     shutil.copyfile(setup.labellers(half), folder / "labellers.jsonl")
     _write(folder / "sample.json", json.dumps({
         "groups": setup.sample.load_meta()[half]["groups"],
         "headlines": [{k: r[k] for k in ("id", "group", "read")}
                       for r in setup.sample.load_sample(half)]}, indent=1) + "\n")
-    _write(folder / "run.json", json.dumps(meta, indent=1) + "\n")  # last: marks it as usable
-    return folder, meta
+    _write(folder / "run.json", json.dumps(meta, indent=1) + "\n")
+    return folder.rename(folder.with_name(name)), meta
 
 
 def run(half: str, repeats: int, setup: Setup,
-        clients: Callable[[], Mapping[str, reader.Client]], started: datetime) -> Path:
-    """Read, score and store. Raises Refused, before any request, if the run may not start."""
-    found = problems(half, setup)
-    if repeats < 1:
-        found.append("at least one repeat is needed")
+        clients: Callable[[], Mapping[str, reader.Client]], started: datetime,
+        thinking: bool = True) -> Path:
+    """Read, score and store. Raises Refused, before any request, if the run may not start, and
+    later if some requests stay unanswered."""
+    found = problems(half, repeats, setup)
     if found:
         raise Refused("\n".join(found))
-    folder, meta = _open(_meta(half, repeats, setup, started), half, setup, started)
+    folder, meta = _open(_meta(half, repeats, setup), half, setup, started)
+    meta = {**meta, "thinking": thinking}
     headlines = [r for r in setup.sample.load_sample(half) if r["read"]]
-    rows = read_sample(folder, headlines, repeats, setup, clients())
+    # The held-out half cannot be run again, so an outage must not cost it the thinking pass.
+    rows = read_sample(folder, headlines, repeats, setup, clients(), thinking,
+                       extra=half == "development")
     _write(folder / "readings.jsonl", _jsonl(rows))
     summary = {"meta": meta, "readings_sha": setup.sample.sha(folder / "readings.jsonl"),
                "results": results(folder), "use": usage(rows)}
@@ -342,7 +446,9 @@ def usage(rows: Sequence[Mapping]) -> dict:
         out[who] = {
             "readings": len(mine), "requests": sum(r["tries"] for r in mine),
             "refused": sum(r["refused"] and not r["failed"] for r in mine),
-            "failed": sum(r["failed"] for r in mine), "tokens": sum(r["tokens"] for r in mine),
+            "failed": sum(r["failed"] for r in mine),
+            "failed_before": sum(r["failed_before"] for r in mine),
+            "tokens": sum(r["tokens"] for r in mine),
             "cost": round(sum(r["cost"] for r in mine), 6),
             "median_ms": statistics.median(answered) if answered else None,
             "slowest_ms": max(answered, default=None),
@@ -417,14 +523,16 @@ def _verdict(against: Mapping) -> str:
     if not against["earns_its_cost"]:
         return (f"**It did not beat the keyword baseline on F1 ({gap}), so it does not earn its "
                 "cost.**")
-    chance = (" The range includes zero, so the difference may be chance."
-              if against["range_includes_zero"] else "")
-    return f"It beat the keyword baseline on F1 ({gap}).{chance}"
+    if against["range_includes_zero"]:
+        return (f"It scored higher than the keyword baseline on F1 ({gap}), but the range includes "
+                "zero: the difference is within the noise.")
+    return f"It beat the keyword baseline on F1 ({gap})."
 
 
-def _thinking(gap: Mapping | None, missing: str | None) -> str:
+def _thinking(gap: Mapping | None, missing: str | None, asked: bool) -> str:
     if missing:
-        return f"The thinking pass has no result: {NO_THINKING[missing]}."
+        return ("The thinking pass has no result: "
+                f"{NO_THINKING[missing if asked else 'skipped']}.")
     if gap["difference"] is None:
         return "Thinking on and off cannot be compared: neither F1 can be measured."
     chance = ("The range includes zero, so no difference is shown."
@@ -435,7 +543,7 @@ def _thinking(gap: Mapping | None, missing: str | None) -> str:
 
 def _filter_lines(found: Mapping) -> list[str]:
     lines = ["## What the free filter dropped", "",
-             "| Group dropped | Stories | Labelled | Listable found | Listable lost (estimate) | "
+             "| Group dropped | Titles | Labelled | Listable found | Listable lost (estimate) | "
              "Important found | Important lost (estimate) |",
              "| --- | --- | --- | --- | --- | --- | --- |"]
 
@@ -448,19 +556,21 @@ def _filter_lines(found: Mapping) -> list[str]:
         lines.append(f"| {name} | {g['population']:,} | {g['drawn']} | {g['listable']['found']} | "
                      f"{lost(g['listable'])} | {g['important']['found']} | "
                      f"{lost(g['important'])} |")
-    lines.append("")
+    lines += ["", "The dropped groups count titles. The headlines kept are stories: copies with "
+              "nearly the same title were merged. The filter is therefore probably a little better "
+              "than shown.", ""]
     for kind in ("listable", "important"):
         x = found[kind]
         if x["recall"] is None:
             lines.append(f"- No {kind} headline was labelled, so the filter's recall on them "
-                         f"cannot be measured. At most {x['lost_high']:,.0f} were lost.")
+                         f"cannot be measured. At most {x['lost_high']:,.0f} titles were lost.")
         else:
             lines.append(
                 f"- The filter kept {_pct(x['recall'])} of {kind} headlines (95% range "
                 f"{_pct(x['recall_low'])} to {_pct(x['recall_high'])}): about {x['kept']:,.0f} "
-                f"kept and {x['lost']:,.0f} lost, at most {x['lost_high']:,.0f} lost. Behind it: "
-                f"{x['found_kept']} labelled among those kept, {x['found_lost']} among those "
-                "dropped.")
+                f"stories kept and {x['lost']:,.0f} titles lost, at most "
+                f"{x['lost_high']:,.0f} lost. Behind it: {x['found_kept']} labelled "
+                f"among those kept, {x['found_lost']} among those dropped.")
     return [*lines, ""]
 
 
@@ -517,22 +627,33 @@ def _use_lines(use: Mapping, readers: Mapping, price_date: str) -> list[str]:
                      f"{u['failed']} | ${u['cost']:.3f} | "
                      f"${1000 * u['cost'] / u['readings']:.2f} | {seconds(u['median_ms'])} | "
                      f"{seconds(u['slowest_ms'])} |")
+    sent = sum(use[who]["failed_before"] for who in ("model", "thinking"))
     notes = [f"{who}: {n} ({count})" for who in ("model", "thinking")
              for n, count in use[who]["notes"].items()]
     wrong = "; ".join(f"{who} {', '.join(map(str, readers[who]['wrong_direction']))}"
                       for who in READERS if who in readers)
     return [*lines, "",
             f"Time is per headline, a second try included, with {config.READ_WORKERS} requests at "
-            f"once. Prices are the peak prices of {price_date}. A refused or failed reading counts "
-            "as not listed.",
+            f"once. Prices are the peak prices of {price_date}. A refused reading counts as "
+            "not listed.",
+            *([f"{sent} request{'s' if sent > 1 else ''} that failed "
+               f"{'were' if sent > 1 else 'was'} sent again."] if sent else []),
             *([f"Reasons: {'; '.join(notes)}."] if notes else []),
             f"Right market, opposite direction: {wrong}.", ""]
+
+
+def _refused(readers: Mapping, use: Mapping) -> str:
+    return "; ".join(
+        f"{who} {sum(readers[who]['no_reading'])} of {use[who]['readings']} "
+        f"({sum(readers[who]['no_reading_on_zero'])} on headlines labelled severity 0)"
+        for who in ("model", "thinking") if who in readers)
 
 
 def report(summary: Mapping) -> str:
     """Short and plain: the first metric, the baseline, then the tables."""
     meta, r, use = summary["meta"], summary["results"], summary["use"]
     readers, labelled = r["readers"], r["labelled"]
+    development = meta["half"] == "development"
     first = readers["model"]["metrics"]["important_listed"]
     if first["value"] is None:
         opening = ("No headline in this half was labelled important (severity 2 or 3), so the "
@@ -544,9 +665,12 @@ def report(summary: Mapping) -> str:
                    "some stand for many more stories than others, they tell us as much as about "
                    f"{first['effective']:.0f} equally weighted headlines.")
     half = meta["half"].replace("_", "-")
-    lines = [f"# Headline reader: {half} half, {meta['started'][:10]}", "", opening,
+    lines = [f"# Headline reader: {half} half, {meta['started'][:10]}", "",
+             *(["**This is the development half, not the final result.** The final result comes "
+                "from the held-out half."] if development else []),
+             opening, "The headlines are AI-labelled under published rules.",
              _verdict(r["against_keyword"]),
-             _thinking(r["thinking_less_model"], r["thinking_missing"]), ""]
+             _thinking(r["thinking_less_model"], r["thinking_missing"], meta["thinking"]), ""]
     if meta["earlier_runs"]:
         lines += [f"This half was scored before ({', '.join(meta['earlier_runs'])}).", ""]
     if meta["uncommitted_code"]:
@@ -555,7 +679,7 @@ def report(summary: Mapping) -> str:
               "| --- | --- | --- | --- | --- |"]
     for key, name, of in ROWS:
         found = {who: readers[who]["metrics"][key] for who in READERS if who in readers}
-        cells = [_shown(found[who]) if who in found else "not run" for who in READERS]
+        cells = [_shown(found[who]) if who in found else "no result" for who in READERS]
         behind = "; ".join(f"{who} {_counts(rate)}" for who, rate in found.items())
         lines.append(f"| {name} | {' | '.join(cells)} | {behind} {of} |")
     lines += ["",
@@ -566,14 +690,15 @@ def report(summary: Mapping) -> str:
               f"The model's figures are the average of {meta['repeats']} "
               f"repeat{'s' if meta['repeats'] > 1 else ''}. Each percentage except F1 has the "
               "wider of two ranges: one from redrawing the headlines at random, one from a "
-              "standard formula for small counts.", ""]
+              "standard formula for small counts.", "",
+              f"Refused: {_refused(readers, use)}. A refusal counts as not listed, so on a "
+              "headline labelled severity 0 it does no harm to the scores above.", ""]
     lines += _filter_lines(r["filter"]) + _repeat_lines(r["repeats"], readers["model"])
     lines += _label_lines(r["label_agreement"])
     lines += _use_lines(use, readers, meta["price_date"])
     lines += [
         "## Limits", "",
-        "- The headlines are AI-labelled under published rules. The labels are not proof of what "
-        "is correct.",
+        "- The labels are the judgement of AI agents, not proof of what is correct.",
         "- Important headlines are rare, so a few of them decide the first metric. Read the range, "
         "not only the percentage.",
         "- F1 and the F1 differences are not proportions of headlines, so their ranges come from "
@@ -594,13 +719,20 @@ def report(summary: Mapping) -> str:
 # --- command line --------------------------------------------------------------------------------
 
 
-def dry_run(half: str, repeats: int, setup: Setup) -> int:
+def dry_run(half: str, repeats: int, setup: Setup, thinking: bool) -> int:
     """Print the estimate and anything that would stop the run. Sends nothing."""
     if (setup.private / f"sample-{half}.jsonl").exists():
-        print(estimate(half, repeats, setup))
-    found = problems(half, setup)
-    print("It would not start:\n  " + "\n  ".join(found) if found else "It can start.")
-    return 2 if found else 0
+        print(estimate(half, repeats, setup, thinking))
+    found = problems(half, repeats, setup)
+    if found:
+        print("It would not start:\n  " + "\n  ".join(found))
+        return 2
+    old, others = unfinished(half, _meta(half, repeats, setup), setup)
+    for why in others:
+        print(f"{why}. It would be left as it is")
+    print(f"It would continue {old.name}, and pay only for what is missing." if old
+          else "It can start.")
+    return 0
 
 
 def _clients() -> dict[str, reader.Client]:  # pragma: no cover - needs the key
@@ -618,14 +750,17 @@ def main(argv: list[str] | None = None, setup: Setup | None = None,
     what.add_argument("--rescore", metavar="FOLDER", type=Path)
     parser.add_argument("--repeats", type=int, default=config.EVAL_REPEATS)
     parser.add_argument("--dry-run", action="store_true")
+    parser.add_argument("--without-thinking", action="store_true",
+                        help="leave out the extra pass with thinking on")
     args = parser.parse_args(argv)
     setup = setup or real_setup()
     if args.rescore:
         return rescore(args.rescore, setup.sample.sha)
     if args.dry_run:
-        return dry_run(args.half, args.repeats, setup)
+        return dry_run(args.half, args.repeats, setup, not args.without_thinking)
     try:
-        folder = run(args.half, args.repeats, setup, clients, datetime.now())
+        folder = run(args.half, args.repeats, setup, clients, datetime.now(),
+                     thinking=not args.without_thinking)
     except Refused as why:
         print(f"Stopped: {why}")
         return 2

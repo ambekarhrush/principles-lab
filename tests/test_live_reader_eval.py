@@ -18,6 +18,7 @@ near miss 100 / 2 = 50 and far 1000 / 2 = 500. The last two are dropped by the f
     j, k  far  500      0
 """
 
+import dataclasses
 import json
 import subprocess
 from datetime import datetime
@@ -320,12 +321,13 @@ class Model:
 
     def __init__(self, answers, broken=()):
         self.answers, self.broken, self.asked = answers, set(broken), []
+        self.recovers = None  # after this many requests, the service works again
 
     def record(self, messages):
         title = json.loads(messages[1]["content"])["headline"]
         story = next(i for i, t in TITLES.items() if t == title)
         self.asked.append(story)
-        if story in self.broken:
+        if story in self.broken and not (self.recovers and len(self.asked) > self.recovers):
             raise llm.LLMError(title)
         answer = self.answers[story]
         text = {"reason": f"Because {title}", "quote": title, "severity": title, "drivers": []}
@@ -358,19 +360,28 @@ def desk(tmp_path):
             {"id": i, "first": r, "second": rec(0) if i == "f" else r,
              "settled_by_third": i in "fg"}) + "\n" for i, r in LABELS.items()))
     (public / "sample.json").write_text(json.dumps(meta))
+    (public / "keyword_reader.py").write_text("# invented\n")
     fake = SimpleNamespace(
         load_sample=lambda half: real_sample.load_sample(half, private),
         load_labels=lambda half: real_sample.load_labels(half, public),
         load_meta=lambda: json.loads((public / "sample.json").read_text()),
         as_label=real_sample.as_label, sha=real_sample.sha)
     changed = set()  # names that git would report as changed
+    past, waits = [], []  # files of earlier results in git; the pauses taken
     setup = runner.Setup(fake, lambda t: KEYWORD[next(i for i in TITLES if TITLES[i] == t)],
-                         private, "abc1234", lambda p: Path(p).name not in changed, public)
+                         private, "abc1234", lambda p: Path(p).name not in changed, public,
+                         history=lambda: past, wait=waits.append)
+
+    def freeze():
+        (public / "frozen.json").write_text(json.dumps(runner.fingerprints(setup)))
+
+    freeze()
     clients = {"model": Model(MODEL), "thinking": Model(MODEL)}
     return SimpleNamespace(setup=setup, public=public, private=private, changed=changed,
-                           clients=clients,
-                           run=lambda half="development", repeats=2, at=1: runner.run(
-                               half, repeats, setup, lambda: clients, datetime(2026, 12, 28, at)))
+                           clients=clients, past=past, waits=waits, freeze=freeze,
+                           run=lambda half="development", repeats=None, at=1, **how: runner.run(
+                               half, repeats or (3 if half == "held_out" else 2), setup,
+                               lambda: clients, datetime(2026, 12, 28, at), **how))
 
 
 def test_a_run_stores_the_hand_worked_scores(desk):
@@ -441,6 +452,7 @@ def test_missing_labels_stop_a_run(desk):
 def test_labels_for_other_headlines_stop_a_run(desk):
     path = desk.public / "labels-development.jsonl"
     path.write_text("".join(path.read_text().splitlines(keepends=True)[1:]))
+    desk.freeze()  # this check stands on its own
     assert "not the same headlines" in refusal(desk)
 
 
@@ -474,7 +486,8 @@ def test_uncommitted_labels_stop_a_run(desk, name):
 
 
 def test_no_repeats_is_refused(desk):
-    assert "at least one repeat" in refusal(desk, repeats=0)
+    with pytest.raises(runner.Refused, match="at least one repeat"):
+        runner.run("development", 0, desk.setup, lambda: desk.clients, datetime(2026, 12, 28))
 
 
 def test_the_held_out_half_waits_for_development_and_is_scored_once(desk, monkeypatch):
@@ -512,12 +525,14 @@ def test_a_run_that_stops_continues_where_it_was(desk, monkeypatch):
     with pytest.raises(runner.Refused, match="to continue"):
         desk.run()
     (folder,) = (desk.public / "results").iterdir()
-    assert len(runner._lines(folder / runner.UNFINISHED)) == 4  # the first batch is safe
+    kept = runner._lines(folder / runner.UNFINISHED)
+    assert [r["failed"] for r in kept] == [False] * 4 + [True] * 3
     assert not runner.stored(desk.public, "development")
     desk.clients["model"].asked.clear()
     desk.clients["model"].broken = set()
     assert desk.run(at=5) == folder
     assert desk.clients["model"].asked.count("a") == 1  # repeat 2 only: paid for once
+    assert desk.clients["model"].asked.count("f") == 2  # the failed one is asked again
     assert json.loads((folder / "summary.json").read_text())["meta"]["started"].endswith(
         "01:00:00")
 
@@ -532,9 +547,223 @@ def test_a_run_under_other_conditions_starts_afresh(desk):
     assert "agreement was not measured" in (folder / "report.md").read_text()
 
 
+# --- outages -------------------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize("broken", ["a", "abcdef", "abcdefg"])
+@pytest.mark.parametrize("half", ["development", "held_out"])
+def test_an_outage_never_becomes_a_finished_run(desk, broken, half):
+    if half == "held_out":
+        desk.run()
+    desk.clients["model"].broken = set(broken)
+    desk.clients["model"].asked.clear()
+    desk.waits.clear()
+    with pytest.raises(runner.Refused, match=f"{len(broken)} readings? .*to continue"):
+        desk.run(half, at=2)
+    assert not runner.stored(desk.public, half)
+    assert desk.clients["model"].asked.count("a") == 1 + runner.config.LIVE_EVAL_MORE_TRIES
+    assert len(desk.waits) == runner.config.LIVE_EVAL_MORE_TRIES
+    assert not list((desk.public / "results").glob(f"reader-{half}-*/report.md"))
+    desk.clients["model"].broken = set()
+    folder = desk.run(half, at=3)
+    assert "-020000-" in folder.name  # the same run, now complete
+    assert not any(r["failed"] for r in runner._lines(folder / "readings.jsonl"))
+
+
+def test_a_short_outage_is_read_again_in_the_same_run(desk):
+    desk.clients["model"].broken, desk.clients["model"].recovers = set("abc"), 8
+    folder = desk.run()
+    stored = runner._lines(folder / "readings.jsonl")
+    assert not any(r["failed"] for r in stored)
+    assert sum(r["failed_before"] for r in stored) == 3
+    use = json.loads((folder / "summary.json").read_text())["use"]["model"]
+    assert use["failed"] == 0 and use["failed_before"] == 3
+    assert use["requests"] == 16 + 3  # the failed requests are still counted
+    assert "3 requests that failed were sent again" in (folder / "report.md").read_text()
+
+
+def test_what_a_failed_reading_already_cost_is_kept():
+    old = {"tries": 2, "tokens": 1100, "cost": 0.5, "failed_before": 1, "failed": True}
+    new = {"tries": 1, "tokens": 900, "cost": 0.25, "failed_before": 0, "failed": False}
+    assert runner.again(old, new) == {"tries": 3, "tokens": 2000, "cost": 0.75,
+                                      "failed_before": 2, "failed": False}
+
+
+def test_scoring_itself_refuses_a_failed_model_reading():
+    failed = [{**r, "reader": "model", "repeat": 1, "failed": r["id"] == "a"} for r in rows(MODEL)]
+    with pytest.raises(ValueError, match="failed"):
+        scoring.score_all(SAMPLE, GROUPS, LABELS, failed, [])
+
+
+def test_a_held_out_thinking_pass_is_not_lost_to_an_outage(desk):
+    desk.run()
+    desk.clients["thinking"].broken = {"a"}
+    with pytest.raises(runner.Refused, match="--without-thinking"):
+        desk.run("held_out", at=2)
+    assert not runner.stored(desk.public, "held_out")
+    desk.clients["model"].asked.clear()
+    desk.clients["thinking"].broken = set()
+    folder = desk.run("held_out", at=3)
+    assert "-020000-" in folder.name and not desk.clients["model"].asked
+    assert "| not run |" not in (folder / "report.md").read_text()
+
+
+def test_a_held_out_run_can_leave_thinking_out_on_purpose(desk):
+    desk.run()
+    desk.clients["thinking"].broken = {"a"}
+    with pytest.raises(runner.Refused):
+        desk.run("held_out", at=2)
+    folder = desk.run("held_out", at=3, thinking=False)
+    assert "-020000-" in folder.name
+    text = (folder / "report.md").read_text()
+    assert f"The thinking pass has no result: {runner.NO_THINKING['skipped']}" in text
+    assert runner.rescore(folder, real_sample.sha) == 0
+
+
+def test_leaving_thinking_out_sends_none_of_it(desk, capsys):
+    ask = ["--half", "development", "--without-thinking"]
+    assert runner.main(ask, desk.setup, lambda: desk.clients) == 0
+    assert not desk.clients["thinking"].asked
+    assert runner.main([*ask, "--dry-run"], desk.setup) == 0
+    assert "thinking on" not in capsys.readouterr().out.split("## Limits")[1]
+
+
+# --- the held-out half, once ---------------------------------------------------------------------
+
+
+@pytest.fixture
+def stopped(desk):
+    """Development is scored, and a held-out run stopped part-way."""
+    desk.run()
+    desk.clients["model"].broken = {"a"}
+    with pytest.raises(runner.Refused):
+        desk.run("held_out", at=2)
+    desk.clients["model"].broken = set()
+    desk.clients["model"].asked.clear()
+    return desk
+
+
+def test_an_unfinished_held_out_run_cannot_be_replaced(stopped, monkeypatch):
+    monkeypatch.setattr(reader, "version", lambda: "changed")
+    why = refusal(stopped, "held_out", at=3)
+    assert "reader-held_out-20261228-020000-abc1234" in why and "rulebook" in why
+
+
+def test_an_unfinished_folder_without_its_conditions_also_blocks(stopped):
+    (folder,) = (stopped.public / "results").glob("reader-held_out-*")
+    (folder / "run.json").unlink()
+    assert folder.name in refusal(stopped, "held_out", at=3)
+
+
+def test_an_unrelated_commit_does_not_block_continuing(stopped):
+    later = dataclasses.replace(stopped.setup, commit="fff9999")
+    folder = runner.run("held_out", 3, later, lambda: stopped.clients, datetime(2026, 12, 29))
+    assert "-020000-abc1234" in folder.name
+
+
+def test_dry_run_names_the_run_it_would_continue(stopped, capsys):
+    assert runner.main(["--half", "held_out", "--dry-run"], stopped.setup) == 0
+    assert "continue reader-held_out-20261228-020000-abc1234" in capsys.readouterr().out
+
+
+def test_a_held_out_result_in_git_history_counts_even_if_deleted(desk):
+    desk.run()
+    desk.clients["model"].asked.clear()
+    desk.past.append("evals/live/results/reader-held_out-20261227-000000-old/summary.json")
+    assert "reader-held_out-20261227-000000-old" in refusal(desk, "held_out")
+    desk.past[:] = ["evals/live/results/reader-held_out-20261227-000000-old/readings.partial.jsonl"]
+    assert "git history" in refusal(desk, "held_out")
+
+
+def test_a_committed_unfinished_run_may_continue(stopped):
+    (folder,) = (stopped.public / "results").glob("reader-held_out-*")
+    stopped.past.append(f"evals/live/results/{folder.name}/run.json")
+    assert stopped.run("held_out", at=3) == folder
+
+
+def test_unreadable_git_history_refuses_the_held_out_half(desk):
+    desk.run()
+    desk.clients["model"].asked.clear()
+    desk.setup = dataclasses.replace(desk.setup, history=lambda: None)
+    with pytest.raises(runner.Refused, match="history could not be read"):
+        runner.run("held_out", 3, desk.setup, lambda: desk.clients, datetime(2026, 12, 28))
+
+
+def test_the_held_out_half_needs_the_agreed_repeats(desk):
+    desk.run()
+    desk.clients["model"].asked.clear()
+    assert f"needs {config.EVAL_REPEATS} repeats" in refusal(desk, "held_out", repeats=1)
+
+
+def test_history_finds_deleted_results_on_any_branch(tmp_path):
+    def git(*args):
+        subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@example.com", "-c",
+                        "commit.gpgsign=false", *args], cwd=tmp_path, check=True,
+                       capture_output=True)
+
+    assert runner.held_out_history(tmp_path) is None  # not a repository
+    git("init", "-b", "main")
+    git("commit", "--allow-empty", "-m", "start")
+    assert runner.held_out_history(tmp_path) == []
+    git("checkout", "-b", "side")
+    path = tmp_path / "evals/live/results/reader-held_out-x/summary.json"
+    path.parent.mkdir(parents=True)
+    path.write_text("{}")
+    git("add", ".")
+    git("commit", "-m", "a")
+    git("rm", "-r", "evals")
+    git("commit", "-m", "b")
+    git("checkout", "main")
+    git("merge", "--no-ff", "side", "-m", "m")
+    git("branch", "-D", "side")
+    assert runner.held_out_history(tmp_path) == [
+        "evals/live/results/reader-held_out-x/summary.json"]
+
+
+# --- frozen inputs -------------------------------------------------------------------------------
+
+
+def test_the_committed_files_are_the_frozen_ones():
+    frozen = json.loads((runner.HERE / runner.FROZEN).read_text())
+    assert set(frozen) == {
+        "sample.json", "keyword_reader.py", "private/sample-development.jsonl",
+        "private/sample-held_out.jsonl",
+        *(f"{kind}-{half}.jsonl" for kind in ("labels", "labellers")
+          for half in ("development", "held_out"))}
+    meta = real_sample.load_meta()  # the private files are not in the repository
+    for name, wanted in frozen.items():
+        if name.startswith("private/"):
+            assert meta[name.removeprefix("private/sample-").removesuffix(".jsonl")][
+                "sample_sha"] == wanted
+        else:
+            assert real_sample.sha(runner.HERE / name) == wanted, name
+
+
+@pytest.mark.parametrize("name", ["sample.json", "labels-development.jsonl", "keyword_reader.py",
+                                  "labels-held_out.jsonl", "labellers-held_out.jsonl",
+                                  "sample-held_out.jsonl"])
+def test_a_file_that_is_not_the_frozen_one_stops_a_run(desk, name):
+    path = (desk.private if name.startswith("sample-") else desk.public) / name
+    path.write_text(path.read_text() + "\n")
+    assert f"{name} is not the frozen file" in refusal(desk)  # even if it was committed
+
+
+def test_a_run_needs_the_list_of_frozen_files(desk):
+    desk.changed.add("frozen.json")
+    assert "frozen.json is not committed" in refusal(desk)
+    (desk.public / "frozen.json").unlink()
+    assert "frozen.json is missing" in refusal(desk)
+
+
+def test_the_hashed_code_includes_what_reading_and_scoring_import():
+    assert {"plab/news.py", "plab/shocks.py", "evals/live/labels.py",
+            "evals/live/sample.py"} <= set(runner.CODE)
+    assert all((runner.ROOT / p).exists() for p in runner.CODE)
+
+
 @pytest.mark.parametrize(("broken", "refused", "batch", "why", "kept"), [
-    ("abcdefg", False, 160, "unanswered", 0),  # the service rejects every request
-    ("efg", False, 4, "unanswered", 4),  # it stops answering half-way
+    ("abcdefg", False, 160, "unanswered", 7),  # the service rejects every request
+    ("efg", False, 4, "unanswered", 7),  # it stops answering half-way
     ("", True, 160, "unusable", 7),  # it answers, but never with a record
 ])
 def test_a_failed_thinking_pass_does_not_lose_the_main_result(
@@ -552,7 +781,7 @@ def test_a_failed_thinking_pass_does_not_lose_the_main_result(
     assert summary["use"]["thinking"]["readings"] == kept  # what was paid for stays in the cost
     text = (folder / "report.md").read_text()
     assert f"The thinking pass has no result: {runner.NO_THINKING[why]}" in text
-    assert "| not run |" in text and "Zebra" not in text
+    assert "| no result |" in text and "Zebra" not in text
     assert runner.rescore(folder, real_sample.sha) == 0
 
 
@@ -621,9 +850,14 @@ def test_the_report_leads_with_the_first_metric_and_the_baseline(desk):
     folder = desk.run()
     text = (folder / "report.md").read_text()
     lines = text.splitlines()
-    assert lines[2].startswith("The model listed **50%** of important headlines")
-    assert "2, 2 of 3 over the repeats" in lines[2]
-    assert lines[3].startswith("It beat the keyword baseline on F1 (+41.7 points")
+    assert lines[2].startswith("**This is the development half, not the final result.**")
+    opening = text.split("\n\n")[1]
+    assert "The model listed **50%** of important headlines" in opening
+    assert "2, 2 of 3 over the repeats" in opening
+    assert "AI-labelled under published rules" in opening
+    # e was refused in both repeats; it is labelled 2. g's label is 0.
+    assert "Refused: model 2 of 14 (0 on headlines labelled severity 0)" in text
+    assert "| Group dropped | Titles |" in text and "count titles" in text
     assert "| Metric | Model | Keyword baseline | Thinking on | Behind it |" in text
     assert "model 2, 2 of 3; keyword 1 of 3; thinking 2 of 3 important" in text
     assert "AI-labelled under published rules" in text and "kappa" in text
@@ -637,6 +871,28 @@ def test_the_report_leads_with_the_first_metric_and_the_baseline(desk):
     assert runner.rescore(folder, real_sample.sha) == 0
 
 
+def test_a_held_out_report_is_not_called_development(desk):
+    desk.run()
+    assert "not the final result" not in (desk.run("held_out", at=2) / "report.md").read_text()
+
+
+def test_refusals_on_unimportant_headlines_are_stated(desk):
+    desk.clients["model"].answers = {**MODEL, "g": rec(None)}
+    assert "Refused: model 4 of 14 (2 on headlines labelled severity 0)" in (
+        desk.run() / "report.md").read_text()
+
+
+def test_a_lead_within_the_noise_is_not_called_a_win():
+    lead = {"difference": 0.05, "low": -0.1, "high": 0.2, "higher": True,
+            "range_includes_zero": True, "earns_its_cost": True}
+    said = runner._verdict(lead)
+    assert "beat" not in said and "scored higher" in said and "within the noise" in said
+    clear = runner._verdict({**lead, "low": 0.01, "range_includes_zero": False})
+    assert clear.startswith("It beat the keyword baseline") and "noise" not in clear
+    assert "does not earn its cost" in runner._verdict(
+        {**lead, "difference": -0.05, "earns_its_cost": False})
+
+
 def test_the_report_says_when_the_model_does_not_earn_its_cost(desk):
     desk.clients["model"].answers = KEYWORD
     assert "does not earn its cost" in (desk.run() / "report.md").read_text()
@@ -646,6 +902,7 @@ def test_the_report_when_no_headline_mattered(desk, monkeypatch):
     blank = {i: rec(0) for i in LABELS}
     (desk.public / "labels-development.jsonl").write_text(
         "".join(json.dumps({"id": i, **r}) + "\n" for i, r in blank.items()))
+    desk.freeze()
     for model in desk.clients.values():
         model.answers = blank
     monkeypatch.setitem(KEYWORD, "a", rec(0))
