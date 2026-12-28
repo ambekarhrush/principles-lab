@@ -201,7 +201,7 @@ def test_a_missing_key_is_said_in_words(monkeypatch):
     error, _ = refresh(Source({STAMPS[0]: [story(1)]}), client=collect._client)
     assert "DEEPSEEK_API_KEY is not set" in str(error)
     monkeypatch.setattr(collect.data, "read_key", lambda name: "key")
-    assert isinstance(collect._client(), llm.DeepSeek)
+    assert isinstance(collect._client(), reader.ThinkingDeepSeek)  # the reader that was scored
 
 
 def test_other_sources_are_counted_and_nothing_saved_means_no_feed():

@@ -185,6 +185,26 @@ def test_the_request_asks_for_json_without_thinking():
     assert sent["timeout"] == config.READ_TIMEOUT_SECONDS
 
 
+def test_the_readers_own_client_thinks_and_still_asks_for_json_without_tools():
+    sent = {}
+
+    def post(url, headers, body, timeout):
+        sent.update(body, timeout=timeout)
+        return {"choices": [{"message": {"content": "{}"}}]}
+
+    reader.ThinkingDeepSeek("key", post).record([{"role": "user", "content": "json"}])
+    assert sent["thinking"] == {"type": "enabled"} and "temperature" not in sent
+    assert sent["response_format"] == {"type": "json_object"} and "tools" not in sent
+    assert sent["max_tokens"] == config.LLM_MAX_TOKENS
+    assert sent["timeout"] == config.LLM_TIMEOUT_SECONDS
+
+
+def test_a_record_made_under_another_setting_is_not_reused(monkeypatch):
+    before = reader.version()
+    monkeypatch.setattr(reader, "SETTING", "thinking off")
+    assert reader.version() != before
+
+
 def test_the_example_records_in_the_rulebook_follow_its_own_rules():
     check = reader.parse(json.dumps(GOOD), OIL)
     check_reading_ok = reader.Headline("x", OIL, "", None, check)

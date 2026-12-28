@@ -26,6 +26,7 @@ from plab.shocks import Driver
 
 RULES = Path(__file__).with_name("reading_rules.md")
 FIELDS = {"reason", "quote", "severity", "drivers"}
+SETTING = "thinking on"  # shown on the page, and part of the version below
 log = logging.getLogger("principles_lab.reader")
 
 
@@ -54,13 +55,34 @@ class Read:
     failed: bool = False  # the request itself failed, so the story can be tried again later
 
 
+class ThinkingDeepSeek(llm.DeepSeek):
+    """DeepSeek asked for a record with thinking on. It scored better than without on the
+    development headlines (P14, change log 0.33).
+
+    Thinking counts towards the length of a reply, so the limits are those `chat` already uses
+    with thinking. No temperature is sent, as in `chat`: it is for replies without thinking."""
+
+    def record(self, messages: list[dict]) -> dict:
+        return self._send({
+            "model": config.LLM_MODEL,
+            "messages": messages,
+            "max_tokens": config.LLM_MAX_TOKENS,
+            "reasoning_effort": config.LLM_REASONING_EFFORT,
+            "thinking": {"type": "enabled"},
+            "response_format": {"type": "json_object"},
+            "stream": False,
+        }, config.LLM_TIMEOUT_SECONDS)
+
+
 def rulebook() -> str:
     return RULES.read_text()
 
 
 def version() -> str:
-    """Changes with the rules or the model, so a saved record from older rules is not reused."""
-    return hashlib.sha256(f"{config.LLM_MODEL}\n{rulebook()}".encode()).hexdigest()[:12]
+    """Changes with the rules, the model or its setting, so a record made under older ones is not
+    reused."""
+    made_by = f"{config.LLM_MODEL}, {SETTING}\n{rulebook()}"
+    return hashlib.sha256(made_by.encode()).hexdigest()[:12]
 
 
 def read(client: Client, title: str) -> Read:

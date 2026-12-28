@@ -33,7 +33,7 @@ def _embedder() -> retrieval.LocalEmbedder:  # pragma: no cover - loads the real
 
 def _client() -> llm.DeepSeek:
     try:
-        return llm.DeepSeek(data.read_key(config.LLM_KEY_NAME))
+        return reader.ThinkingDeepSeek(data.read_key(config.LLM_KEY_NAME))
     except data.DownloadError as error:
         raise Refused(str(error)) from None
 
@@ -144,7 +144,7 @@ def _read(run: Run, saved: news.Saved, client, most: int | None,
         if failed == len(done):
             raise Refused("the model could not be reached, so no story was read")
         step.detail = f"{good} of {len(done)} stories read"
-        step.fact("Model", f"{config.LLM_MODEL}, thinking off, temperature 0")
+        step.fact("Model", f"{config.LLM_MODEL}, {reader.SETTING}")
         step.fact("Each request holds", "the rulebook and one headline; no portfolio, no tools")
         step.fact("Tokens", f"{sum(e['tokens'] for e in step.exchanges):,}")
         step.fact("Cost at list price", f"${sum(e['cost'] for e in step.exchanges):.4f}")
