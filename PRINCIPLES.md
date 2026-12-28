@@ -244,7 +244,7 @@ How the live portfolio's agent works (Step D5), written before its code. The rul
 
 **Because.** AI is useful as a partner that explains its reasoning and can be challenged, not as an oracle. Trust requires being able to check every claim.
 
-**Code.** `plab/tools.py`, `mcp_server/`, `agent/` (Step 8); `plab/desk_tools.py`, `agent/desk_agent.py`, `agent/cite.py` (Step D5) · **Evidence.** `tests/test_cite.py`, `tests/test_desk_agent.py`, `tests/test_desk_tools.py` for the live agent, whose accuracy is measured in Step D6. For the first agent: unit tests for every tool, the number check and the loop; a live check of eight questions ([reports/analyst/](reports/analyst/cf6160b6d859a91b/live-check.md)), 7 of 8 verified, both out-of-scope questions declined; the evaluation is Step 9 · **Status.** Coded
+**Code.** `plab/tools.py`, `mcp_server/`, `agent/` (Step 8); `plab/desk_tools.py`, `agent/desk_agent.py`, `agent/cite.py` (Step D5) · **Evidence.** `tests/test_cite.py`, `tests/test_desk_agent.py`, `tests/test_desk_tools.py` for the live agent; its accuracy is under P12. For the first agent: unit tests for every tool, the number check and the loop; a live check of eight questions ([reports/analyst/](reports/analyst/cf6160b6d859a91b/live-check.md)), 7 of 8 verified, both out-of-scope questions declined; the evaluation is Step 9 · **Status.** Coded
 
 ## P12. Measure the AI, publish the result
 
@@ -275,7 +275,7 @@ How the evaluation works (Step 9), written before it was first run:
 
 **Because.** "It seems to work" is not evidence. Measured quality, honestly reported, is.
 
-**Code.** `evals/` (Step 9) · **Evidence.** Evaluation results by commit (`evals/results/`); faithfulness rubric (`evals/faithfulness_rubric.md`); first run [20261220-161849-b748c7c](evals/results/20261220-161849-b748c7c/report.md): 77 of 90 answers passed, 2.0% unsupported numbers in final answers against 13.0% in first drafts; run 2 after change log 0.15 [20261220-164411-272f3e6](evals/results/20261220-164411-272f3e6/report.md): 81 of 90, 0.2% against 7.3%; run 3 after 0.16 [20261220-170910-e431a39](evals/results/20261220-170910-e431a39/report.md): 85 of 90, verdict accuracy 97.8%, refusal accuracy 100%, faithfulness 3.9 of 5 rated by a model judge; the evaluation page is Step 10 · **Status.** Coded
+**Code.** `evals/` (Step 9) · **Evidence.** Evaluation results by commit (`evals/results/`); faithfulness rubric (`evals/faithfulness_rubric.md`); first run [20261220-161849-b748c7c](evals/results/20261220-161849-b748c7c/report.md): 77 of 90 answers passed, 2.0% unsupported numbers in final answers against 13.0% in first drafts; run 2 after change log 0.15 [20261220-164411-272f3e6](evals/results/20261220-164411-272f3e6/report.md): 81 of 90, 0.2% against 7.3%; run 3 after 0.16 [20261220-170910-e431a39](evals/results/20261220-170910-e431a39/report.md): 85 of 90, verdict accuracy 97.8%, refusal accuracy 100%, faithfulness 3.9 of 5 rated by a model judge; the evaluation page is Step 10. Live portfolio (Step D6): the agent passed 80 of 120 at first, then [100 of 120](evals/live/results/desk-20261228-172252-c2492d9/report.md) after change log 0.34 and [59 of 72](evals/live/results/desk-fresh-20261228-172151-c2492d9/report.md) on new questions; the headline reader [listed 93% of important headlines](evals/live/results/reader-held_out-20261228-170701-6933bce/report.md) in the held-out half, 95% range 63% to 100% · **Status.** Coded
 
 ## P13. Every value shows its working
 
@@ -287,10 +287,11 @@ How the live portfolio works (Step D1), written before its code:
 - **Methods.** Seven: market price; discounted cash flows; property income over required yield; profit times a comparable multiple, less debt; last funding round, adjusted; last reported fund value, adjusted; standard pricing formulas (Black–Scholes, swap and forward).
 - **Inputs.** Listed prices are the latest daily close. Private holdings and contracts have invented terms, valued from real market levels. A level's own date is shown, and an old one is flagged.
 - **Dates.** The S&P 500 level is published after share prices, so it is moved with SPY to the same close. Days with no trading are dropped. Share splits since the start multiply the units.
+- **Dividends.** A listed holding is worth its units at the latest close, times any split and any dividend since the start, put back into the same holding on the day its price drops for it. The size comes from the vendor's adjusted price. A dividend paid today is missing from an intraday quote until the next full download.
 - **Life of the terms.** The terms hold from the start date to 2027-06-23, when the contracts expire. After that the portfolio is refused until new terms are set, because no cash received is modelled.
 - **Edits (Step D2).** A weight change is paid from or into the cash holding, so the total does not move. An edit that needs more cash than there is, or gives a weight to a contract worth less than nothing, is refused with its reason. After every action the portfolio is repriced and checked, and the one on screen is replaced only if every check passes.
 - **Quotes (Step D2).** During the day prices come from one quote request. A ticker's quote is used only if it is dated after the saved close and has volume; otherwise the ticker keeps its saved close and date. A quote whose previous close does not match the saved one (`LIVE_QUOTES_TOLERANCE`), or that has moved more than `LIVE_QUOTES_MAX_MOVE`, is refused as a possible split or missing day until the full download. FRED levels keep their own dates; the S&P 500 level moves with SPY.
-- **Day change.** The units held now, at today's prices less the last close before. An edit therefore changes it: it describes the portfolio on screen, not a trading record.
+- **Day change.** The units held now, at today's prices less the last close before. An edit therefore changes it: it describes the portfolio on screen, not a trading record. The close before is valued on the interest rates, spreads and volatilities that were in use then. Many are published a day or more late, so their move counts on the day it reaches us. If no download was saved for that close, both closes use the same levels.
 - **Slow repricing.** Half of a move in the 10-year yield reaches a building's required yield and a project's discount rate. This is an assumption, not a measurement.
 - **Confidence.** High for a market price, medium for a formula, cash-flow or property model, low for a private-company estimate.
 - **Exposure.** A derivative shows its market value and its exposure separately, because a small value can carry a large exposure.
@@ -327,7 +328,7 @@ How the ranking works (Step D3), written before its code:
 
 **Because.** A ranking that cannot be reproduced cannot be defended.
 
-**Code.** `plab/ranking.py` (Step D3); `plab/news.py`, `agent/reader.py`, `agent/collect.py` (Step D4) · **Evidence.** `tests/test_ranking.py`, `tests/test_news.py`, `tests/test_reader.py`, `tests/test_collect.py` · **Status.** Tested; how often the reader is right is measured in Step D6
+**Code.** `plab/ranking.py` (Step D3); `plab/news.py`, `agent/reader.py`, `agent/collect.py` (Step D4) · **Evidence.** `tests/test_ranking.py`, `tests/test_news.py`, `tests/test_reader.py`, `tests/test_collect.py` · **Status.** Tested; how often the reader is right is under P12
 
 ## P15. Shocks are measured where possible and labelled where not
 
@@ -412,3 +413,4 @@ How it is enforced (Step D4), written before its code:
 | 0.32 | 2026-12-28 | P12, after a review and before either model was scored: the reviewer wrote 24 wrong answers that passed by code alone, so the judge now reads every answer instead of one for each question, and the headline figure needs both; a failed request can no longer count as a finished reading; samples and labels are pinned by hash. |
 | 0.33 | 2026-12-28 | P14: the headline reader now thinks before it answers, Hrush's decision after the development half was scored and before the held-out half was read. The held-out half scores this setting three times and the old one once. The rulebook is unchanged. |
 | 0.34 | 2026-12-28 | P11 and P12, after the agent's first run (80 of 120 answers passed by code and were judged sound) and a code review: the tools say what each total and count covers, the agent may compare or give a cause only if a result shows it, and when two holdings share an amount, the number check goes by the one named last before the figure. The set is asked again, with 24 new questions written blind. |
+| 0.35 | 2026-12-28 | P13, after a code review: dividends of listed holdings are put back into the holding, as the private holdings' index returns already assumed; the day change compares with the levels in use at the close before, so that a rate published late counts on the day it arrives and the daily changes add up to the change in the total. No figure on the prices of 2026-12-24 changes. |

@@ -248,3 +248,23 @@ def test_a_missing_price_stops_the_valuation():
     market = start_market()
     with pytest.raises(ValuationError, match="SPY"):
         of("sp500", replace(market, close={}))
+
+
+def test_a_dividend_is_put_back_into_the_holding():
+    """A fund at 100 pays 2, so it closes at 98: one share is now worth 98 x (100 / 98) = 100."""
+    terms, market = {"ticker": "SPY"}, start_market()
+    before = value("market", terms, replace(market, close=market.close | {"SPY": 100.0}))
+    after = value("market", terms, replace(market, close=market.close | {"SPY": 98.0},
+                                           dividends={"SPY": 100 / 98}))
+    assert (before.amount, after.amount) == (pytest.approx(100), pytest.approx(100))
+    assert after.exposure == pytest.approx(100)
+    paid = next(i for i in after.inputs if "ividends" in i.label)
+    assert (paid.value, paid.unit, paid.kind) == (pytest.approx(100 / 98 - 1), "percent", "real")
+    assert "2.04%" in after.steps[0] and len(before.inputs) == 1
+
+
+def test_a_dividend_does_not_reach_a_contract_on_the_price():
+    """The holder of an option does not receive the dividend."""
+    market = start_market()
+    paid = replace(market, dividends={"GLD": 1.02})
+    assert of("gold_call", paid).amount == of("gold_call", market).amount

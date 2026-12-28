@@ -146,7 +146,10 @@ def load(folder: Path = LIVE_DIR) -> Tables:
     pointer = folder / "latest"
     if not pointer.exists():
         raise data.ValidationError("no live market data yet; run `make live`")
-    snapshot = pointer.read_text().strip()
+    return _open(folder, pointer.read_text().strip())
+
+
+def _open(folder: Path, snapshot: str) -> Tables:
     files = {name: folder / snapshot / f"{name}.parquet" for name in TABLES}
     if not all(path.exists() for path in files.values()):
         raise data.ValidationError(f"live data {snapshot} is incomplete; run `make live`")
@@ -265,6 +268,7 @@ def at(tables: Tables, day: date | None = None) -> Market:
         dates["SP500"] = priced
     since = tables.splits[(tables.splits["date"] > pd.Timestamp(config.LIVE_START))
                           & (tables.splits["date"] <= pd.Timestamp(day))]
+    splits = since.groupby("ticker")["factor"].prod().to_dict()
     return Market(
         day=priced,
         close=close,
@@ -274,9 +278,42 @@ def at(tables: Tables, day: date | None = None) -> Market:
         levels=levels,
         dates={t: priced for t in close} | dates,
         start_close=_row(tables.close, config.LIVE_START) if config.LIVE_START <= day else {},
-        splits=since.groupby("ticker")["factor"].prod().to_dict(),
+        splits=splits,
+        dividends=_dividends(tables, day, splits) if config.LIVE_START < day else {},
         notes=notes,
     )
+
+
+def _dividends(tables: Tables, day: date, splits: dict[str, float]) -> dict[str, float]:
+    """How much one share's worth has grown from dividends put back into it since the start: the
+    growth of the adjusted price over that of the close, splits included. Those without any are
+    left out."""
+    (c0, a0), (c1, a1) = ((_row(tables.close, d), _row(tables.adjusted, d))
+                          for d in (config.LIVE_START, day))
+    grown = {t: (a1[t] / a0[t]) / (c1[t] * splits.get(t, 1.0) / c0[t])
+             for t in c1 if t in a1 and t in a0 and t in c0}
+    return {t: x for t, x in grown.items() if abs(x - 1) > config.LIVE_DIVIDEND_MIN}
+
+
+def levels_in_use(day: date, folder: Path = LIVE_DIR) -> pd.DataFrame | None:
+    """The levels the portfolio was valued on after the close of `day`: those of the last download
+    that ended on it, or None. Many levels are published late, so a later download knows more about
+    that day than anyone did at the time. An older download is not used instead: every move since
+    then would count as one day's change."""
+    found = []
+    for path in folder.glob("*/manifest.json"):
+        try:
+            m = json.loads(path.read_text())
+            if date.fromisoformat(m["last_close"]) == day:
+                found.append((datetime.fromisoformat(m["downloaded"]), path.parent.name))
+        except (OSError, ValueError, KeyError):
+            continue  # a damaged download is not used here either
+    for _, snapshot in sorted(found, reverse=True):
+        try:
+            return _open(folder, snapshot).levels
+        except (data.ValidationError, OSError, ValueError):  # changed, unreadable or cut short
+            continue
+    return None
 
 
 def warnings(market: Market, today: date) -> list[str]:

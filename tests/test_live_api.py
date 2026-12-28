@@ -1,11 +1,13 @@
 """Step D2 tests: the dashboard's endpoints stream what ran and never leak an error (P17)."""
 
 import json
+from types import SimpleNamespace
 
 import pytest
 from fastapi.testclient import TestClient
 
-from api import main
+from api import live, main
+from plab import market
 from plab.data import ValidationError
 from tests.test_desk import Clock, live_feed, make_desk, quotes
 from tests.test_desk_agent import Model, agent_for, calls, says
@@ -148,3 +150,19 @@ def test_a_follow_up_sends_the_earlier_answers_along(tmp_path):
     first = lines(c.post("/live/ask", json={"question": "One?"}))[-1]["answer"]["id"]
     lines(c.post("/live/ask", json={"question": "Two?", "earlier": [first]}))
     assert "First." in model.sent[1][0][-1]["content"]
+
+
+def test_the_dashboard_uses_saved_news_and_earlier_levels(monkeypatch):
+    """Each has a default that switches it off, so leaving one out would go unnoticed."""
+    given = {}
+
+    def opened(**parts):
+        given.update(parts)
+        return SimpleNamespace(feed=SimpleNamespace(headlines=(), no_effect=()))
+
+    monkeypatch.setattr(live.desk, "Desk", opened)
+    monkeypatch.setattr(live.collect, "_embedder", lambda: None)
+    monkeypatch.setattr(live.desk_tools, "title_vectors", lambda titles, embedder: None)
+    live.with_news()
+    assert given == {"saved_news": live.collect.saved_feed, "collect_news": live.collect.refresh,
+                     "levels_in_use": market.levels_in_use}

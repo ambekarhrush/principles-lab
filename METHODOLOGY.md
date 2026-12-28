@@ -328,7 +328,7 @@ These must pass:
 
 The dashboard's portfolio (P13, `plab/valuation.py`) is separate from the back-test. One unit of each holding is valued by one of seven methods; the table multiplies by units fixed on 2026-12-23.
 
-- **Market price:** latest daily close × units, adjusted for splits since the start.
+- **Market price:** latest daily close × units, adjusted for splits since the start. Dividends since the start are put back into the same holding, using the vendor's adjusted price. The gold option does not receive them.
 - **Property:** yearly income ÷ required yield. The yield moves by half of any change in the 10-year Treasury yield.
 - **Private company:** (profit × multiple × (1 − discount) − debt) × stake, never below zero. The multiple moves with listed peers.
 - **Funding round and fund report:** last value × (1 + beta × index return since that date).
@@ -336,7 +336,7 @@ The dashboard's portfolio (P13, `plab/valuation.py`) is separate from the back-t
 - **Options:** Black–Scholes with a dividend yield; exposure is delta × underlying.
 - **Swap and rupee forward:** the rate gap × notional × annuity; notional × (1 − agreed rate ÷ fair forward), discounted.
 
-- **Edits on the dashboard:** a new weight × the total value sets the holding's units; cash pays the difference. Day change is the units held now, valued today less at the last close before.
+- **Edits on the dashboard:** a new weight × the total value sets the holding's units; cash pays the difference. Day change is the units held now, valued today less at the last close before. That close uses the rates, spreads and volatilities in use at the time, so one published late counts on the day it arrives. If no download was saved for that close, both closes use the same levels.
 
 Known limits: payments are yearly; the yield curve is one point per contract; one volatility is used for all strikes, plus a fixed premium for the put; India's yield is monthly; cash received is not modelled, so the terms stop at 2027-06-23.
 
@@ -366,7 +366,7 @@ Rules: P14 and P16. Code: `plab/news.py`, `agent/reader.py`, `agent/collect.py`.
 
 **Cost.** Tokens × DeepSeek's peak list price, dated in `plab/config.py`. A request that fails may still be billed, and its cost is not known.
 
-**Limits.** GDELT's time is when it first saw a story. The filter can lose real news, and the reader can misjudge a headline; neither rate is measured until Step D6.
+**Limits.** GDELT's time is when it first saw a story. The filter can lose real news, and the reader can misjudge a headline; on the held-out headlines the reader [listed 93% of the important ones it was given](evals/live/results/reader-held_out-20261228-170701-6933bce/report.md) (95% range 63% to 100%), but the filter kept an estimated 26% of those that belong (4% to 86%).
 
 ## Asking the live portfolio
 
@@ -376,7 +376,7 @@ Rules: P11, "How the live portfolio's agent works". Code: `plab/desk_tools.py`, 
 
 **The check.** Each figure is compared with the fields of the results its sentence cites, at the precision written: $|\,|v| \times \text{scale} - x\,| \le$ half a unit of the last digit, with the sign compared separately. Whole counts must be exact. Dollars reach the model to the cent, so they match the screen.
 
-**Limits.** The check matches figures, not meaning. A right number in a wrong comparison passes, and so does a wrong conclusion with no number in it. The rate is not measured until Step D6.
+**Limits.** The check matches figures, not meaning. A right number in a wrong comparison passes, and so does a wrong conclusion with no number in it. On [24 new questions](evals/live/results/desk-fresh-20261228-172151-c2492d9/report.md), 59 of 72 answers both passed the checks and were judged sound.
 
 ## AI analyst and tools
 

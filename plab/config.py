@@ -488,6 +488,7 @@ LIVE_QUOTES_MIN_SECONDS: Final[int] = 60  # sooner than this, the prices on scre
 LIVE_QUOTES_TOLERANCE: Final[float] = 0.001  # quote's previous close against our saved close
 # A move this large is a split until the full download says otherwise (3-for-2 is -33%).
 LIVE_QUOTES_MAX_MOVE: Final[float] = 0.30
+LIVE_DIVIDEND_MIN: Final[float] = 1e-5  # a smaller gap from the adjusted price is its rounding
 LIVE_BOOK_TOLERANCE: Final[float] = 0.01  # dollars: the most any check on the portfolio may be off
 LIVE_RUNS_KEPT: Final[int] = 20  # recent run records held in memory
 LIVE_METHODS: Final[dict[str, tuple[str, str]]] = {  # method: (name shown, confidence)

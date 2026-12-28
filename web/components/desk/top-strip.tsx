@@ -4,7 +4,7 @@ import { AssetMix } from "./asset-mix";
 import { Change } from "./parts";
 import { TOOLBAR } from "./use-desk";
 
-const DAY_CHANGE = "What the holdings on screen now gained or lost since that close. An edit changes it, so it is not a trading record.";
+const DAY_CHANGE = "What the holdings on screen now gained or lost since that close. A dividend is put back in after the day it is paid. An edit changes it, so it is not a trading record.";
 
 interface Props {
   portfolio: Portfolio;

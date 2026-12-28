@@ -20,6 +20,8 @@ from contextlib import contextmanager
 from dataclasses import asdict, dataclass, replace
 from datetime import UTC, date, datetime
 
+import pandas as pd
+
 from plab import config, data, holdings, market, ranking, sample_news, shocks
 from plab.runlog import Emit, Refused, Run, Step
 from plab.valuation import Market, ValuationError, value
@@ -76,9 +78,12 @@ class Desk:
         now: Callable[[], datetime] = lambda: datetime.now(UTC),
         saved_news: Callable[[], ranking.Feed | None] = lambda: None,
         collect_news: Callable[[Run], ranking.Feed] | None = None,
+        levels_in_use: Callable[[date], pd.DataFrame | None] = lambda day: None,
     ):
         self._load, self._newest, self._fetch = load, newest, fetch_quotes
         self._clock, self._today, self._measure = clock, today, measure
+        self._levels_in_use = levels_in_use  # what was known at an earlier close, if saved
+        self._levels_before: tuple[tuple[str, date], pd.DataFrame] | None = None  # last ones used
         self._collect = collect_news  # reading news needs a model, so `agent/collect.py` gives it
         self.feed = self._opening_news(saved_news, now)
         self.shocks: shocks.Shocks | None = None
@@ -221,15 +226,17 @@ class Desk:
             return self.latest()
 
     def latest(self) -> dict:
-        with self._lock:
-            f, counts = self.feed, self.feed.counts
-            if counts is not None:
-                counts = counts | {"listed": len(self.news.shown()),
-                                   "set_aside": counts["set_aside"] + len(self.news.aside)}
-            news = ranking.view(self.news, self.book) | {
-                "source": f.source, "label": f.label, "note": f.note, "counts": counts,
-                "credit": f.credit}
-            return {"run": self.runs[-1].record(), "portfolio": self.view(), "news": news}
+        """The last finished action and the screen it left. Both were stored together, so this
+        never waits for an action that is still running, such as a minute of reading news."""
+        s, run = self._finished
+        f, counts = s.feed, s.feed.counts
+        if counts is not None:
+            counts = counts | {"listed": len(s.news.shown()),
+                               "set_aside": counts["set_aside"] + len(s.news.aside)}
+        news = ranking.view(s.news, s.book) | {
+            "source": f.source, "label": f.label, "note": f.note, "counts": counts,
+            "credit": f.credit}
+        return {"run": run.record(), "portfolio": self.view(s), "news": news}
 
     @staticmethod
     def _opening_news(saved_news: Callable[[], ranking.Feed | None],
@@ -256,6 +263,8 @@ class Desk:
                 raise
             finally:
                 run.close()
+                if hasattr(self, "screen"):  # not if the desk could not be opened
+                    self._finished = self.screen, run
 
     @staticmethod
     def _zero(x: float) -> float:
@@ -304,8 +313,8 @@ class Desk:
             earlier = tables.close.index[tables.close.index < str(now.day)]
             try:
                 book = holdings.value_book(units, now)
-                # The same units at the close before, so the day change is about prices only.
-                previous = market.at(tables, earlier[-1].date())
+                # The same units at the close before, so the day change leaves out any edit.
+                previous = self._close_before(tables, earlier[-1].date())
                 before = (holdings.value_book(units, previous)
                           if previous.day >= config.LIVE_START else None)
             except ValuationError as error:
@@ -325,6 +334,22 @@ class Desk:
         self.shocks, self.news = measured, news
         self.version += 1
         self._show()
+
+    def _close_before(self, tables: market.Tables, day: date) -> Market:
+        """The market at an earlier close, on the levels in use at the time. A level published
+        since then therefore counts in today's change, and the daily changes add up (P13). Read
+        from disk once for each download, so an edit does not wait for it."""
+        key = tables.snapshot, day
+        if self._levels_before is None or self._levels_before[0] != key:
+            levels = self._levels_in_use(day)
+            if levels is None:
+                levels = tables.levels
+            else:  # a series that download lacks comes from the latest one
+                missing = tables.levels[~tables.levels["series"].isin(levels["series"])]
+                if len(missing):
+                    levels = pd.concat([levels, missing], ignore_index=True)
+            self._levels_before = key, levels
+        return market.at(replace(tables, levels=self._levels_before[1]), day)
 
     def _show(self) -> None:
         """Keep what is on screen as one object. It is replaced whole, so it can be read without
@@ -413,7 +438,8 @@ class Desk:
         # Straight from the price table, without the valuation engine.
         listed = [(r, holdings.HOLDINGS[r.id][5]["ticker"]) for r in book.rows
                   if holdings.HOLDINGS[r.id][4] == "market"]
-        gap = max((abs(r.units * now.close[t] * now.splits.get(t, 1.0) - r.value)
+        gap = max((abs(r.units * now.close[t] * now.splits.get(t, 1.0)
+                       * now.dividends.get(t, 1.0) - r.value)
                    for r, t in listed), default=0.0)
         step.check("Listed holdings equal units × price",
                    f"{len(listed)} recomputed, largest difference ${gap:,.4f}", gap <= limit)
@@ -434,29 +460,30 @@ class Desk:
 
     # --- what the page shows ------------------------------------------------------------------
 
-    def view(self) -> dict:
-        with self._lock:
-            before = {r.id: r.value for r in self.before.rows} if self.before else {}
-            rows = [self._row(r, before.get(r.id)) for r in self.book.rows]
-            change = self.book.total - self.before.total if self.before else None
-            marked = sum(r["value"] for r in rows if r["confidence"] == "high")
-            return {
-                "version": self.version,
-                "as_of": str(self.market.day),
-                "compared_with": str(self.compared_with) if self.before else None,
-                "snapshot": self.tables.snapshot,
-                "total": self.book.total,
-                "day_change": change,
-                "day_return": change / self.before.total if self.before else None,
-                "cash": self.book.row(CASH).value,
-                "market_priced": marked / self.book.total,
-                "classes": [c for c in self.book.by_class() if c["value"]],
-                "rows": rows,
-                "available": [{"id": h[0], "name": h[1], "asset_class": h[2]}
-                              for h in holdings.HOLDINGS.values() if h[0] not in self.units],
-                "edited": any(r["edited"] for r in rows) or self.units.keys() != self.start.keys(),
-                "warnings": market.warnings(self.market, self._today()),
-            }
+    def view(self, screen: Screen | None = None) -> dict:
+        s = screen or self.screen
+        before = {r.id: r.value for r in s.previous.rows} if s.previous else {}
+        rows = [self._row(r, before.get(r.id)) for r in s.book.rows]
+        change = s.book.total - s.previous.total if s.previous else None
+        marked = sum(r["value"] for r in rows if r["confidence"] == "high")
+        held = {r.id for r in s.book.rows}
+        return {
+            "version": s.version,
+            "as_of": str(s.market.day),
+            "compared_with": str(s.compared_with) if s.previous else None,
+            "snapshot": s.snapshot,
+            "total": s.book.total,
+            "day_change": change,
+            "day_return": change / s.previous.total if s.previous else None,
+            "cash": s.book.row(CASH).value,
+            "market_priced": marked / s.book.total,
+            "classes": [c for c in s.book.by_class() if c["value"]],
+            "rows": rows,
+            "available": [{"id": h[0], "name": h[1], "asset_class": h[2]}
+                          for h in holdings.HOLDINGS.values() if h[0] not in held],
+            "edited": any(r["edited"] for r in rows) or held != self.start.keys(),
+            "warnings": market.warnings(s.market, self._today()),
+        }
 
     def _row(self, r: holdings.Row, before: float | None) -> dict:
         v = r.valuation
@@ -472,5 +499,5 @@ class Desk:
             "inputs": [asdict(i) | {"as_of": str(i.as_of) if i.as_of else None}
                        for i in v.inputs],
             "steps": list(r.steps), "cash": r.id == CASH,
-            "edited": self.units.get(r.id) != self.start.get(r.id),
+            "edited": r.units != self.start.get(r.id),
         }

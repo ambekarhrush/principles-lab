@@ -235,7 +235,7 @@ def get_holdings(t: DeskTools, asset_class: str | None = None) -> dict:
         "adds_up": "each of the four by_ lists sums to the holdings listed; portfolio is the "
                    "whole, and weights are shares of it",
         "note": "largest value first. Ask for one asset class to see each holding's method. The "
-                "day change is about prices only: units held now, against the close before. "
+                "day change is on units held now: prices, dividends, newly published rates. "
                 "Terms are invented where any input is our assumption",
     }
 

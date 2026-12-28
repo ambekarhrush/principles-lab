@@ -28,8 +28,9 @@ Each entry answers the same five questions so a reader can follow the reasoning,
 | 13 | [The live portfolio and its valuations](13-live-portfolio.md) | Built on the branch `triage` |
 | 14 | [The dashboard and its mechanism panel](14-dashboard.md) | Built on the branch `triage` |
 | 15 | [Ranking the news against the portfolio](15-news-ranking.md) | Built on the branch `triage`, with invented headlines |
-| 16 | [Real headlines, read by a model](16-real-headlines.md) | Built and run live on the branch `triage`; the reader's accuracy is not measured yet |
-| 17 | [The agent that answers about the portfolio on screen](17-live-agent.md) | Built and run live on the branch `triage`; the agent's accuracy is not measured yet |
+| 16 | [Real headlines, read by a model](16-real-headlines.md) | Built and run live on the branch `triage`; its accuracy is measured in step 18 |
+| 17 | [The agent that answers about the portfolio on screen](17-live-agent.md) | Built and run live on the branch `triage`; its accuracy is measured in step 18 |
+| 18 | [How often the live portfolio's two models are right](18-live-evaluation.md) | Measured on the branch `triage`: 59 of 72 answers to new questions; 93% of important headlines listed |
 
 The agent harness used to build it, and a log of what the agent got wrong and how it was corrected, is in [HARNESS.md](HARNESS.md).
 

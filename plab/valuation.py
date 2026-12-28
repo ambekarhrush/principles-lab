@@ -34,6 +34,7 @@ class Market:
     dates: dict[str, date] = field(default_factory=dict)  # the date of each price or level
     start_close: dict[str, float] = field(default_factory=dict)  # closes the units were set at
     splits: dict[str, float] = field(default_factory=dict)  # shares now per share held at start
+    dividends: dict[str, float] = field(default_factory=dict)  # growth from those put back in
     notes: dict[str, str] = field(default_factory=dict)  # how a level was adjusted, if it was
 
     def price(self, ticker: str) -> float:
@@ -142,7 +143,14 @@ def _market_price(terms: dict, market: Market) -> Valuation:
     step = f"Latest close of {ticker}: ${market.close[ticker]:,.2f}"
     if split != 1:
         step += f" × {split:g} for the share split since the start"
-    return Valuation(price, price, ticker, (shown,), (step,))
+    inputs, paid = (shown,), market.dividends.get(ticker, 1.0)
+    if paid != 1:
+        # Only the holder of the share receives them: an option on it is priced without.
+        price *= paid
+        inputs += (Input("Dividends since the start, put back in", paid - 1, "percent", "real",
+                         f"Tiingo {ticker}", market.dates.get(ticker, market.day)),)
+        step += f" × {paid:.6f}, for dividends of {_pct(paid - 1)} put back in since the start"
+    return Valuation(price, price, ticker, inputs, (step,))
 
 
 def _property(terms: dict, market: Market) -> Valuation:

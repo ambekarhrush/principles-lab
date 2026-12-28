@@ -10,7 +10,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from plab import config, market
+from plab import config, data, market
 from plab.data import DownloadError, ValidationError
 
 DAYS = pd.bdate_range("2026-09-01", "2026-12-24")
@@ -210,3 +210,82 @@ def test_the_manifest_records_dates_and_findings_but_no_prices(saved):
     assert manifest["snapshot"] == result.snapshot
     assert date.fromisoformat(manifest["downloaded"][:10])
     assert "close" not in manifest
+
+
+# --- dividends, and the levels in use on a day (P13, change log 0.35) ------------------------
+
+
+def saved_tables(tmp_path):
+    market.refresh(tmp_path, fake_get)
+    return market.load(tmp_path)
+
+
+def test_dividends_since_the_start_come_from_the_adjusted_price(tmp_path, keys):
+    """SPY closes at 98 after paying 2 on 100; the vendor lowers its earlier adjusted prices."""
+    tables = saved_tables(tmp_path)
+    close, adjusted = tables.close.copy(), tables.adjusted.copy()
+    close["SPY"], adjusted["SPY"] = 100.0, 98.0
+    close.iloc[-1, close.columns.get_loc("SPY")] = 98.0
+    paid = market.Tables("x", close, adjusted, tables.levels, tables.splits)
+    assert market.at(paid).dividends == {"SPY": pytest.approx(100 / 98)}
+    # Before it was paid, and on the start date, there is none.
+    assert market.at(paid, config.LIVE_START).dividends == {}
+    assert market.at_start(paid).dividends == {}
+
+
+def test_a_split_is_not_taken_for_a_dividend(tmp_path, keys):
+    tables = saved_tables(tmp_path)
+    close, adjusted = tables.close.copy(), tables.adjusted.copy()
+    close["SPY"], adjusted["SPY"] = 100.0, 50.0
+    close.iloc[-1, close.columns.get_loc("SPY")] = 50.0
+    split = pd.DataFrame({"ticker": ["SPY"], "date": [DAYS[-1]], "factor": [2.0]})
+    now = market.at(market.Tables("x", close, adjusted, tables.levels, split))
+    assert now.splits == {"SPY": 2.0} and now.dividends == {}
+
+
+def test_the_rounding_of_an_adjusted_price_is_not_a_dividend(tmp_path, keys):
+    tables = saved_tables(tmp_path)
+    adjusted = tables.adjusted.copy()
+    adjusted.iloc[-1] *= 1 + 5e-6
+    assert market.at(market.Tables("x", tables.close, adjusted, tables.levels,
+                                   tables.splits)).dividends == {}
+
+
+def save_as(folder, name, last_close, downloaded, level):
+    """A saved download with one level that tells which it is."""
+    tables = market.load(folder)
+    levels = tables.levels.assign(value=level)
+    found = {"close": tables.close, "adjusted": tables.adjusted, "levels": levels,
+             "splits": tables.splits}
+    name = data.content_hash(found) if name is None else name
+    (folder / name).mkdir()
+    for part, table in found.items():
+        table.to_parquet(folder / name / f"{part}.parquet")
+    (folder / name / "manifest.json").write_text(json.dumps(
+        {"snapshot": name, "downloaded": downloaded, "last_close": last_close}))
+    return name
+
+
+def test_the_levels_in_use_are_those_of_the_last_download_for_that_close(tmp_path, keys):
+    tables = saved_tables(tmp_path)
+    assert market.levels_in_use(date(2026, 12, 23), tmp_path) is None  # it ends on the 24th
+    assert market.levels_in_use(date(2026, 12, 24), tmp_path).equals(tables.levels)
+    # A download that wrongly ended on the 25th was replaced the same day by a right one.
+    save_as(tmp_path, None, "2026-12-25", "2027-01-01T10:00:00+00:00", 0.02)
+    save_as(tmp_path, None, "2026-12-24", "2027-01-01T11:00:00+00:00", 0.03)
+    save_as(tmp_path, None, "2026-12-29", "2027-01-02T10:00:00+00:00", 0.04)
+    for day, level in ((24, 0.03), (29, 0.04)):
+        assert set(market.levels_in_use(date(2026, 12, day), tmp_path)["value"]) == {level}
+    # Days without a download: older levels would put several days of moves into one day's change.
+    assert market.levels_in_use(date(2026, 12, 28), tmp_path) is None
+
+
+def test_a_damaged_download_is_passed_over(tmp_path, keys):
+    tables = saved_tables(tmp_path)
+    save_as(tmp_path, "not-its-hash", "2026-12-24", "2027-01-01T10:00:00+00:00", 0.02)
+    (tmp_path / "broken").mkdir()
+    (tmp_path / "broken" / "manifest.json").write_text("{")
+    cut = save_as(tmp_path, None, "2026-12-24", "2027-01-01T11:00:00+00:00", 0.03)
+    (tmp_path / cut / "levels.parquet").write_bytes(b"PAR1")  # the write was cut short
+    assert market.levels_in_use(date(2026, 12, 24), tmp_path).equals(tables.levels)
+    assert market.levels_in_use(date(2026, 12, 24), tmp_path / "nowhere") is None

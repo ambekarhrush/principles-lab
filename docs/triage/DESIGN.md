@@ -1,6 +1,6 @@
 # Live portfolio dashboard: design
 
-Status: **steps D0 to D5 are built** (the portfolio, its valuations, the dashboard with live editing, the ranking, real headlines read by a model, and the agent that answers questions about the screen); the evaluation (D6) and the final polish (D7) are still a plan. Branch `triage`, not merged. Every number here is an input we chose, a worked example or a target. Results are in the build journal.
+Status: **steps D0 to D6 are built** (the portfolio, its valuations, the dashboard with live editing, the ranking, real headlines read by a model, the agent that answers questions about the screen, and the evaluation of both models); the final polish (D7) is still a plan. Branch `triage`, not merged. Every number here is an input we chose, a worked example or a target. Results are in the build journal.
 
 ## 1. The idea
 

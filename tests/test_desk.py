@@ -5,6 +5,7 @@ Made-up data; no test touches the network. The two saved days are 23 December (t
 """
 
 import json
+import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import replace
@@ -806,3 +807,100 @@ def test_a_step_can_fail_its_check_without_stopping_the_run():
     with run.step("Check every number", "check") as step:
         step.status = "failed"
     assert run.steps[0].status == "failed" and run.status == "running"
+
+
+# --- dividends, late levels and a page that does not wait (change log 0.35) -------------------
+
+LATER = pd.Timestamp("2026-12-28")
+
+
+def next_day(late_rate=0.0, dividend=0.0):
+    """One more close. SPY falls by a dividend, and the 10-year yield for the 24th arrives."""
+    t = make_tables()
+    close, adjusted = t.close.copy(), t.adjusted.copy()
+    close.loc[LATER] = close.loc[NEXT]
+    adjusted.loc[LATER] = adjusted.loc[NEXT]
+    close.loc[LATER, "SPY"] -= dividend
+    adjusted.loc[adjusted.index < LATER, "SPY"] *= close.loc[LATER, "SPY"] / close.loc[NEXT, "SPY"]
+    adjusted.loc[LATER, "SPY"] = close.loc[LATER, "SPY"]
+    levels = t.levels.copy()
+    levels.loc[(levels["series"] == "DGS10") & (levels["date"] == NEXT), "value"] += late_rate
+    return market.Tables("nexthash", close, adjusted, levels, t.splits)
+
+
+def test_a_dividend_is_not_a_loss(clock):
+    d = make_desk(clock, load=lambda: next_day(dividend=1.0))
+    row = next(r for r in d.view()["rows"] if r["id"] == "sp500")
+    assert row["value"] == pytest.approx(6_060_000)  # as on the day before
+    assert row["day_change"] == pytest.approx(0, abs=0.01)
+
+
+def test_day_changes_add_up_to_the_change_in_the_total(clock):
+    """The yield of the 24th was not published that evening. When it arrives, its effect belongs
+    to a day; before, it was in the total and in neither day's change."""
+    first = make_desk(clock).view()
+    second = make_desk(clock, load=lambda: next_day(late_rate=0.001),
+                       levels_in_use=lambda day: make_tables().levels).view()
+    assert second["compared_with"] == "2026-12-24"
+    assert second["total"] < first["total"] - 1_000  # buildings are worth less
+    assert second["day_change"] == pytest.approx(second["total"] - first["total"], abs=0.01)
+    office = next(r for r in second["rows"] if r["id"] == "office")
+    assert office["day_change"] < 0
+
+
+def test_without_an_earlier_download_both_closes_use_the_same_levels(clock):
+    d = make_desk(clock, load=lambda: next_day(late_rate=0.001))
+    assert next(r for r in d.view()["rows"] if r["id"] == "office")["day_change"] == 0
+
+
+def test_a_series_the_earlier_download_lacks_comes_from_the_latest(clock):
+    """A holding added since then needs a level that was not downloaded at the time."""
+    def without_gold_volatility(day):
+        levels = make_tables().levels
+        return levels[levels["series"] != "GVZCLS"]
+    d = make_desk(clock, load=next_day, levels_in_use=without_gold_volatility)
+    assert d.view()["compared_with"] == "2026-12-24"
+
+
+def test_an_edit_does_not_read_the_earlier_download_again(clock):
+    asked = []
+    d = make_desk(clock, load=next_day, levels_in_use=asked.append)
+    d.set_weight("sp500", 0.05)
+    assert [str(day) for day in asked] == ["2026-12-24"]
+
+
+def test_the_page_can_load_while_the_news_is_read(clock):
+    """Reading takes a minute or more. A page opened meanwhile gets the last finished state."""
+    reading, finish = threading.Event(), threading.Event()
+
+    def slow(run):
+        reading.set()
+        assert finish.wait(5)
+        return sample_news.feed(datetime(2026, 12, 28, 16, tzinfo=UTC))
+
+    d = make_desk(clock, collect_news=slow)
+    before = d.latest()
+    work = threading.Thread(target=lambda: d.perform(d.refresh_news))
+    work.start()
+    assert reading.wait(5)
+    seen = []
+    page = threading.Thread(target=lambda: seen.append(d.latest()))
+    page.start()
+    page.join(2)
+    waited = page.is_alive()
+    finish.set()
+    work.join(5)
+    page.join(5)
+    assert not waited and seen == [before]
+    assert d.latest()["run"]["action"] == "Refresh the news"
+
+
+def test_a_page_never_sees_an_action_half_done(clock, monkeypatch):
+    """The new portfolio and the record of the action that made it appear together."""
+    d = make_desk(clock)
+    seen, show = [], d._show
+    monkeypatch.setattr(d, "_show", lambda: (show(), seen.append(d.latest())))
+    d.set_weight("gold", 0.08)
+    [during], after = seen, d.latest()
+    assert during["run"]["action"] == "Open the portfolio" and during["portfolio"]["version"] == 1
+    assert after["run"]["action"].startswith("Set Gold") and after["portfolio"]["version"] == 2
