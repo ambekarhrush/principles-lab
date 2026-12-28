@@ -1,0 +1,1630 @@
+{
+ "groups": {
+  "closest": {
+   "population": 192,
+   "drawn": 100
+  },
+  "middle": {
+   "population": 394,
+   "drawn": 50
+  },
+  "edge": {
+   "population": 501,
+   "drawn": 50
+  },
+  "near miss": {
+   "population": 2120,
+   "drawn": 50
+  },
+  "far": {
+   "population": 22459,
+   "drawn": 50
+  },
+  "over cap": {
+   "population": 414,
+   "drawn": 20
+  }
+ },
+ "headlines": [
+  {
+   "id": "3ecb9c6a8f49",
+   "group": "far",
+   "read": false
+  },
+  {
+   "id": "36959ffd3e86",
+   "group": "closest",
+   "read": true
+  },
+  {
+   "id": "710ed6218cd9",
+   "group": "far",
+   "read": false
+  },
+  {
+   "id": "ed0a0bac5b1d",
+   "group": "closest",
+   "read": true
+  },
+  {
+   "id": "8ccc234b44b9",
+   "group": "near miss",
+   "read": false
+  },
+  {
+   "id": "3b627db31382",
+   "group": "edge",
+   "read": true
+  },
+  {
+   "id": "7efa32afc0d6",
+   "group": "edge",
+   "read": true
+  },
+  {
+   "id": "4fb02f9c2286",
+   "group": "middle",
+   "read": true
+  },
+  {
+   "id": "2999d05a4767",
+   "group": "closest",
+   "read": true
+  },
+  {
+   "id": "8b9ac5f3b608",
+   "group": "far",
+   "read": false
+  },
+  {
+   "id": "53daaad773a4",
+   "group": "closest",
+   "read": true
+  },
+  {
+   "id": "874e595d6d68",
+   "group": "edge",
+   "read": true
+  },
+  {
+   "id": "026f05cfb0b7",
+   "group": "middle",
+   "read": true
+  },
+  {
+   "id": "f920608b7101",
+   "group": "near miss",
+   "read": false
+  },
+  {
+   "id": "0dcfa9529892",
+   "group": "closest",
+   "read": true
+  },
+  {
+   "id": "daffa122054b",
+   "group": "middle",
+   "read": true
+  },
+  {
+   "id": "912aeccf0e5f",
+   "group": "closest",
+   "read": true
+  },
+  {
+   "id": "f9b77a8926c0",
+   "group": "over cap",
+   "read": false
+  },
+  {
+   "id": "f9b5a2d1dd19",
+   "group": "over cap",
+   "read": false
+  },
+  {
+   "id": "3c01a21142af",
+   "group": "over cap",
+   "read": false
+  },
+  {
+   "id": "e5189bbb7366",
+   "group": "near miss",
+   "read": false
+  },
+  {
+   "id": "2935d6199ce3",
+   "group": "edge",
+   "read": true
+  },
+  {
+   "id": "2a1f1ebe759b",
+   "group": "middle",
+   "read": true
+  },
+  {
+   "id": "51972f4a38af",
+   "group": "near miss",
+   "read": false
+  },
+  {
+   "id": "41d91ab2cab9",
+   "group": "closest",
+   "read": true
+  },
+  {
+   "id": "3bac00e8c5c2",
+   "group": "edge",
+   "read": true
+  },
+  {
+   "id": "4f6d2d3bbb65",
+   "group": "closest",
+   "read": true
+  },
+  {
+   "id": "97d7f5a15bfc",
+   "group": "closest",
+   "read": true
+  },
+  {
+   "id": "d4a79d04d10e",
+   "group": "near miss",
+   "read": false
+  },
+  {
+   "id": "313834f480c5",
+   "group": "closest",
+   "read": true
+  },
+  {
+   "id": "620d3ec0e531",
+   "group": "over cap",
+   "read": false
+  },
+  {
+   "id": "99f497025b91",
+   "group": "far",
+   "read": false
+  },
+  {
+   "id": "4136e7fae4e6",
+   "group": "closest",
+   "read": true
+  },
+  {
+   "id": "7b9876b4a049",
+   "group": "far",
+   "read": false
+  },
+  {
+   "id": "3773a1af6ce5",
+   "group": "closest",
+   "read": true
+  },
+  {
+   "id": "49f30f5d10af",
+   "group": "near miss",
+   "read": false
+  },
+  {
+   "id": "3db2dbf62bef",
+   "group": "closest",
+   "read": true
+  },
+  {
+   "id": "dcc70fa3f46a",
+   "group": "closest",
+   "read": true
+  },
+  {
+   "id": "2e414f200fb8",
+   "group": "far",
+   "read": false
+  },
+  {
+   "id": "b6ed3237e353",
+   "group": "middle",
+   "read": true
+  },
+  {
+   "id": "2a81ccb67ec4",
+   "group": "middle",
+   "read": true
+  },
+  {
+   "id": "d9f007b0a65c",
+   "group": "closest",
+   "read": true
+  },
+  {
+   "id": "599ec0ee1f8d",
+   "group": "middle",
+   "read": true
+  },
+  {
+   "id": "72fb2d18d5e8",
+   "group": "near miss",
+   "read": false
+  },
+  {
+   "id": "967e974b0361",
+   "group": "edge",
+   "read": true
+  },
+  {
+   "id": "51b969d4c983",
+   "group": "edge",
+   "read": true
+  },
+  {
+   "id": "9afd045d26d9",
+   "group": "closest",
+   "read": true
+  },
+  {
+   "id": "6b19d5f3da62",
+   "group": "middle",
+   "read": true
+  },
+  {
+   "id": "4b14f35cefd8",
+   "group": "near miss",
+   "read": false
+  },
+  {
+   "id": "c93102734ee5",
+   "group": "edge",
+   "read": true
+  },
+  {
+   "id": "37327eb8851e",
+   "group": "closest",
+   "read": true
+  },
+  {
+   "id": "d997713a8a1d",
+   "group": "over cap",
+   "read": false
+  },
+  {
+   "id": "b32abf064b59",
+   "group": "edge",
+   "read": true
+  },
+  {
+   "id": "bcdd74e6d3b7",
+   "group": "middle",
+   "read": true
+  },
+  {
+   "id": "d8d87987bd08",
+   "group": "near miss",
+   "read": false
+  },
+  {
+   "id": "71e897d8a799",
+   "group": "middle",
+   "read": true
+  },
+  {
+   "id": "66ea0a148cdd",
+   "group": "closest",
+   "read": true
+  },
+  {
+   "id": "eef5eb92883b",
+   "group": "closest",
+   "read": true
+  },
+  {
+   "id": "0144e4550dfe",
+   "group": "closest",
+   "read": true
+  },
+  {
+   "id": "8835ee8f66a4",
+   "group": "edge",
+   "read": true
+  },
+  {
+   "id": "b942d7d06f41",
+   "group": "edge",
+   "read": true
+  },
+  {
+   "id": "1dd2c4b4f5f2",
+   "group": "near miss",
+   "read": false
+  },
+  {
+   "id": "df1ce45922df",
+   "group": "closest",
+   "read": true
+  },
+  {
+   "id": "6bc4744f11d6",
+   "group": "far",
+   "read": false
+  },
+  {
+   "id": "22739059b664",
+   "group": "far",
+   "read": false
+  },
+  {
+   "id": "ecc962ce884a",
+   "group": "edge",
+   "read": true
+  },
+  {
+   "id": "24858f7f86b0",
+   "group": "middle",
+   "read": true
+  },
+  {
+   "id": "f7b9d4ff326e",
+   "group": "closest",
+   "read": true
+  },
+  {
+   "id": "765d8b1a8bfa",
+   "group": "far",
+   "read": false
+  },
+  {
+   "id": "e3ebbf0285a7",
+   "group": "over cap",
+   "read": false
+  },
+  {
+   "id": "970a89bbfc45",
+   "group": "closest",
+   "read": true
+  },
+  {
+   "id": "c0ab874baae7",
+   "group": "far",
+   "read": false
+  },
+  {
+   "id": "bfb2523007b3",
+   "group": "near miss",
+   "read": false
+  },
+  {
+   "id": "116acb8186df",
+   "group": "over cap",
+   "read": false
+  },
+  {
+   "id": "e565005d3f47",
+   "group": "far",
+   "read": false
+  },
+  {
+   "id": "08b781999190",
+   "group": "edge",
+   "read": true
+  },
+  {
+   "id": "4bffa7364e22",
+   "group": "middle",
+   "read": true
+  },
+  {
+   "id": "92ee8279a069",
+   "group": "closest",
+   "read": true
+  },
+  {
+   "id": "ff9e75a8ad18",
+   "group": "middle",
+   "read": true
+  },
+  {
+   "id": "df1bb0d7b19e",
+   "group": "far",
+   "read": false
+  },
+  {
+   "id": "5697ab862e9a",
+   "group": "edge",
+   "read": true
+  },
+  {
+   "id": "981de53286ac",
+   "group": "over cap",
+   "read": false
+  },
+  {
+   "id": "f5959ef95f5f",
+   "group": "far",
+   "read": false
+  },
+  {
+   "id": "696867a5b0b4",
+   "group": "middle",
+   "read": true
+  },
+  {
+   "id": "81ef794cf16e",
+   "group": "closest",
+   "read": true
+  },
+  {
+   "id": "da3390ba7185",
+   "group": "closest",
+   "read": true
+  },
+  {
+   "id": "45a8b05c059e",
+   "group": "near miss",
+   "read": false
+  },
+  {
+   "id": "a06f24350d22",
+   "group": "edge",
+   "read": true
+  },
+  {
+   "id": "b1f9abdd7bfb",
+   "group": "edge",
+   "read": true
+  },
+  {
+   "id": "3650459d0b19",
+   "group": "closest",
+   "read": true
+  },
+  {
+   "id": "5f610e9e9119",
+   "group": "closest",
+   "read": true
+  },
+  {
+   "id": "482f6bb97f39",
+   "group": "far",
+   "read": false
+  },
+  {
+   "id": "f93c2e461285",
+   "group": "closest",
+   "read": true
+  },
+  {
+   "id": "f039e4d22533",
+   "group": "middle",
+   "read": true
+  },
+  {
+   "id": "5dc06dd364eb",
+   "group": "closest",
+   "read": true
+  },
+  {
+   "id": "d6971b88ee89",
+   "group": "far",
+   "read": false
+  },
+  {
+   "id": "af4b1d9ccdb9",
+   "group": "middle",
+   "read": true
+  },
+  {
+   "id": "63516c8af884",
+   "group": "near miss",
+   "read": false
+  },
+  {
+   "id": "429fdc4faeb8",
+   "group": "closest",
+   "read": true
+  },
+  {
+   "id": "2c77b96afb0b",
+   "group": "edge",
+   "read": true
+  },
+  {
+   "id": "de8447cddd5c",
+   "group": "middle",
+   "read": true
+  },
+  {
+   "id": "8688a2ca9ba3",
+   "group": "near miss",
+   "read": false
+  },
+  {
+   "id": "37d7a92a171e",
+   "group": "near miss",
+   "read": false
+  },
+  {
+   "id": "97c8f5bf802e",
+   "group": "middle",
+   "read": true
+  },
+  {
+   "id": "9a8c892a81ff",
+   "group": "far",
+   "read": false
+  },
+  {
+   "id": "8fee35b772f2",
+   "group": "closest",
+   "read": true
+  },
+  {
+   "id": "be59ce49ce3d",
+   "group": "closest",
+   "read": true
+  },
+  {
+   "id": "a392db920197",
+   "group": "far",
+   "read": false
+  },
+  {
+   "id": "0240e480f71b",
+   "group": "near miss",
+   "read": false
+  },
+  {
+   "id": "84e2bcacf9e5",
+   "group": "edge",
+   "read": true
+  },
+  {
+   "id": "4322a1764943",
+   "group": "middle",
+   "read": true
+  },
+  {
+   "id": "219af398cecf",
+   "group": "edge",
+   "read": true
+  },
+  {
+   "id": "b7425664e770",
+   "group": "middle",
+   "read": true
+  },
+  {
+   "id": "2fa130bcaacc",
+   "group": "closest",
+   "read": true
+  },
+  {
+   "id": "5467cc8be526",
+   "group": "closest",
+   "read": true
+  },
+  {
+   "id": "8453787efbf6",
+   "group": "near miss",
+   "read": false
+  },
+  {
+   "id": "3da1508d37da",
+   "group": "closest",
+   "read": true
+  },
+  {
+   "id": "f7eb4525d5a5",
+   "group": "middle",
+   "read": true
+  },
+  {
+   "id": "fe67cc04b9d4",
+   "group": "edge",
+   "read": true
+  },
+  {
+   "id": "c2db865cadb1",
+   "group": "near miss",
+   "read": false
+  },
+  {
+   "id": "7f416de728ce",
+   "group": "far",
+   "read": false
+  },
+  {
+   "id": "d4426deb9ce6",
+   "group": "edge",
+   "read": true
+  },
+  {
+   "id": "ea754cfef6d3",
+   "group": "far",
+   "read": false
+  },
+  {
+   "id": "823807367dee",
+   "group": "over cap",
+   "read": false
+  },
+  {
+   "id": "3af83f538838",
+   "group": "closest",
+   "read": true
+  },
+  {
+   "id": "b619dc6f4bc0",
+   "group": "closest",
+   "read": true
+  },
+  {
+   "id": "a70df04e0d51",
+   "group": "far",
+   "read": false
+  },
+  {
+   "id": "90eabd275f04",
+   "group": "middle",
+   "read": true
+  },
+  {
+   "id": "d9ee367520ff",
+   "group": "closest",
+   "read": true
+  },
+  {
+   "id": "34d5a5fc65c3",
+   "group": "closest",
+   "read": true
+  },
+  {
+   "id": "7eb5cc98e443",
+   "group": "edge",
+   "read": true
+  },
+  {
+   "id": "849f7652f6f8",
+   "group": "edge",
+   "read": true
+  },
+  {
+   "id": "5c9e45456a1b",
+   "group": "near miss",
+   "read": false
+  },
+  {
+   "id": "4960ef503336",
+   "group": "near miss",
+   "read": false
+  },
+  {
+   "id": "a2287ecc71d9",
+   "group": "middle",
+   "read": true
+  },
+  {
+   "id": "825de6cf9146",
+   "group": "closest",
+   "read": true
+  },
+  {
+   "id": "f87ba1d3af5f",
+   "group": "middle",
+   "read": true
+  },
+  {
+   "id": "9a16e121e6d4",
+   "group": "closest",
+   "read": true
+  },
+  {
+   "id": "b1c3cd247d8e",
+   "group": "edge",
+   "read": true
+  },
+  {
+   "id": "cf11245ace0e",
+   "group": "closest",
+   "read": true
+  },
+  {
+   "id": "d2cddbd40565",
+   "group": "middle",
+   "read": true
+  },
+  {
+   "id": "d3d3159d3538",
+   "group": "over cap",
+   "read": false
+  },
+  {
+   "id": "daf0f13b9015",
+   "group": "closest",
+   "read": true
+  },
+  {
+   "id": "c8f21debc30a",
+   "group": "near miss",
+   "read": false
+  },
+  {
+   "id": "113f9997d822",
+   "group": "edge",
+   "read": true
+  },
+  {
+   "id": "938262d642fb",
+   "group": "edge",
+   "read": true
+  },
+  {
+   "id": "c31bb66c38c1",
+   "group": "far",
+   "read": false
+  },
+  {
+   "id": "278be2f29c41",
+   "group": "closest",
+   "read": true
+  },
+  {
+   "id": "c4bfb46f4487",
+   "group": "near miss",
+   "read": false
+  },
+  {
+   "id": "a9dbe694bdc6",
+   "group": "near miss",
+   "read": false
+  },
+  {
+   "id": "53327c21e826",
+   "group": "closest",
+   "read": true
+  },
+  {
+   "id": "145ae9f9649c",
+   "group": "closest",
+   "read": true
+  },
+  {
+   "id": "8fbc469c5921",
+   "group": "far",
+   "read": false
+  },
+  {
+   "id": "12c51f7b8873",
+   "group": "edge",
+   "read": true
+  },
+  {
+   "id": "0616fe88a9d6",
+   "group": "closest",
+   "read": true
+  },
+  {
+   "id": "b37e662e7eef",
+   "group": "closest",
+   "read": true
+  },
+  {
+   "id": "10c0e264780b",
+   "group": "middle",
+   "read": true
+  },
+  {
+   "id": "ccc6410b53e8",
+   "group": "closest",
+   "read": true
+  },
+  {
+   "id": "b068cece66fb",
+   "group": "closest",
+   "read": true
+  },
+  {
+   "id": "6f77aeea89f9",
+   "group": "closest",
+   "read": true
+  },
+  {
+   "id": "9b1454dda4f2",
+   "group": "middle",
+   "read": true
+  },
+  {
+   "id": "269aa06190c1",
+   "group": "edge",
+   "read": true
+  },
+  {
+   "id": "5c22a3fe0d42",
+   "group": "far",
+   "read": false
+  },
+  {
+   "id": "6d305cb32c9b",
+   "group": "far",
+   "read": false
+  },
+  {
+   "id": "af2ba2fd83dc",
+   "group": "edge",
+   "read": true
+  },
+  {
+   "id": "39a45b82434c",
+   "group": "closest",
+   "read": true
+  },
+  {
+   "id": "f7f4c6191730",
+   "group": "near miss",
+   "read": false
+  },
+  {
+   "id": "106b21c0bbda",
+   "group": "over cap",
+   "read": false
+  },
+  {
+   "id": "fa43c5129e10",
+   "group": "near miss",
+   "read": false
+  },
+  {
+   "id": "f128208f28b6",
+   "group": "closest",
+   "read": true
+  },
+  {
+   "id": "b90fa8e8fa75",
+   "group": "closest",
+   "read": true
+  },
+  {
+   "id": "e2ad8d79695a",
+   "group": "closest",
+   "read": true
+  },
+  {
+   "id": "6dc0ea49ad4f",
+   "group": "closest",
+   "read": true
+  },
+  {
+   "id": "1b594c937687",
+   "group": "near miss",
+   "read": false
+  },
+  {
+   "id": "f40715fb0d51",
+   "group": "near miss",
+   "read": false
+  },
+  {
+   "id": "5b2353a88f28",
+   "group": "edge",
+   "read": true
+  },
+  {
+   "id": "1ae4582a04ce",
+   "group": "closest",
+   "read": true
+  },
+  {
+   "id": "d88d103aa211",
+   "group": "far",
+   "read": false
+  },
+  {
+   "id": "4e3ddc6d4672",
+   "group": "closest",
+   "read": true
+  },
+  {
+   "id": "411923715856",
+   "group": "far",
+   "read": false
+  },
+  {
+   "id": "b7e2f773d7e8",
+   "group": "closest",
+   "read": true
+  },
+  {
+   "id": "7eb9c3b8e577",
+   "group": "edge",
+   "read": true
+  },
+  {
+   "id": "472fa9aeae6a",
+   "group": "closest",
+   "read": true
+  },
+  {
+   "id": "40dc40c59dfd",
+   "group": "near miss",
+   "read": false
+  },
+  {
+   "id": "51137422b6c9",
+   "group": "near miss",
+   "read": false
+  },
+  {
+   "id": "8bc4d742a4cc",
+   "group": "near miss",
+   "read": false
+  },
+  {
+   "id": "676d6a7cbbbd",
+   "group": "edge",
+   "read": true
+  },
+  {
+   "id": "6b2df5d6b19f",
+   "group": "middle",
+   "read": true
+  },
+  {
+   "id": "2f897d49e59e",
+   "group": "closest",
+   "read": true
+  },
+  {
+   "id": "3fe5c3c8c96d",
+   "group": "edge",
+   "read": true
+  },
+  {
+   "id": "cb60065a8d8a",
+   "group": "near miss",
+   "read": false
+  },
+  {
+   "id": "a61b211c60d4",
+   "group": "near miss",
+   "read": false
+  },
+  {
+   "id": "ddbfada78bf4",
+   "group": "closest",
+   "read": true
+  },
+  {
+   "id": "afcfe0b26498",
+   "group": "closest",
+   "read": true
+  },
+  {
+   "id": "e539f80245e2",
+   "group": "closest",
+   "read": true
+  },
+  {
+   "id": "7fec073f141c",
+   "group": "far",
+   "read": false
+  },
+  {
+   "id": "f030b86ba548",
+   "group": "far",
+   "read": false
+  },
+  {
+   "id": "db498e8e117f",
+   "group": "near miss",
+   "read": false
+  },
+  {
+   "id": "46ed875e6abe",
+   "group": "far",
+   "read": false
+  },
+  {
+   "id": "2585e1ea4a49",
+   "group": "closest",
+   "read": true
+  },
+  {
+   "id": "6aea3339aa0e",
+   "group": "middle",
+   "read": true
+  },
+  {
+   "id": "091ee3b486d6",
+   "group": "near miss",
+   "read": false
+  },
+  {
+   "id": "f13b03f28b6a",
+   "group": "edge",
+   "read": true
+  },
+  {
+   "id": "0ecc2bc2fca8",
+   "group": "closest",
+   "read": true
+  },
+  {
+   "id": "a651fbadfc0b",
+   "group": "closest",
+   "read": true
+  },
+  {
+   "id": "3d06510bd461",
+   "group": "far",
+   "read": false
+  },
+  {
+   "id": "6f761254a3ad",
+   "group": "closest",
+   "read": true
+  },
+  {
+   "id": "0893a4f49819",
+   "group": "closest",
+   "read": true
+  },
+  {
+   "id": "e849eca6320a",
+   "group": "far",
+   "read": false
+  },
+  {
+   "id": "e995dea33410",
+   "group": "closest",
+   "read": true
+  },
+  {
+   "id": "7fe808a5f8c3",
+   "group": "closest",
+   "read": true
+  },
+  {
+   "id": "4c033666b8c0",
+   "group": "near miss",
+   "read": false
+  },
+  {
+   "id": "dfb447f306c6",
+   "group": "near miss",
+   "read": false
+  },
+  {
+   "id": "59c6ca8433c7",
+   "group": "edge",
+   "read": true
+  },
+  {
+   "id": "630a409accfb",
+   "group": "over cap",
+   "read": false
+  },
+  {
+   "id": "9794ce659ae6",
+   "group": "closest",
+   "read": true
+  },
+  {
+   "id": "df860f7613da",
+   "group": "edge",
+   "read": true
+  },
+  {
+   "id": "b7f4a4215de1",
+   "group": "far",
+   "read": false
+  },
+  {
+   "id": "a454adca2fc4",
+   "group": "closest",
+   "read": true
+  },
+  {
+   "id": "6e74996ffc33",
+   "group": "far",
+   "read": false
+  },
+  {
+   "id": "b16688b4d9da",
+   "group": "closest",
+   "read": true
+  },
+  {
+   "id": "d1a508f15df3",
+   "group": "far",
+   "read": false
+  },
+  {
+   "id": "bb7eb9b3bbe1",
+   "group": "edge",
+   "read": true
+  },
+  {
+   "id": "2aaf1af8d132",
+   "group": "over cap",
+   "read": false
+  },
+  {
+   "id": "f62240703985",
+   "group": "over cap",
+   "read": false
+  },
+  {
+   "id": "67a9d3e2d4c2",
+   "group": "middle",
+   "read": true
+  },
+  {
+   "id": "fa5249fb15b1",
+   "group": "middle",
+   "read": true
+  },
+  {
+   "id": "9ca7ed69bca5",
+   "group": "edge",
+   "read": true
+  },
+  {
+   "id": "f7b34d28dbed",
+   "group": "far",
+   "read": false
+  },
+  {
+   "id": "14911864140d",
+   "group": "closest",
+   "read": true
+  },
+  {
+   "id": "7fd3fecbd0df",
+   "group": "near miss",
+   "read": false
+  },
+  {
+   "id": "cd538139231e",
+   "group": "closest",
+   "read": true
+  },
+  {
+   "id": "88f18bbfec31",
+   "group": "edge",
+   "read": true
+  },
+  {
+   "id": "9944aa4f4b0f",
+   "group": "middle",
+   "read": true
+  },
+  {
+   "id": "72870029a7e4",
+   "group": "middle",
+   "read": true
+  },
+  {
+   "id": "10e6230ab369",
+   "group": "near miss",
+   "read": false
+  },
+  {
+   "id": "48d571a788f8",
+   "group": "middle",
+   "read": true
+  },
+  {
+   "id": "dfd7f3af7198",
+   "group": "middle",
+   "read": true
+  },
+  {
+   "id": "145e37eeda0f",
+   "group": "edge",
+   "read": true
+  },
+  {
+   "id": "c5e49b3155c7",
+   "group": "edge",
+   "read": true
+  },
+  {
+   "id": "6563ed57a8c8",
+   "group": "edge",
+   "read": true
+  },
+  {
+   "id": "d835c7b20822",
+   "group": "over cap",
+   "read": false
+  },
+  {
+   "id": "62a9b006c809",
+   "group": "middle",
+   "read": true
+  },
+  {
+   "id": "3bc0728cf201",
+   "group": "closest",
+   "read": true
+  },
+  {
+   "id": "d53f558be842",
+   "group": "edge",
+   "read": true
+  },
+  {
+   "id": "83877ddf460e",
+   "group": "far",
+   "read": false
+  },
+  {
+   "id": "a3fbce3ff9b3",
+   "group": "closest",
+   "read": true
+  },
+  {
+   "id": "15aa9dab9d15",
+   "group": "near miss",
+   "read": false
+  },
+  {
+   "id": "ee125d92d590",
+   "group": "middle",
+   "read": true
+  },
+  {
+   "id": "4942287934fc",
+   "group": "over cap",
+   "read": false
+  },
+  {
+   "id": "b599ce702295",
+   "group": "closest",
+   "read": true
+  },
+  {
+   "id": "81f13698ef45",
+   "group": "over cap",
+   "read": false
+  },
+  {
+   "id": "b0765348394f",
+   "group": "middle",
+   "read": true
+  },
+  {
+   "id": "aef512894f31",
+   "group": "middle",
+   "read": true
+  },
+  {
+   "id": "7dc770cf84fd",
+   "group": "over cap",
+   "read": false
+  },
+  {
+   "id": "8dc64fdfc400",
+   "group": "closest",
+   "read": true
+  },
+  {
+   "id": "ee8c2c729d24",
+   "group": "edge",
+   "read": true
+  },
+  {
+   "id": "96eb9f2c590a",
+   "group": "far",
+   "read": false
+  },
+  {
+   "id": "d68071938e3c",
+   "group": "far",
+   "read": false
+  },
+  {
+   "id": "c4c168be7d02",
+   "group": "near miss",
+   "read": false
+  },
+  {
+   "id": "0f188bafa9bf",
+   "group": "over cap",
+   "read": false
+  },
+  {
+   "id": "7c5cdbeb4153",
+   "group": "far",
+   "read": false
+  },
+  {
+   "id": "5785937757bd",
+   "group": "far",
+   "read": false
+  },
+  {
+   "id": "c2796440aa13",
+   "group": "middle",
+   "read": true
+  },
+  {
+   "id": "2040f99cda05",
+   "group": "closest",
+   "read": true
+  },
+  {
+   "id": "bdafac9820b5",
+   "group": "closest",
+   "read": true
+  },
+  {
+   "id": "c4679865019b",
+   "group": "middle",
+   "read": true
+  },
+  {
+   "id": "df7a05db1928",
+   "group": "near miss",
+   "read": false
+  },
+  {
+   "id": "85dd10d95282",
+   "group": "near miss",
+   "read": false
+  },
+  {
+   "id": "0062c8a07ac4",
+   "group": "far",
+   "read": false
+  },
+  {
+   "id": "39b1ae7bac21",
+   "group": "middle",
+   "read": true
+  },
+  {
+   "id": "0ed6b8de335b",
+   "group": "near miss",
+   "read": false
+  },
+  {
+   "id": "7793af051518",
+   "group": "middle",
+   "read": true
+  },
+  {
+   "id": "5f8f562517ec",
+   "group": "near miss",
+   "read": false
+  },
+  {
+   "id": "dc4b2041ded1",
+   "group": "middle",
+   "read": true
+  },
+  {
+   "id": "300363de73a7",
+   "group": "near miss",
+   "read": false
+  },
+  {
+   "id": "cb7c3df76f06",
+   "group": "far",
+   "read": false
+  },
+  {
+   "id": "8c9b48c1096e",
+   "group": "edge",
+   "read": true
+  },
+  {
+   "id": "f3c64e3d635a",
+   "group": "closest",
+   "read": true
+  },
+  {
+   "id": "02c154a4e9bc",
+   "group": "near miss",
+   "read": false
+  },
+  {
+   "id": "18983a7be7a1",
+   "group": "closest",
+   "read": true
+  },
+  {
+   "id": "ada0ba2f3ebd",
+   "group": "middle",
+   "read": true
+  },
+  {
+   "id": "9cb1a2ea2463",
+   "group": "far",
+   "read": false
+  },
+  {
+   "id": "cff3c05e2fc8",
+   "group": "closest",
+   "read": true
+  },
+  {
+   "id": "d7cb36bc1ef5",
+   "group": "far",
+   "read": false
+  },
+  {
+   "id": "d9d54a2f6c48",
+   "group": "closest",
+   "read": true
+  },
+  {
+   "id": "f76ff8874c6f",
+   "group": "near miss",
+   "read": false
+  },
+  {
+   "id": "40f0c83154b7",
+   "group": "closest",
+   "read": true
+  },
+  {
+   "id": "1945b19b21ce",
+   "group": "far",
+   "read": false
+  },
+  {
+   "id": "a9a61ad957f8",
+   "group": "closest",
+   "read": true
+  },
+  {
+   "id": "1aa11308a4c8",
+   "group": "closest",
+   "read": true
+  },
+  {
+   "id": "b314655d78c7",
+   "group": "closest",
+   "read": true
+  },
+  {
+   "id": "92b4cd61c97f",
+   "group": "over cap",
+   "read": false
+  },
+  {
+   "id": "2192cfd5bb19",
+   "group": "closest",
+   "read": true
+  },
+  {
+   "id": "2a5c1a41d8d1",
+   "group": "far",
+   "read": false
+  },
+  {
+   "id": "0a4420323f61",
+   "group": "closest",
+   "read": true
+  },
+  {
+   "id": "a42a690b3346",
+   "group": "middle",
+   "read": true
+  },
+  {
+   "id": "4f94e2b41f59",
+   "group": "middle",
+   "read": true
+  },
+  {
+   "id": "e0f310108b56",
+   "group": "middle",
+   "read": true
+  },
+  {
+   "id": "cd5866711d97",
+   "group": "closest",
+   "read": true
+  },
+  {
+   "id": "28c7ca5eec10",
+   "group": "closest",
+   "read": true
+  },
+  {
+   "id": "292d93357b6c",
+   "group": "closest",
+   "read": true
+  },
+  {
+   "id": "6ed0be4249d3",
+   "group": "far",
+   "read": false
+  },
+  {
+   "id": "5b49526361d4",
+   "group": "near miss",
+   "read": false
+  },
+  {
+   "id": "53ca47218654",
+   "group": "edge",
+   "read": true
+  },
+  {
+   "id": "941c146407d5",
+   "group": "far",
+   "read": false
+  },
+  {
+   "id": "d9d7d72fc1bb",
+   "group": "closest",
+   "read": true
+  },
+  {
+   "id": "14198b633a84",
+   "group": "middle",
+   "read": true
+  },
+  {
+   "id": "5920ca4f5dc9",
+   "group": "closest",
+   "read": true
+  },
+  {
+   "id": "04355810d8f5",
+   "group": "far",
+   "read": false
+  },
+  {
+   "id": "9c81602d853f",
+   "group": "edge",
+   "read": true
+  },
+  {
+   "id": "4ce61b3de992",
+   "group": "closest",
+   "read": true
+  },
+  {
+   "id": "07769d2089d0",
+   "group": "closest",
+   "read": true
+  },
+  {
+   "id": "8012e9a73d17",
+   "group": "edge",
+   "read": true
+  },
+  {
+   "id": "aadbd6da5e86",
+   "group": "edge",
+   "read": true
+  },
+  {
+   "id": "eb6afd024f16",
+   "group": "edge",
+   "read": true
+  },
+  {
+   "id": "d44f48c1447c",
+   "group": "near miss",
+   "read": false
+  },
+  {
+   "id": "fbac42518580",
+   "group": "far",
+   "read": false
+  },
+  {
+   "id": "3ad6a2b92048",
+   "group": "near miss",
+   "read": false
+  },
+  {
+   "id": "bceab1e13267",
+   "group": "middle",
+   "read": true
+  }
+ ]
+}

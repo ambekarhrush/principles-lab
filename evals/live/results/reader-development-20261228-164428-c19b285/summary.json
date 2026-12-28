@@ -1,0 +1,694 @@
+{
+ "meta": {
+  "started": "2026-12-28T16:44:28",
+  "half": "development",
+  "repeats": 3,
+  "commit": "c19b285",
+  "model": "deepseek-flash",
+  "rulebook": "b191ebdb6a38",
+  "uncommitted_code": [],
+  "sample_sha": "1f86039030b0de62",
+  "labels_sha": "92f8642419d42516",
+  "labellers_sha": "efb218f6738a0190",
+  "code_sha": {
+   "evals/live/reader_scoring.py": "96dee1e513184f3f",
+   "evals/live/run_reader.py": "624d9e4bc0274ff2",
+   "evals/live/keyword_reader.py": "b4d89830cad066eb",
+   "evals/live/sample.py": "37069a84726fb6df",
+   "evals/live/labels.py": "e8a78b1e3c6f9419",
+   "agent/reader.py": "377df80ab3853fa8",
+   "agent/llm.py": "8347ae4263474d23",
+   "agent/reading_rules.md": "af42be8fd75131de",
+   "plab/ranking.py": "6a4b2c8f3ffc9d24",
+   "plab/news.py": "b8c24c97eccd9a04",
+   "plab/shocks.py": "8a0f21d2b544df3d",
+   "plab/config.py": "f9cd59988c6eb2ce"
+  },
+  "seed": 20261228,
+  "resamples": 2000,
+  "price_date": "2026-12-20",
+  "numpy": "2.5.5",
+  "earlier_runs": [],
+  "thinking": true
+ },
+ "readings_sha": "ba66808d6b8a0c58",
+ "results": {
+  "readers": {
+   "keyword": {
+    "metrics": {
+     "important_listed": {
+      "value": 0.572825,
+      "low": 0.165232,
+      "high": 0.868493,
+      "range": "wider of two",
+      "effective": 7.6,
+      "each": [
+       0.572825
+      ],
+      "k": [
+       6
+      ],
+      "n": [
+       12
+      ]
+     },
+     "important_as_important": {
+      "value": 0.572825,
+      "low": 0.165232,
+      "high": 0.868493,
+      "range": "wider of two",
+      "effective": 7.6,
+      "each": [
+       0.572825
+      ],
+      "k": [
+       6
+      ],
+      "n": [
+       12
+      ]
+     },
+     "precision": {
+      "value": 0.612027,
+      "low": 0.419817,
+      "high": 0.800766,
+      "range": "wider of two",
+      "effective": 26.1,
+      "each": [
+       0.612027
+      ],
+      "k": [
+       29
+      ],
+      "n": [
+       43
+      ]
+     },
+     "recall": {
+      "value": 0.571543,
+      "low": 0.394606,
+      "high": 0.748383,
+      "range": "wider of two",
+      "effective": 29.3,
+      "each": [
+       0.571543
+      ],
+      "k": [
+       29
+      ],
+      "n": [
+       49
+      ]
+     },
+     "f1": {
+      "value": 0.591093,
+      "low": 0.427372,
+      "high": 0.733719,
+      "range": "resampled",
+      "effective": 35.9,
+      "each": [
+       0.591093
+      ],
+      "k": [
+       29
+      ],
+      "n": [
+       63
+      ]
+     },
+     "market_and_direction": {
+      "value": 0.706651,
+      "low": 0.471252,
+      "high": 0.893219,
+      "range": "wider of two",
+      "effective": 17.9,
+      "each": [
+       0.706651
+      ],
+      "k": [
+       20
+      ],
+      "n": [
+       29
+      ]
+     },
+     "severity_exact": {
+      "value": 0.386327,
+      "low": 0.248395,
+      "high": 0.545285,
+      "range": "wider of two",
+      "effective": 37.7,
+      "each": [
+       0.386327
+      ],
+      "k": [
+       28
+      ],
+      "n": [
+       63
+      ]
+     },
+     "severity_within_one": {
+      "value": 0.884093,
+      "low": 0.744945,
+      "high": 0.972716,
+      "range": "wider of two",
+      "effective": 37.7,
+      "each": [
+       0.884093
+      ],
+      "k": [
+       56
+      ],
+      "n": [
+       63
+      ]
+     }
+    },
+    "wrong_direction": [
+     2
+    ],
+    "no_reading": [
+     0
+    ],
+    "no_reading_on_zero": [
+     0
+    ]
+   },
+   "model": {
+    "metrics": {
+     "important_listed": {
+      "value": 0.760508,
+      "low": 0.405843,
+      "high": 1.0,
+      "range": "wider of two",
+      "effective": 7.6,
+      "each": [
+       0.760508,
+       0.760508,
+       0.760508
+      ],
+      "k": [
+       10,
+       10,
+       10
+      ],
+      "n": [
+       12,
+       12,
+       12
+      ]
+     },
+     "important_as_important": {
+      "value": 0.521017,
+      "low": 0.203088,
+      "high": 0.945088,
+      "range": "wider of two",
+      "effective": 7.6,
+      "each": [
+       0.521017,
+       0.521017,
+       0.521017
+      ],
+      "k": [
+       8,
+       8,
+       8
+      ],
+      "n": [
+       12,
+       12,
+       12
+      ]
+     },
+     "precision": {
+      "value": 0.633211,
+      "low": 0.458117,
+      "high": 0.800914,
+      "range": "wider of two",
+      "effective": 31.1,
+      "each": [
+       0.630342,
+       0.64521,
+       0.624082
+      ],
+      "k": [
+       40,
+       38,
+       40
+      ],
+      "n": [
+       56,
+       52,
+       57
+      ]
+     },
+     "recall": {
+      "value": 0.674055,
+      "low": 0.493068,
+      "high": 0.851937,
+      "range": "wider of two",
+      "effective": 29.3,
+      "each": [
+       0.692811,
+       0.636541,
+       0.692811
+      ],
+      "k": [
+       40,
+       38,
+       40
+      ],
+      "n": [
+       49,
+       49,
+       49
+      ]
+     },
+     "f1": {
+      "value": 0.652534,
+      "low": 0.514677,
+      "high": 0.782314,
+      "range": "resampled",
+      "effective": 39.4,
+      "each": [
+       0.660102,
+       0.640846,
+       0.656653
+      ],
+      "k": [
+       40,
+       38,
+       40
+      ],
+      "n": [
+       65,
+       63,
+       66
+      ]
+     },
+     "market_and_direction": {
+      "value": 0.690947,
+      "low": 0.487724,
+      "high": 0.865568,
+      "range": "wider of two",
+      "effective": 23.2,
+      "each": [
+       0.660865,
+       0.719286,
+       0.69269
+      ],
+      "k": [
+       28,
+       28,
+       30
+      ],
+      "n": [
+       40,
+       38,
+       40
+      ]
+     },
+     "severity_exact": {
+      "value": 0.385751,
+      "low": 0.248365,
+      "high": 0.544118,
+      "range": "wider of two",
+      "effective": 38.0,
+      "each": [
+       0.389923,
+       0.372661,
+       0.394669
+      ],
+      "k": [
+       30,
+       29,
+       31
+      ],
+      "n": [
+       65,
+       63,
+       66
+      ]
+     },
+     "severity_within_one": {
+      "value": 0.851015,
+      "low": 0.706174,
+      "high": 0.958709,
+      "range": "wider of two",
+      "effective": 38.0,
+      "each": [
+       0.846889,
+       0.865856,
+       0.840301
+      ],
+      "k": [
+       59,
+       57,
+       59
+      ],
+      "n": [
+       65,
+       63,
+       66
+      ]
+     }
+    },
+    "wrong_direction": [
+     0,
+     0,
+     0
+    ],
+    "no_reading": [
+     0,
+     0,
+     0
+    ],
+    "no_reading_on_zero": [
+     0,
+     0,
+     0
+    ]
+   },
+   "thinking": {
+    "metrics": {
+     "important_listed": {
+      "value": 1.0,
+      "low": 0.665124,
+      "high": 1.0,
+      "range": "wider of two",
+      "effective": 7.6,
+      "each": [
+       1.0
+      ],
+      "k": [
+       12
+      ],
+      "n": [
+       12
+      ]
+     },
+     "important_as_important": {
+      "value": 0.807429,
+      "low": 0.450743,
+      "high": 1.0,
+      "range": "wider of two",
+      "effective": 7.6,
+      "each": [
+       0.807429
+      ],
+      "k": [
+       11
+      ],
+      "n": [
+       12
+      ]
+     },
+     "precision": {
+      "value": 0.788164,
+      "low": 0.612532,
+      "high": 0.9475,
+      "range": "wider of two",
+      "effective": 29.6,
+      "each": [
+       0.788164
+      ],
+      "k": [
+       43
+      ],
+      "n": [
+       48
+      ]
+     },
+     "recall": {
+      "value": 0.760106,
+      "low": 0.581524,
+      "high": 0.934364,
+      "range": "wider of two",
+      "effective": 29.3,
+      "each": [
+       0.760106
+      ],
+      "k": [
+       43
+      ],
+      "n": [
+       49
+      ]
+     },
+     "f1": {
+      "value": 0.773881,
+      "low": 0.640578,
+      "high": 0.894071,
+      "range": "resampled",
+      "effective": 35.3,
+      "each": [
+       0.773881
+      ],
+      "k": [
+       43
+      ],
+      "n": [
+       54
+      ]
+     },
+     "market_and_direction": {
+      "value": 0.898474,
+      "low": 0.728863,
+      "high": 0.966815,
+      "range": "wider of two",
+      "effective": 26.4,
+      "each": [
+       0.898474
+      ],
+      "k": [
+       36
+      ],
+      "n": [
+       43
+      ]
+     },
+     "severity_exact": {
+      "value": 0.519405,
+      "low": 0.353965,
+      "high": 0.700532,
+      "range": "wider of two",
+      "effective": 33.2,
+      "each": [
+       0.519405
+      ],
+      "k": [
+       37
+      ],
+      "n": [
+       54
+      ]
+     },
+     "severity_within_one": {
+      "value": 0.924859,
+      "low": 0.785144,
+      "high": 1.0,
+      "range": "wider of two",
+      "effective": 33.2,
+      "each": [
+       0.924859
+      ],
+      "k": [
+       52
+      ],
+      "n": [
+       54
+      ]
+     }
+    },
+    "wrong_direction": [
+     0
+    ],
+    "no_reading": [
+     0
+    ],
+    "no_reading_on_zero": [
+     0
+    ]
+   }
+  },
+  "against_keyword": {
+   "difference": 0.061441,
+   "low": -0.026989,
+   "high": 0.156383,
+   "higher": true,
+   "range_includes_zero": true,
+   "earns_its_cost": true
+  },
+  "thinking_missing": null,
+  "thinking_less_model": {
+   "difference": 0.121347,
+   "low": 0.021725,
+   "high": 0.23527,
+   "higher": true,
+   "range_includes_zero": false
+  },
+  "repeats": {
+   "all": {
+    "value": 0.969604,
+    "low": 0.926144,
+    "high": 0.989402,
+    "range": "wider of two",
+    "effective": 139.1,
+    "each": [
+     0.969604
+    ],
+    "k": [
+     189
+    ],
+    "n": [
+     200
+    ]
+   },
+   "listed_at_least_once": {
+    "value": 0.83079,
+    "low": 0.675813,
+    "high": 0.936446,
+    "range": "wider of two",
+    "effective": 35.0,
+    "each": [
+     0.83079
+    ],
+    "k": [
+     47
+    ],
+    "n": [
+     58
+    ]
+   }
+  },
+  "filter": {
+   "dropped_groups": {
+    "far": {
+     "population": 22459,
+     "drawn": 50,
+     "listable": {
+      "found": 1,
+      "lost": 449.18,
+      "low": 0.0,
+      "high": 1347.54
+     },
+     "important": {
+      "found": 0,
+      "lost": 0.0,
+      "low": 0.0,
+      "high": 1347.54
+     }
+    },
+    "near miss": {
+     "population": 2120,
+     "drawn": 50,
+     "listable": {
+      "found": 3,
+      "lost": 127.2,
+      "low": 0.0,
+      "high": 296.8
+     },
+     "important": {
+      "found": 1,
+      "lost": 42.4,
+      "low": 0.0,
+      "high": 127.2
+     }
+    },
+    "over cap": {
+     "population": 414,
+     "drawn": 20,
+     "listable": {
+      "found": 0,
+      "lost": 0.0,
+      "low": 0.0,
+      "high": 62.1
+     },
+     "important": {
+      "found": 0,
+      "lost": 0.0,
+      "low": 0.0,
+      "high": 62.1
+     }
+    }
+   },
+   "listable": {
+    "found_kept": 49,
+    "found_lost": 4,
+    "kept": 174.16,
+    "lost": 576.38,
+    "lost_low": 42.4,
+    "lost_high": 1621.64,
+    "recall": 0.232046,
+    "recall_low": 0.029717,
+    "recall_high": 0.814267,
+    "share_lost": 0.767954
+   },
+   "important": {
+    "found_kept": 12,
+    "found_lost": 1,
+    "kept": 40.92,
+    "lost": 42.4,
+    "lost_low": 0.0,
+    "lost_high": 1474.74,
+    "recall": 0.491119,
+    "recall_low": 0.01127,
+    "recall_high": 1.0,
+    "share_lost": 0.508881
+   }
+  },
+  "labelled": {
+   "read": 200,
+   "stories_read": 1087.0,
+   "listable": 49,
+   "important": 12
+  },
+  "label_agreement": {
+   "severity": {
+    "value": 0.96875,
+    "k": 310,
+    "n": 320
+   },
+   "listed": {
+    "value": 0.971875,
+    "k": 311,
+    "n": 320
+   },
+   "drivers": {
+    "value": 0.895833,
+    "k": 43,
+    "n": 48
+   },
+   "kappa": 0.897465,
+   "settled": 17,
+   "settled_though_same": 2
+  }
+ },
+ "use": {
+  "model": {
+   "readings": 600,
+   "requests": 601,
+   "refused": 0,
+   "failed": 0,
+   "failed_before": 0,
+   "tokens": 663795,
+   "cost": 0.067333,
+   "median_ms": 730.75,
+   "slowest_ms": 1722.1,
+   "notes": {}
+  },
+  "thinking": {
+   "readings": 200,
+   "requests": 200,
+   "refused": 0,
+   "failed": 0,
+   "failed_before": 0,
+   "tokens": 282942,
+   "cost": 0.09897,
+   "median_ms": 1337.75,
+   "slowest_ms": 14430.8,
+   "notes": {}
+  }
+ }
+}

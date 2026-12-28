@@ -1,0 +1,320 @@
+{"id": "0062c8a07ac4", "severity": 0, "drivers": []}
+{"id": "0144e4550dfe", "severity": 0, "drivers": []}
+{"id": "0240e480f71b", "severity": 0, "drivers": []}
+{"id": "026f05cfb0b7", "severity": 0, "drivers": []}
+{"id": "02c154a4e9bc", "severity": 0, "drivers": []}
+{"id": "04355810d8f5", "severity": 0, "drivers": []}
+{"id": "0616fe88a9d6", "severity": 0, "drivers": []}
+{"id": "07769d2089d0", "severity": 0, "drivers": []}
+{"id": "0893a4f49819", "severity": 1, "drivers": [["india", -1]]}
+{"id": "08b781999190", "severity": 0, "drivers": []}
+{"id": "091ee3b486d6", "severity": 0, "drivers": []}
+{"id": "0a4420323f61", "severity": 0, "drivers": []}
+{"id": "0dcfa9529892", "severity": 1, "drivers": [["commodities", -1]]}
+{"id": "0ecc2bc2fca8", "severity": 0, "drivers": []}
+{"id": "0ed6b8de335b", "severity": 0, "drivers": []}
+{"id": "0f188bafa9bf", "severity": 0, "drivers": []}
+{"id": "106b21c0bbda", "severity": 0, "drivers": []}
+{"id": "10c0e264780b", "severity": 1, "drivers": [["commodities", -1], ["india", 1]]}
+{"id": "10e6230ab369", "severity": 0, "drivers": []}
+{"id": "113f9997d822", "severity": 1, "drivers": [["company:other", 1]]}
+{"id": "116acb8186df", "severity": 0, "drivers": []}
+{"id": "12c51f7b8873", "severity": 0, "drivers": []}
+{"id": "14198b633a84", "severity": 0, "drivers": []}
+{"id": "145ae9f9649c", "severity": 1, "drivers": [["india", 1]]}
+{"id": "145e37eeda0f", "severity": 0, "drivers": []}
+{"id": "14911864140d", "severity": 0, "drivers": []}
+{"id": "15aa9dab9d15", "severity": 0, "drivers": []}
+{"id": "18983a7be7a1", "severity": 0, "drivers": []}
+{"id": "1945b19b21ce", "severity": 0, "drivers": []}
+{"id": "1aa11308a4c8", "severity": 2, "drivers": [["equities", -1]]}
+{"id": "1ae4582a04ce", "severity": 0, "drivers": []}
+{"id": "1b594c937687", "severity": 0, "drivers": []}
+{"id": "1dd2c4b4f5f2", "severity": 0, "drivers": []}
+{"id": "2040f99cda05", "severity": 0, "drivers": []}
+{"id": "2192cfd5bb19", "severity": 0, "drivers": []}
+{"id": "219af398cecf", "severity": 0, "drivers": []}
+{"id": "22739059b664", "severity": 0, "drivers": []}
+{"id": "24858f7f86b0", "severity": 0, "drivers": []}
+{"id": "2585e1ea4a49", "severity": 0, "drivers": []}
+{"id": "269aa06190c1", "severity": 0, "drivers": []}
+{"id": "278be2f29c41", "severity": 2, "drivers": [["gold", -1], ["rates", 1]]}
+{"id": "28c7ca5eec10", "severity": 1, "drivers": [["dollar", 1], ["gold", -1]]}
+{"id": "292d93357b6c", "severity": 0, "drivers": []}
+{"id": "2935d6199ce3", "severity": 0, "drivers": []}
+{"id": "2999d05a4767", "severity": 0, "drivers": []}
+{"id": "2a1f1ebe759b", "severity": 2, "drivers": [["company:other", -1]]}
+{"id": "2a5c1a41d8d1", "severity": 0, "drivers": []}
+{"id": "2a81ccb67ec4", "severity": 0, "drivers": []}
+{"id": "2aaf1af8d132", "severity": 0, "drivers": []}
+{"id": "2c77b96afb0b", "severity": 0, "drivers": []}
+{"id": "2e414f200fb8", "severity": 0, "drivers": []}
+{"id": "2f897d49e59e", "severity": 0, "drivers": []}
+{"id": "2fa130bcaacc", "severity": 0, "drivers": []}
+{"id": "300363de73a7", "severity": 0, "drivers": []}
+{"id": "313834f480c5", "severity": 0, "drivers": []}
+{"id": "34d5a5fc65c3", "severity": 1, "drivers": [["crypto", -1]]}
+{"id": "3650459d0b19", "severity": 0, "drivers": []}
+{"id": "36959ffd3e86", "severity": 2, "drivers": [["equities", -1]]}
+{"id": "37327eb8851e", "severity": 1, "drivers": [["commodities", -1]]}
+{"id": "3773a1af6ce5", "severity": 2, "drivers": [["crypto", -1]]}
+{"id": "37d7a92a171e", "severity": 0, "drivers": []}
+{"id": "39a45b82434c", "severity": 0, "drivers": []}
+{"id": "39b1ae7bac21", "severity": 0, "drivers": []}
+{"id": "3ad6a2b92048", "severity": 0, "drivers": []}
+{"id": "3af83f538838", "severity": 0, "drivers": []}
+{"id": "3b627db31382", "severity": 0, "drivers": []}
+{"id": "3bac00e8c5c2", "severity": 0, "drivers": []}
+{"id": "3bc0728cf201", "severity": 0, "drivers": []}
+{"id": "3c01a21142af", "severity": 0, "drivers": []}
+{"id": "3d06510bd461", "severity": 0, "drivers": []}
+{"id": "3da1508d37da", "severity": 1, "drivers": [["commodities", -1], ["equities", 1]]}
+{"id": "3db2dbf62bef", "severity": 0, "drivers": []}
+{"id": "3ecb9c6a8f49", "severity": 0, "drivers": []}
+{"id": "3fe5c3c8c96d", "severity": 0, "drivers": []}
+{"id": "40dc40c59dfd", "severity": 0, "drivers": []}
+{"id": "40f0c83154b7", "severity": 1, "drivers": [["equities", -1], ["technology", -1]]}
+{"id": "411923715856", "severity": 0, "drivers": []}
+{"id": "4136e7fae4e6", "severity": 0, "drivers": []}
+{"id": "41d91ab2cab9", "severity": 3, "drivers": [["equities", -1]]}
+{"id": "429fdc4faeb8", "severity": 1, "drivers": [["commodities", -1], ["dollar", 1]]}
+{"id": "4322a1764943", "severity": 0, "drivers": []}
+{"id": "45a8b05c059e", "severity": 0, "drivers": []}
+{"id": "46ed875e6abe", "severity": 0, "drivers": []}
+{"id": "472fa9aeae6a", "severity": 0, "drivers": []}
+{"id": "482f6bb97f39", "severity": 0, "drivers": []}
+{"id": "48d571a788f8", "severity": 0, "drivers": []}
+{"id": "4942287934fc", "severity": 0, "drivers": []}
+{"id": "4960ef503336", "severity": 0, "drivers": []}
+{"id": "49f30f5d10af", "severity": 2, "drivers": [["company:other", -1]]}
+{"id": "4b14f35cefd8", "severity": 1, "drivers": [["company:other", 1]]}
+{"id": "4bffa7364e22", "severity": 0, "drivers": []}
+{"id": "4c033666b8c0", "severity": 0, "drivers": []}
+{"id": "4ce61b3de992", "severity": 0, "drivers": []}
+{"id": "4e3ddc6d4672", "severity": 0, "drivers": []}
+{"id": "4f6d2d3bbb65", "severity": 0, "drivers": []}
+{"id": "4f94e2b41f59", "severity": 0, "drivers": []}
+{"id": "4fb02f9c2286", "severity": 0, "drivers": []}
+{"id": "51137422b6c9", "severity": 0, "drivers": []}
+{"id": "51972f4a38af", "severity": 0, "drivers": []}
+{"id": "51b969d4c983", "severity": 0, "drivers": []}
+{"id": "53327c21e826", "severity": 0, "drivers": []}
+{"id": "53ca47218654", "severity": 0, "drivers": []}
+{"id": "53daaad773a4", "severity": 1, "drivers": [["rates", 1]]}
+{"id": "5467cc8be526", "severity": 0, "drivers": []}
+{"id": "5697ab862e9a", "severity": 0, "drivers": []}
+{"id": "5785937757bd", "severity": 0, "drivers": []}
+{"id": "5920ca4f5dc9", "severity": 1, "drivers": [["commodities", -1]]}
+{"id": "599ec0ee1f8d", "severity": 0, "drivers": []}
+{"id": "59c6ca8433c7", "severity": 0, "drivers": []}
+{"id": "5b2353a88f28", "severity": 0, "drivers": []}
+{"id": "5b49526361d4", "severity": 0, "drivers": []}
+{"id": "5c22a3fe0d42", "severity": 0, "drivers": []}
+{"id": "5c9e45456a1b", "severity": 0, "drivers": []}
+{"id": "5dc06dd364eb", "severity": 1, "drivers": [["equities", -1], ["technology", -1]]}
+{"id": "5f610e9e9119", "severity": 1, "drivers": [["company:other", 1], ["india", 1]]}
+{"id": "5f8f562517ec", "severity": 0, "drivers": []}
+{"id": "620d3ec0e531", "severity": 0, "drivers": []}
+{"id": "62a9b006c809", "severity": 2, "drivers": [["company:NVDA", -1]]}
+{"id": "630a409accfb", "severity": 0, "drivers": []}
+{"id": "63516c8af884", "severity": 0, "drivers": []}
+{"id": "6563ed57a8c8", "severity": 0, "drivers": []}
+{"id": "66ea0a148cdd", "severity": 2, "drivers": [["company:NVDA", -1], ["equities", -1]]}
+{"id": "676d6a7cbbbd", "severity": 1, "drivers": [["company:other", -1]]}
+{"id": "67a9d3e2d4c2", "severity": 1, "drivers": [["equities", -1]]}
+{"id": "696867a5b0b4", "severity": 0, "drivers": []}
+{"id": "6aea3339aa0e", "severity": 0, "drivers": []}
+{"id": "6b19d5f3da62", "severity": 0, "drivers": []}
+{"id": "6b2df5d6b19f", "severity": 0, "drivers": []}
+{"id": "6bc4744f11d6", "severity": 0, "drivers": []}
+{"id": "6d305cb32c9b", "severity": 0, "drivers": []}
+{"id": "6dc0ea49ad4f", "severity": 0, "drivers": []}
+{"id": "6e74996ffc33", "severity": 0, "drivers": []}
+{"id": "6ed0be4249d3", "severity": 0, "drivers": []}
+{"id": "6f761254a3ad", "severity": 0, "drivers": []}
+{"id": "6f77aeea89f9", "severity": 0, "drivers": []}
+{"id": "710ed6218cd9", "severity": 0, "drivers": []}
+{"id": "71e897d8a799", "severity": 0, "drivers": []}
+{"id": "72870029a7e4", "severity": 0, "drivers": []}
+{"id": "72fb2d18d5e8", "severity": 0, "drivers": []}
+{"id": "765d8b1a8bfa", "severity": 0, "drivers": []}
+{"id": "7793af051518", "severity": 0, "drivers": []}
+{"id": "7b9876b4a049", "severity": 0, "drivers": []}
+{"id": "7c5cdbeb4153", "severity": 0, "drivers": []}
+{"id": "7dc770cf84fd", "severity": 0, "drivers": []}
+{"id": "7eb5cc98e443", "severity": 0, "drivers": []}
+{"id": "7eb9c3b8e577", "severity": 0, "drivers": []}
+{"id": "7efa32afc0d6", "severity": 0, "drivers": []}
+{"id": "7f416de728ce", "severity": 0, "drivers": []}
+{"id": "7fd3fecbd0df", "severity": 0, "drivers": []}
+{"id": "7fe808a5f8c3", "severity": 1, "drivers": [["crypto", -1]]}
+{"id": "7fec073f141c", "severity": 0, "drivers": []}
+{"id": "8012e9a73d17", "severity": 0, "drivers": []}
+{"id": "81ef794cf16e", "severity": 0, "drivers": []}
+{"id": "81f13698ef45", "severity": 0, "drivers": []}
+{"id": "823807367dee", "severity": 0, "drivers": []}
+{"id": "825de6cf9146", "severity": 2, "drivers": [["company:NVDA", -1]]}
+{"id": "83877ddf460e", "severity": 0, "drivers": []}
+{"id": "8453787efbf6", "severity": 0, "drivers": []}
+{"id": "849f7652f6f8", "severity": 0, "drivers": []}
+{"id": "84e2bcacf9e5", "severity": 0, "drivers": []}
+{"id": "85dd10d95282", "severity": 1, "drivers": [["company:other", -1]]}
+{"id": "8688a2ca9ba3", "severity": 0, "drivers": []}
+{"id": "874e595d6d68", "severity": 0, "drivers": []}
+{"id": "8835ee8f66a4", "severity": 0, "drivers": []}
+{"id": "88f18bbfec31", "severity": 0, "drivers": []}
+{"id": "8b9ac5f3b608", "severity": 1, "drivers": [["company:other", 1]]}
+{"id": "8bc4d742a4cc", "severity": 0, "drivers": []}
+{"id": "8c9b48c1096e", "severity": 0, "drivers": []}
+{"id": "8ccc234b44b9", "severity": 0, "drivers": []}
+{"id": "8dc64fdfc400", "severity": 0, "drivers": []}
+{"id": "8fbc469c5921", "severity": 0, "drivers": []}
+{"id": "8fee35b772f2", "severity": 0, "drivers": []}
+{"id": "90eabd275f04", "severity": 2, "drivers": [["commodities", -1]]}
+{"id": "912aeccf0e5f", "severity": 0, "drivers": []}
+{"id": "92b4cd61c97f", "severity": 0, "drivers": []}
+{"id": "92ee8279a069", "severity": 0, "drivers": []}
+{"id": "938262d642fb", "severity": 0, "drivers": []}
+{"id": "941c146407d5", "severity": 0, "drivers": []}
+{"id": "967e974b0361", "severity": 0, "drivers": []}
+{"id": "96eb9f2c590a", "severity": 0, "drivers": []}
+{"id": "970a89bbfc45", "severity": 1, "drivers": [["rates", 1]]}
+{"id": "9794ce659ae6", "severity": 1, "drivers": [["dollar", 1]]}
+{"id": "97c8f5bf802e", "severity": 0, "drivers": []}
+{"id": "97d7f5a15bfc", "severity": 0, "drivers": []}
+{"id": "981de53286ac", "severity": 0, "drivers": []}
+{"id": "9944aa4f4b0f", "severity": 0, "drivers": []}
+{"id": "99f497025b91", "severity": 0, "drivers": []}
+{"id": "9a16e121e6d4", "severity": 2, "drivers": [["company:other", -1]]}
+{"id": "9a8c892a81ff", "severity": 0, "drivers": []}
+{"id": "9afd045d26d9", "severity": 0, "drivers": []}
+{"id": "9b1454dda4f2", "severity": 0, "drivers": []}
+{"id": "9c81602d853f", "severity": 0, "drivers": []}
+{"id": "9ca7ed69bca5", "severity": 0, "drivers": []}
+{"id": "9cb1a2ea2463", "severity": 0, "drivers": []}
+{"id": "a06f24350d22", "severity": 0, "drivers": []}
+{"id": "a2287ecc71d9", "severity": 0, "drivers": []}
+{"id": "a392db920197", "severity": 0, "drivers": []}
+{"id": "a3fbce3ff9b3", "severity": 0, "drivers": []}
+{"id": "a42a690b3346", "severity": 1, "drivers": [["company:other", -1]]}
+{"id": "a454adca2fc4", "severity": 0, "drivers": []}
+{"id": "a61b211c60d4", "severity": 0, "drivers": []}
+{"id": "a651fbadfc0b", "severity": 1, "drivers": [["equities", -1]]}
+{"id": "a70df04e0d51", "severity": 0, "drivers": []}
+{"id": "a9a61ad957f8", "severity": 0, "drivers": []}
+{"id": "a9dbe694bdc6", "severity": 0, "drivers": []}
+{"id": "aadbd6da5e86", "severity": 0, "drivers": []}
+{"id": "ada0ba2f3ebd", "severity": 0, "drivers": []}
+{"id": "aef512894f31", "severity": 0, "drivers": []}
+{"id": "af2ba2fd83dc", "severity": 0, "drivers": []}
+{"id": "af4b1d9ccdb9", "severity": 0, "drivers": []}
+{"id": "afcfe0b26498", "severity": 1, "drivers": [["india", -1]]}
+{"id": "b068cece66fb", "severity": 0, "drivers": []}
+{"id": "b0765348394f", "severity": 1, "drivers": [["equities", -1]]}
+{"id": "b16688b4d9da", "severity": 1, "drivers": [["crypto", -1], ["dollar", 1]]}
+{"id": "b1c3cd247d8e", "severity": 0, "drivers": []}
+{"id": "b1f9abdd7bfb", "severity": 1, "drivers": [["equities", 1]]}
+{"id": "b314655d78c7", "severity": 1, "drivers": [["commodities", -1]]}
+{"id": "b32abf064b59", "severity": 0, "drivers": []}
+{"id": "b37e662e7eef", "severity": 0, "drivers": []}
+{"id": "b599ce702295", "severity": 0, "drivers": []}
+{"id": "b619dc6f4bc0", "severity": 1, "drivers": [["inflation", -1]]}
+{"id": "b6ed3237e353", "severity": 0, "drivers": []}
+{"id": "b7425664e770", "severity": 0, "drivers": []}
+{"id": "b7e2f773d7e8", "severity": 1, "drivers": [["rates", 1]]}
+{"id": "b7f4a4215de1", "severity": 0, "drivers": []}
+{"id": "b90fa8e8fa75", "severity": 0, "drivers": []}
+{"id": "b942d7d06f41", "severity": 0, "drivers": []}
+{"id": "bb7eb9b3bbe1", "severity": 0, "drivers": []}
+{"id": "bcdd74e6d3b7", "severity": 0, "drivers": []}
+{"id": "bceab1e13267", "severity": 0, "drivers": []}
+{"id": "bdafac9820b5", "severity": 0, "drivers": []}
+{"id": "be59ce49ce3d", "severity": 1, "drivers": [["crypto", 1]]}
+{"id": "bfb2523007b3", "severity": 0, "drivers": []}
+{"id": "c0ab874baae7", "severity": 0, "drivers": []}
+{"id": "c2796440aa13", "severity": 0, "drivers": []}
+{"id": "c2db865cadb1", "severity": 0, "drivers": []}
+{"id": "c31bb66c38c1", "severity": 0, "drivers": []}
+{"id": "c4679865019b", "severity": 0, "drivers": []}
+{"id": "c4bfb46f4487", "severity": 0, "drivers": []}
+{"id": "c4c168be7d02", "severity": 0, "drivers": []}
+{"id": "c5e49b3155c7", "severity": 0, "drivers": []}
+{"id": "c8f21debc30a", "severity": 0, "drivers": []}
+{"id": "c93102734ee5", "severity": 0, "drivers": []}
+{"id": "cb60065a8d8a", "severity": 0, "drivers": []}
+{"id": "cb7c3df76f06", "severity": 0, "drivers": []}
+{"id": "ccc6410b53e8", "severity": 0, "drivers": []}
+{"id": "cd538139231e", "severity": 0, "drivers": []}
+{"id": "cd5866711d97", "severity": 0, "drivers": []}
+{"id": "cf11245ace0e", "severity": 0, "drivers": []}
+{"id": "cff3c05e2fc8", "severity": 1, "drivers": [["rates", 1]]}
+{"id": "d1a508f15df3", "severity": 0, "drivers": []}
+{"id": "d2cddbd40565", "severity": 0, "drivers": []}
+{"id": "d3d3159d3538", "severity": 0, "drivers": []}
+{"id": "d4426deb9ce6", "severity": 0, "drivers": []}
+{"id": "d44f48c1447c", "severity": 0, "drivers": []}
+{"id": "d4a79d04d10e", "severity": 0, "drivers": []}
+{"id": "d53f558be842", "severity": 0, "drivers": []}
+{"id": "d68071938e3c", "severity": 0, "drivers": []}
+{"id": "d6971b88ee89", "severity": 0, "drivers": []}
+{"id": "d7cb36bc1ef5", "severity": 0, "drivers": []}
+{"id": "d835c7b20822", "severity": 0, "drivers": []}
+{"id": "d88d103aa211", "severity": 0, "drivers": []}
+{"id": "d8d87987bd08", "severity": 0, "drivers": []}
+{"id": "d997713a8a1d", "severity": 0, "drivers": []}
+{"id": "d9d54a2f6c48", "severity": 0, "drivers": []}
+{"id": "d9d7d72fc1bb", "severity": 0, "drivers": []}
+{"id": "d9ee367520ff", "severity": 0, "drivers": []}
+{"id": "d9f007b0a65c", "severity": 1, "drivers": [["commodities", 1]]}
+{"id": "da3390ba7185", "severity": 0, "drivers": []}
+{"id": "daf0f13b9015", "severity": 0, "drivers": []}
+{"id": "daffa122054b", "severity": 0, "drivers": []}
+{"id": "db498e8e117f", "severity": 0, "drivers": []}
+{"id": "dc4b2041ded1", "severity": 0, "drivers": []}
+{"id": "dcc70fa3f46a", "severity": 0, "drivers": []}
+{"id": "ddbfada78bf4", "severity": 0, "drivers": []}
+{"id": "de8447cddd5c", "severity": 0, "drivers": []}
+{"id": "df1bb0d7b19e", "severity": 0, "drivers": []}
+{"id": "df1ce45922df", "severity": 0, "drivers": []}
+{"id": "df7a05db1928", "severity": 0, "drivers": []}
+{"id": "df860f7613da", "severity": 0, "drivers": []}
+{"id": "dfb447f306c6", "severity": 0, "drivers": []}
+{"id": "dfd7f3af7198", "severity": 0, "drivers": []}
+{"id": "e0f310108b56", "severity": 0, "drivers": []}
+{"id": "e2ad8d79695a", "severity": 0, "drivers": []}
+{"id": "e3ebbf0285a7", "severity": 0, "drivers": []}
+{"id": "e5189bbb7366", "severity": 0, "drivers": []}
+{"id": "e539f80245e2", "severity": 2, "drivers": [["equities", -1], ["technology", -1]]}
+{"id": "e565005d3f47", "severity": 0, "drivers": []}
+{"id": "e849eca6320a", "severity": 0, "drivers": []}
+{"id": "e995dea33410", "severity": 0, "drivers": []}
+{"id": "ea754cfef6d3", "severity": 0, "drivers": []}
+{"id": "eb6afd024f16", "severity": 0, "drivers": []}
+{"id": "ecc962ce884a", "severity": 0, "drivers": []}
+{"id": "ed0a0bac5b1d", "severity": 0, "drivers": []}
+{"id": "ee125d92d590", "severity": 1, "drivers": [["crypto", -1]]}
+{"id": "ee8c2c729d24", "severity": 0, "drivers": []}
+{"id": "eef5eb92883b", "severity": 1, "drivers": [["equities", 1]]}
+{"id": "f030b86ba548", "severity": 0, "drivers": []}
+{"id": "f039e4d22533", "severity": 0, "drivers": []}
+{"id": "f128208f28b6", "severity": 1, "drivers": [["crypto", -1]]}
+{"id": "f13b03f28b6a", "severity": 0, "drivers": []}
+{"id": "f3c64e3d635a", "severity": 0, "drivers": []}
+{"id": "f40715fb0d51", "severity": 0, "drivers": []}
+{"id": "f5959ef95f5f", "severity": 0, "drivers": []}
+{"id": "f62240703985", "severity": 0, "drivers": []}
+{"id": "f76ff8874c6f", "severity": 0, "drivers": []}
+{"id": "f7b34d28dbed", "severity": 0, "drivers": []}
+{"id": "f7b9d4ff326e", "severity": 0, "drivers": []}
+{"id": "f7eb4525d5a5", "severity": 0, "drivers": []}
+{"id": "f7f4c6191730", "severity": 0, "drivers": []}
+{"id": "f87ba1d3af5f", "severity": 0, "drivers": []}
+{"id": "f920608b7101", "severity": 0, "drivers": []}
+{"id": "f93c2e461285", "severity": 1, "drivers": [["equities", -1]]}
+{"id": "f9b5a2d1dd19", "severity": 0, "drivers": []}
+{"id": "f9b77a8926c0", "severity": 0, "drivers": []}
+{"id": "fa43c5129e10", "severity": 0, "drivers": []}
+{"id": "fa5249fb15b1", "severity": 0, "drivers": []}
+{"id": "fbac42518580", "severity": 0, "drivers": []}
+{"id": "fe67cc04b9d4", "severity": 1, "drivers": [["company:NVDA", -1]]}
+{"id": "ff9e75a8ad18", "severity": 0, "drivers": []}
