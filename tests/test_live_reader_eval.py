@@ -629,7 +629,7 @@ def test_the_report_leads_with_the_first_metric_and_the_baseline(desk):
     assert "AI-labelled under published rules" in text and "kappa" in text
     # Labellers: 10 of 11 the same. The third settled f and g, though both had given g the same.
     assert "91% (10 of 11)" in text
-    assert "settled 2 headlines" in text and "for 1 of them" in text
+    assert "settled 2 headlines" in text and "On 1 of them the two had agreed" in text
     assert "wider of two ranges" in text and "F1 and the F1 differences" in text
     assert "slightly flatters" in text
     assert "(../../../../PRINCIPLES.md#" in text  # from evals/live/results/<run>/
