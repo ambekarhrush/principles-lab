@@ -508,6 +508,26 @@ LIVE_ASK_VERDICTS: Final[tuple[str, ...]] = ("yes", "no", "answered", "declined"
 LIVE_TOOL_EFFECTS: Final[int] = 10  # holdings listed for one headline or shock; the rest are summed
 LIVE_SEARCH_TOP_K: Final[int] = 6  # headlines returned by one search
 LIVE_TOOLS_URL: Final[str] = "http://localhost:8000/live/tools"  # where the MCP server finds them
+# Evaluating the live portfolio's two models (P12, Step D6). Set before any scoring.
+LIVE_EVAL_DAYS: Final[dict[str, tuple[date, ...]]] = {  # trading days not used in development
+    "development": tuple(date(2026, 12, d) for d in range(7, 12)),
+    "held_out": tuple(date(2026, 12, d) for d in range(14, 19)),
+}
+LIVE_EVAL_FILES_PER_DAY: Final[int] = 6  # GDELT files drawn at random from each day
+LIVE_EVAL_SEED: Final[int] = 20261228
+# Headlines drawn from each group, for each half. Closeness is the free filter's own score. Those
+# that matter are rare, so the closest are drawn more often and every result is weighted back.
+LIVE_EVAL_READ: Final[tuple[tuple[str, float, float, int], ...]] = (  # name, from, below, drawn
+    ("closest", 0.70, 1.01, 100), ("middle", 0.65, 0.70, 50), ("edge", 0.60, 0.65, 50),
+)
+LIVE_EVAL_UNREAD: Final[tuple[tuple[str, float, float, int], ...]] = (
+    ("near miss", 0.55, 0.60, 50), ("far", -1.01, 0.55, 50),
+)
+LIVE_EVAL_OVER_CAP: Final[int] = 20  # drawn from stories close enough, but beyond a file's cap
+LIVE_EVAL_IMPORTANT: Final[int] = 2  # severity from which missing a headline matters most
+LIVE_EVAL_BOOTSTRAPS: Final[int] = 2000  # resamples behind each 95% range
+LIVE_EVAL_PER_CATEGORY: Final[int] = 5  # questions in each category of the agent's set
+LIVE_EVAL_WORKERS: Final[int] = 6  # agents answering at once, each with its own memory
 ASSET_CLASSES: Final[tuple[str, ...]] = (
     "Public equity", "Bonds", "Real estate", "Private equity", "Commodities",
     "Private credit", "Cash", "Infrastructure", "Crypto", "Derivatives",

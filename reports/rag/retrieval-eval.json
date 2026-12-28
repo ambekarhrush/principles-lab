@@ -143,7 +143,7 @@
  },
  "verdict": "Fusion beat both rankings on recall@4. against meaning: recall 93.8% vs 87.5%, MRR 0.877 vs 0.765; better on 5, worse on 1, tied on 10 questions; against keyword: recall 93.8% vs 81.2%, MRR 0.877 vs 0.699; better on 6, worse on 0, tied on 10 questions. With 16 questions, one moves recall by 6.2%.",
  "index": {
-  "sources_hash": "3c38df8a4b5f7aa3",
+  "sources_hash": "e79a8a8391decf7b",
   "model": "BAAI/bge-small-en-v1.5",
   "passages": 109,
   "chunk_words": 220
