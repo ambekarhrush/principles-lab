@@ -302,7 +302,7 @@ How shocks work (Step D3), written before its code:
 - **Two drivers.** Each driver takes its own move. Every other market takes the larger of the two implied moves, never their sum, because the two links partly measure the same thing.
 - **Buildings.** Under a property headline they move by half the move in property shares, and nothing else, because property shares already react to rates. Under any other headline they follow the 10-year yield (P13).
 - **S&P 500 level.** It moves with SPY, so the put and the shares it protects see the same shock.
-- **Companies.** A named company moves by its own history. A company we do not hold and have not modelled has no effect.
+- **Companies.** A named company moves by its own history, and its headline moves nothing else. Other markets do tend to move on the same days, but mostly because the whole market moved, not because of the company. The cost: a real knock-on, such as Nvidia news moving other technology shares, is not counted unless the headline is also about technology. A company we do not hold and have not modelled has no effect.
 
 **Because.** Hand-picked numbers would let us choose the answer.
 
@@ -353,3 +353,4 @@ How shocks work (Step D3), written before its code:
 | 0.21 | 2026-12-26 | P13 to P17 added at Hrush's approval of `docs/triage/INPUTS.md`, with their settings and before any code, for the live portfolio dashboard (Steps D0 and D1). The 12-fund back-test, its rules and its results are unchanged. |
 | 0.22 | 2026-12-27 | P1: a day on which no fund traded is dropped, in both data paths. Tiingo sent rows for Christmas Day 2026, and the brief of 2026-12-26 reported that day as a trading day. The rule needs every fund to be idle, because EFA (2001-08-20) and EMB (2008-02-20) each had one quiet day of their own; the reviewed snapshot's hash is unchanged. P13 and P17: how edits and quotes work on the dashboard, written with their tests before the code (Step D2). |
 | 0.23 | 2026-12-27 | P14 and P15: how shocks, links and the ranking work, written with their settings before the code (Step D3). Two points the approved inputs left open are settled here: a headline with two drivers takes the larger implied move for each other market, not the sum; a link needs at least 104 weeks of history. |
+| 0.24 | 2026-12-28 | P15: a company headline moves only that company's shares. Until now it also moved other markets through measured links: of the $387k shown for the invented Microsoft headline, $54k was Microsoft. Decided by Hrush after seeing that result, because the link measures shared market days, not the company's influence. |

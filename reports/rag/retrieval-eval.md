@@ -1,6 +1,6 @@
 # Retrieval evaluation
 
-16 labelled questions over 102 passages (sources `72f7d86317144cfc`, model `BAAI/bge-small-en-v1.5`). Recall@4: a passage from a labelled section is in the top 4. MRR: mean of 1 / the rank of the first such passage. Labels are section-level (any passage under a labelled heading counts) and some questions share words with their headings; the set was written by the builder (set `e37b11ab6872`) ([P12](../../PRINCIPLES.md#p12-measure-the-ai-publish-the-result)).
+16 labelled questions over 103 passages (sources `fe7ae0d9c6ccb442`, model `BAAI/bge-small-en-v1.5`). Recall@4: a passage from a labelled section is in the top 4. MRR: mean of 1 / the rank of the first such passage. Labels are section-level (any passage under a labelled heading counts) and some questions share words with their headings; the set was written by the builder (set `e37b11ab6872`) ([P12](../../PRINCIPLES.md#p12-measure-the-ai-publish-the-result)).
 
 **Verdict.** Fusion beat both rankings on recall@4. against meaning: recall 100.0% vs 87.5%, MRR 0.880 vs 0.765; better on 5, worse on 1, tied on 10 questions; against keyword: recall 100.0% vs 81.2%, MRR 0.880 vs 0.700; better on 6, worse on 0, tied on 10 questions. With 16 questions, one moves recall by 6.2%.
 

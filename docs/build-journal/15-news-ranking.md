@@ -60,7 +60,7 @@ The model's job is kept small on purpose: turn a headline into a record that cod
 
 ## Limitations and next
 
-- **Company news spreads.** A company headline also moves other markets through measured links. Most of the Microsoft headline's effect comes from holdings that tend to move with it, not from Microsoft. Whether to keep this is open.
+- **Company news is narrow.** *Changed 2026-12-28 by Hrush's decision.* A company headline now moves only its own shares. Before, it also moved other markets through measured links, and only $54k of the Microsoft headline's $387k was Microsoft. A real knock-on to other companies is therefore not counted.
 - **Links are weak evidence.** 201 of 624 change between reliable and not with the day a week ends on. With this many links, some pass the test by chance. They are averages, not causes.
 - Weekly links are applied to daily moves. Crypto has 741 days of history, not ten years.
 - A net effect near zero ranks low even when large gains and losses offset each other. The two sides are shown for that reason.

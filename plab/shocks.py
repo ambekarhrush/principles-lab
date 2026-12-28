@@ -90,7 +90,9 @@ def measure(tables: market.Tables) -> Shocks:
     for key, input in inputs.items():
         sizes[key], days[key] = _sizes(history[input])
         # A driver's link to itself says nothing: its own move is direct.
-        links[key] = _links(weekly[input], weekly[[i for i in linked if i != input]])
+        # A company's news moves its own share only, so its links are not measured (P15).
+        links[key] = {} if key in config.LIVE_COMPANIES else _links(
+            weekly[input], weekly[[i for i in linked if i != input]])
     return Shocks(tables.snapshot, sizes, days, links)
 
 
@@ -190,6 +192,8 @@ def moves(shocks: Shocks, drivers: tuple[Driver, ...], severity: int) -> dict[st
             continue
         size = driver.direction * shocks.sizes[driver.key][severity - 1]
         direct[driver.input] = Move(driver.input, size, "direct", None, driver.key)
+        if driver.driver == "company":
+            continue  # nothing else moves (P15)
         for input, link in shocks.links[driver.key].items():
             implied = Move(input, link.slope * size, "measured", link, driver.key)
             if link.reliable and (input not in measured

@@ -346,7 +346,7 @@ Rules: P14 and P15. Code: `plab/shocks.py`, `plab/ranking.py`.
 
 **Size.** For driver $d$ and severity 1, 2 or 3: the 50th, 90th or 99th percentile of $|\Delta x_d|$ over ten years of daily moves. $\Delta$ is a percentage for prices and indices, and points for yields, spreads and volatility.
 
-**Links.** For every other market $m$, over the last 156 complete weeks ending on Friday: $\Delta x_m = a + b_{dm}\,\Delta x_d + e$. The slope $b_{dm}$ is used only if $|t| \ge 2$ with at least 104 weeks; otherwise it is zero. With two drivers, each other market takes the larger implied move.
+**Links.** For every other market $m$, over the last 156 complete weeks ending on Friday: $\Delta x_m = a + b_{dm}\,\Delta x_d + e$. The slope $b_{dm}$ is used only if $|t| \ge 2$ with at least 104 weeks; otherwise it is zero. With two drivers, each other market takes the larger implied move. A company headline moves only its own share.
 
 **Effect.** $e_h = V_h(\text{market after the moves}) - V_h(\text{market now})$ for each holding $h$, using the valuation engine above. Under a property headline, a building moves by half the move in property shares instead. Effects under $0.50 are left out.
 

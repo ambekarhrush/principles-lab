@@ -90,6 +90,13 @@ def test_a_company_moves_its_own_holding(units):
     assert item.effects == {"microsoft": pytest.approx(-40_000)}  # 2m x 2%
 
 
+def test_company_news_does_not_spread_even_if_a_link_is_given(units):
+    links = {"XLK": Link(0.4, 15.0, 156, True), "SPY": Link(0.3, 9.0, 156, True)}
+    (item,) = rank(units, headline("a", Driver("company", -1, "MSFT")),
+                   shocks=make_shocks(MSFT=links)).items
+    assert set(item.moves) == {"MSFT"} and set(item.effects) == {"microsoft"}
+
+
 # --- score and order ----------------------------------------
 
 

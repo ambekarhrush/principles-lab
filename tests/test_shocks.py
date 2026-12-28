@@ -239,7 +239,7 @@ def test_which_markets_have_a_link():
     every = set(market.tickers()) | set(config.LIVE_LEVELS_AT_START)
     without = {"SP500", *config.LIVE_UNLINKED}
     assert set(found.links["rates"]) == every - without - {"DGS10"}  # nor a driver to itself
-    assert set(found.links["JPM"]) == every - without - {"JPM"}
+    assert all(found.links[company] == {} for company in config.LIVE_COMPANIES)  # P15
 
 
 def test_constant_and_missing_series_are_unreliable_and_raise_nothing():
@@ -342,7 +342,7 @@ def test_a_company_moves_by_its_own_history_and_an_unknown_one_not_at_all():
     nvidia, stranger = Driver("company", -1, "NVDA"), Driver("company", -1, "ZZZZ")
     moved = shocks.moves(make_shocks(), (nvidia,), 3)
     assert moved["NVDA"] == Move("NVDA", -0.04, "direct", None, "NVDA")
-    assert moved["XLK"].size == pytest.approx(-0.016)  # 0.4 x -0.04
+    assert set(moved) == {"NVDA"}  # its link to technology is not used (P15)
     assert shocks.moves(make_shocks(), (stranger,), 3) == {}
     # Beside a known driver, the unknown company simply adds nothing.
     assert shocks.moves(make_shocks(), (stranger, nvidia), 3) == moved
