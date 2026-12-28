@@ -17,7 +17,7 @@ import time
 from collections import Counter, deque
 from collections.abc import Callable
 from contextlib import contextmanager
-from dataclasses import asdict, replace
+from dataclasses import asdict, dataclass, replace
 from datetime import UTC, date, datetime
 
 from plab import config, data, holdings, market, ranking, sample_news, shocks
@@ -30,6 +30,34 @@ log = logging.getLogger("principles_lab.desk")
 
 class EditRefused(Refused):
     """The portfolio was left as it was. The message says why, in words for the screen."""
+
+
+@dataclass(frozen=True)
+class Change:
+    """The last action that changed the portfolio: what it was, and what it replaced."""
+
+    action: str
+    before: holdings.Book
+    after: holdings.Book
+    news_before: ranking.Ranking
+    news_after: ranking.Ranking
+
+
+@dataclass(frozen=True)
+class Screen:
+    """Everything on screen at one moment. Nothing in it changes, so a question can be answered
+    about it while the user goes on editing (P11)."""
+
+    version: int
+    book: holdings.Book
+    market: Market
+    previous: holdings.Book | None  # the same units at the close before, for the day change
+    compared_with: date | None
+    shocks: shocks.Shocks
+    news: ranking.Ranking
+    feed: ranking.Feed
+    snapshot: str
+    change: Change | None = None
 
 
 def _money(x: float) -> str:
@@ -55,6 +83,7 @@ class Desk:
         self.feed = self._opening_news(saved_news, now)
         self.shocks: shocks.Shocks | None = None
         self.news: ranking.Ranking | None = None
+        self.change: Change | None = None
         self.runs: deque[Run] = deque(maxlen=config.LIVE_RUNS_KEPT)
         self.version = 0
         self._quotes: tuple[float, list[dict]] | None = None  # when fetched, and the rows
@@ -176,6 +205,7 @@ class Desk:
             # anything about the portfolio.
             measured, news = self._rank(run, self.tables, self.book, self.market, feed, None)
             self.feed, self.shocks, self.news = feed, measured, news
+            self._show()
             run.finish(f"{len(news.shown())} headlines ranked")
 
     def perform(self, action: Callable[[Emit | None], None], emit: Emit | None = None) -> dict:
@@ -288,10 +318,19 @@ class Desk:
             self._check(step, book, now, edit)
             self._all_passed(step)
         measured, news = self._rank(run, tables, book, now, self.feed, self.news)
+        if self.news is not None:  # not when opening: there was nothing before
+            self.change = Change(run.action, self.book, book, self.news, news)
         self.units, self.tables, self.market = units, tables, now
         self.book, self.before, self.compared_with = book, before, previous.day if before else None
         self.shocks, self.news = measured, news
         self.version += 1
+        self._show()
+
+    def _show(self) -> None:
+        """Keep what is on screen as one object. It is replaced whole, so it can be read without
+        waiting for an action that is still running."""
+        self.screen = Screen(self.version, self.book, self.market, self.before, self.compared_with,
+                             self.shocks, self.news, self.feed, self.tables.snapshot, self.change)
 
     @staticmethod
     def _all_passed(step: Step) -> None:

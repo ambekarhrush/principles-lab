@@ -59,6 +59,7 @@ class Feed:
     note: str
     counts: dict[str, int] | None = None  # read, no_effect, set_aside
     credit: dict[str, str] | None = None  # text, url
+    no_effect: tuple[Headline, ...] = ()  # read, but severity 0: not ranked, only searched
 
 
 @dataclass(frozen=True)

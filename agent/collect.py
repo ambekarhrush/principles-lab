@@ -162,7 +162,7 @@ def _read(run: Run, saved: news.Saved, client, most: int | None,
 
 def feed(saved: news.Saved, as_of: datetime) -> Feed:
     """The stories that could move a market; the rest are counted. Ages run to `as_of`."""
-    listed, none, aside, readers = [], 0, 0, set()
+    listed, none, aside, readers = [], [], 0, set()
     for s in saved.stories:
         entry = saved.readings.get(s.id, {})
         if "aside" in entry:
@@ -174,11 +174,8 @@ def feed(saved: news.Saved, as_of: datetime) -> Feed:
                 aside += 1
                 continue
             readers.add(reading.read_by)
-            if reading.severity:
-                listed.append(Headline(s.id, s.title, s.source, s.seen, reading,
-                                       url=s.url, also=len(s.also)))
-            else:
-                none += 1
+            (listed if reading.severity else none).append(
+                Headline(s.id, s.title, s.source, s.seen, reading, url=s.url, also=len(s.also)))
     # The period ends with the newest file, which can be well before the refresh. GDELT can also
     # name a file for a time a few minutes ahead; the page does not claim to have seen the future.
     end = min(_when(max(saved.files)), saved.updated) if saved.files else saved.updated
@@ -187,7 +184,8 @@ def feed(saved: news.Saved, as_of: datetime) -> Feed:
         note += f"Read by {' and '.join(sorted(readers))}. "
     note += f"Ages are as of {_said(as_of)}."
     return Feed(tuple(listed), as_of, "live", LABEL, note,
-                {"read": len(listed) + none + aside, "no_effect": none, "set_aside": aside}, CREDIT)
+                {"read": len(listed) + len(none) + aside, "no_effect": len(none),
+                 "set_aside": aside}, CREDIT, tuple(none))
 
 
 def saved_feed(source=news,

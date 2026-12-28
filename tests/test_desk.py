@@ -766,3 +766,43 @@ def test_the_counts_are_what_is_on_screen(clock, monkeypatch):
     counts, aside = d.latest()["news"]["counts"], len(d.news.aside)
     assert aside >= 1 and len(d.news.items) + aside == 4
     assert counts["set_aside"] == 1 + aside and counts["listed"] == min(2, 4 - aside)
+
+
+# --- what a question is answered about (P11, Step D5) --------------------------------------
+
+
+def test_a_screen_does_not_change_when_the_portfolio_does(d):
+    asked = d.screen
+    assert asked.version == 1 and asked.change is None
+    gold = asked.book.row("gold").value
+    d.set_weight("gold", 0.08)
+    assert asked.book.row("gold").value == gold and asked.version == 1
+    now = d.screen
+    assert now.version == 2 and now.book is d.book and now.news is d.news
+    assert now.change.action == "Set Gold to 8.00%"
+    assert now.change.before is asked.book and now.change.after is now.book
+    assert now.change.news_before is asked.news and now.change.news_after is now.news
+
+
+def test_a_refused_edit_is_not_the_last_change(d):
+    d.set_weight("gold", 0.08)
+    shown = d.screen
+    with pytest.raises(desk.EditRefused):
+        d.set_weight("gold", 0.50)
+    assert d.screen is shown
+
+
+def test_new_headlines_replace_the_screen_and_keep_the_last_change(clock):
+    d = make_desk(clock, collect_news=lambda run: live_feed())
+    d.set_weight("gold", 0.08)
+    changed = d.screen
+    d.refresh_news()
+    assert d.screen.feed is d.feed and d.screen.news is d.news
+    assert d.screen.version == changed.version and d.screen.change is changed.change
+
+
+def test_a_step_can_fail_its_check_without_stopping_the_run():
+    run = Run("Ask")
+    with run.step("Check every number", "check") as step:
+        step.status = "failed"
+    assert run.steps[0].status == "failed" and run.status == "running"

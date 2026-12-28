@@ -499,6 +499,15 @@ LIVE_METHODS: Final[dict[str, tuple[str, str]]] = {  # method: (name shown, conf
     "fund": ("Last reported fund value, adjusted", "low"),
     "formula": ("Standard pricing formula", "medium"),
 }
+# The live portfolio's agent (P11, Step D5). It shares ASK_MAX_CHARS and ANALYST_RETRIES.
+LIVE_ASK_TOOL_ROUNDS: Final[int] = 6  # then it must answer from what it has
+LIVE_ASK_HISTORY: Final[int] = 3  # earlier questions and answers sent with a new one
+LIVE_ASK_KEPT: Final[int] = 20  # answers held in memory for follow-up questions
+LIVE_ASK_QUOTE_WORDS: Final[int] = 4  # a quote this long must be word for word
+LIVE_ASK_VERDICTS: Final[tuple[str, ...]] = ("yes", "no", "answered", "declined", "tool error")
+LIVE_TOOL_EFFECTS: Final[int] = 10  # holdings listed for one headline or shock; the rest are summed
+LIVE_SEARCH_TOP_K: Final[int] = 6  # headlines returned by one search
+LIVE_TOOLS_URL: Final[str] = "http://localhost:8000/live/tools"  # where the MCP server finds them
 ASSET_CLASSES: Final[tuple[str, ...]] = (
     "Public equity", "Bonds", "Real estate", "Private equity", "Commodities",
     "Private credit", "Cash", "Infrastructure", "Crypto", "Derivatives",

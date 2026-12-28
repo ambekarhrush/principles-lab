@@ -34,6 +34,7 @@ class Step:
     checks: list[dict] = field(default_factory=list)  # name, found, passed
     prompt: str = ""  # for a step that calls a model: the instructions every request carried
     exchanges: list[dict] = field(default_factory=list)  # one for each request to a model
+    output: str = ""  # for a tool the model called: what it returned, as the model received it
 
     def fact(self, label: str, value: object) -> None:
         self.facts.append((label, str(value)))
@@ -65,7 +66,8 @@ class Run:
         began = time.perf_counter()
         try:
             yield step
-            step.status = "ok"
+            if step.status == "running":  # else the step marked its own check as failed
+                step.status = "ok"
         except Refused as reason:
             step.status = "failed" if any(not c["passed"] for c in step.checks) else "refused"
             step.detail = str(reason)

@@ -105,9 +105,9 @@ Both sides of the project write to one run record. The panel streams that record
 | Relevance scores; what was dropped and why | Saved AI readings reused: **0 AI calls** | Each tool call: arguments, result, time |
 | AI reading: prompt, record, tokens, cost | Shock and effect on each holding | Passages retrieved, with their scores |
 | Checks: quote, driver, direction, severity | Old rank → new rank, and the holding responsible | First draft, then each number checked |
-| Records corrected or flagged | AI note on what changed, with its own tool calls and checks | Correction if needed; verified or flagged; cost |
+| Records corrected or flagged | Nothing more: a note on what changed is a question, asked on the left | Correction if needed; verified or flagged; cost |
 
-**Re-ranking itself makes no AI call, and the panel says so.** It is the design's main claim: reading is AI, ranking is maths. After the re-rank, the agent writes a short note on what changed, and that is a real AI call with visible tools and checks.
+**Re-ranking itself makes no AI call, and the panel says so.** It is the design's main claim: reading is AI, ranking is maths. Afterwards the user can ask the agent what changed. That is a real AI call with visible tools and checks, and it runs only when asked, so an edit stays at 0 AI calls.
 
 **Evaluation, shown at two levels:**
 - **Per answer, live:** every number in the answer, the tool field it matched, and pass or fail.
@@ -117,7 +117,7 @@ The panel shows what was sent, called, returned and checked. It does not present
 
 ## 7. The agent
 
-It keeps the Principles Lab design: read-only tools, a citation for each number, a check in code and one retry. New tools: `get_holdings`, `get_valuation`, `get_exposure`, `get_ranked_news`, `explain_rank`, `shock_portfolio` and `search_news`, alongside the existing `search_docs`. The existing registry also serves them over MCP, so an outside client such as Claude Desktop can connect to the same portfolio.
+It keeps the Principles Lab design: read-only tools, a citation for each number, a check in code and one retry. New tools: `get_holdings`, `get_valuation`, `get_exposure`, `get_ranked_news`, `explain_rank`, `shock_portfolio`, `search_news` and `get_last_change`, alongside the existing `search_docs`. The existing registry also serves them over MCP, so an outside client such as Claude Desktop can connect to the same portfolio.
 
 - Each question carries the current portfolio. Each answer is stamped with it, and marked out of date if the portfolio then changes.
 - The agent reports each step as it happens; today it returns only when finished.
@@ -191,7 +191,7 @@ The demo runs locally, which keeps the API key private. A public version with sa
 
 1. **The portfolio.** 36 holdings, one table. Open the office and show how its value is built.
 2. **The news.** Refresh live and watch the panel. Open the top story: quoted words → driver → shock → holdings affected → score.
-3. **The change.** Sell emerging markets, buy commodities, re-rank. Open the panel: no AI call to rank, every holding's effect visible, then the agent's checked note on what changed.
+3. **The change.** Sell emerging markets, buy commodities, re-rank. Open the panel: no AI call to rank, every holding's effect visible, then ask the agent what changed.
 4. **The hedge.** Raise the S&P 500 put to 1.50%: "US shares tumble" falls from number 1 to 13 (tested on the invented headlines, Step D3).
 5. **The agent.** Type any question. Watch the tools, retrieval, draft and number checks, then the cited answer.
 6. **The evidence.** Run the small live test, then show the full results and one failure.
