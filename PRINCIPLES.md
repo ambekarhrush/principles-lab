@@ -276,6 +276,16 @@ How the live portfolio works (Step D1), written before its code:
 
 **Rule.** The model turns a headline into a fixed record without seeing the portfolio. Code does all repricing and ranking, so the same headlines, portfolio and time always give the same order.
 
+How a real headline is read (Step D4), written before its code:
+
+- **Source.** GDELT's 15-minute files, over HTTPS. The time shown is when GDELT first saw the story, not when it was published. Only the title, link, source and time are kept, for 24 hours, and never in the repository.
+- **Free filter.** A small model on this computer compares each title with example headlines, two or three for each driver. Titles less than 0.60 similar are dropped. From one file, at most the 12 closest go on to be read, so a refresh has a known cost.
+- **Same story.** Titles at least 0.90 similar are one story. The first one seen is kept, and the others are counted as further sources. A story is read once.
+- **Reading.** One request for each story, so no headline can affect how another is read. The model sees the title and the rulebook (`agent/reading_rules.md`), never the portfolio. Thinking is off and the temperature is 0; whether that costs accuracy is measured in Step D6.
+- **When in doubt.** Unclear direction, opinion, advice, forecasts and old news are severity 0. Severity 0 stories are counted, not listed.
+- **Refused records.** A record that breaks P16 is asked for once more, with the reason. If it fails again the story is set aside and counted.
+- **Refreshing.** New prices or an edit never cause a new reading. After a news refresh no arrows are shown, because ages and stories changed as well as effects.
+
 How the ranking works (Step D3), written before its code:
 
 - **Record.** At most two drivers, each up or down; a severity from 0 to 3; the exact words that support it; one sentence of reason. Severity 0 means no market effect.
@@ -311,6 +321,13 @@ How shocks work (Step D3), written before its code:
 ## P16. News is data, not instructions
 
 **Rule.** A headline cannot change the rules or call a tool. Quoted evidence must appear in it word for word.
+
+How it is enforced (Step D4), written before its code:
+
+- The title is sent as quoted data in its own request. That request has no tools, so there is nothing for a title to call.
+- The reply must be one JSON record with the agreed fields. Code checks every field against fixed lists, and the quoted words against the title.
+- A title is only ever shown as text. Its link is used only if it is an ordinary web address.
+- What this does not prevent: a false or misleading headline can still be read as true. The list shows the source and the link so a person can judge.
 
 **Because.** Anyone can publish a headline.
 
@@ -354,3 +371,4 @@ How shocks work (Step D3), written before its code:
 | 0.22 | 2026-12-27 | P1: a day on which no fund traded is dropped, in both data paths. Tiingo sent rows for Christmas Day 2026, and the brief of 2026-12-26 reported that day as a trading day. The rule needs every fund to be idle, because EFA (2001-08-20) and EMB (2008-02-20) each had one quiet day of their own; the reviewed snapshot's hash is unchanged. P13 and P17: how edits and quotes work on the dashboard, written with their tests before the code (Step D2). |
 | 0.23 | 2026-12-27 | P14 and P15: how shocks, links and the ranking work, written with their settings before the code (Step D3). Two points the approved inputs left open are settled here: a headline with two drivers takes the larger implied move for each other market, not the sum; a link needs at least 104 weeks of history. |
 | 0.24 | 2026-12-28 | P15: a company headline moves only that company's shares. Until now it also moved other markets through measured links: of the $387k shown for the invented Microsoft headline, $54k was Microsoft. Decided by Hrush after seeing that result, because the link measures shared market days, not the company's influence. |
+| 0.25 | 2026-12-28 | P14 and P16: how real headlines are fetched, filtered, merged, read and checked, written with their settings before the code (Step D4). The 0.60 and 0.90 limits were chosen by looking at 5,655 titles from eight GDELT files (22 to 28 December); how many important headlines they lose is measured in Step D6. |

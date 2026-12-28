@@ -1,5 +1,5 @@
 {
- "sources_hash": "fe7ae0d9c6ccb442",
+ "sources_hash": "dffae6f4f545f816",
  "model": "BAAI/bge-small-en-v1.5",
  "chunk_words": 220,
  "passages": [
@@ -217,46 +217,58 @@
    "id": "PRINCIPLES.md#36-p14-ai-reads-the-news-maths-ranks-it",
    "file": "PRINCIPLES.md",
    "heading": "P14. AI reads the news; maths ranks it",
-   "text": "**Rule.** The model turns a headline into a fixed record without seeing the portfolio. Code does all repricing and ranking, so the same headlines, portfolio and time always give the same order.\n\nHow the ranking works (Step D3), written before its code:"
+   "text": "**Rule.** The model turns a headline into a fixed record without seeing the portfolio. Code does all repricing and ranking, so the same headlines, portfolio and time always give the same order.\n\nHow a real headline is read (Step D4), written before its code:"
   },
   {
    "id": "PRINCIPLES.md#37-p14-ai-reads-the-news-maths-ranks-it",
    "file": "PRINCIPLES.md",
    "heading": "P14. AI reads the news; maths ranks it",
-   "text": "- **Record.** At most two drivers, each up or down; a severity from 0 to 3; the exact words that support it; one sentence of reason. Severity 0 means no market effect.\n- **Effect.** The record becomes a set of market moves (P15). Every holding is valued again on those moves by the same engine that values the portfolio; the difference is the effect. Buildings under a property headline are the one exception (P15). Effects under $0.50 are rounding and are left out.\n- **Score.** Size of the net change as a share of the portfolio \u00d7 0.5^(age in hours \u00f7 12). The 12 hours are assumed. Gains and losses are shown separately beside the net, so a hedged risk is never hidden.\n- **Time.** Ages are fixed when the headlines are loaded, so an edit changes the order only through the portfolio.\n- **Order.** Highest score first; ties go to the newer headline, then to its id.\n- **What moved it.** After an edit, each headline shows its earlier rank and the holding that did most to push its net effect the way it went. If its score did not move in the same direction as its place, or it would stand there with its old score, it says that other headlines moved instead.\n- **Checks.** Before a new order is shown, each record is checked against P16, and each listed holding's effect is worked out again as its value \u00d7 its ticker's move, without the pricing engine. Every score and the order are then worked out again from the listed effects.\n- **What it is not.** A score is not a forecast. It asks what a move of that size has typically meant for these holdings."
+   "text": "- **Source.** GDELT's 15-minute files, over HTTPS. The time shown is when GDELT first saw the story, not when it was published. Only the title, link, source and time are kept, for 24 hours, and never in the repository.\n- **Free filter.** A small model on this computer compares each title with example headlines, two or three for each driver. Titles less than 0.60 similar are dropped. From one file, at most the 12 closest go on to be read, so a refresh has a known cost.\n- **Same story.** Titles at least 0.90 similar are one story. The first one seen is kept, and the others are counted as further sources. A story is read once.\n- **Reading.** One request for each story, so no headline can affect how another is read. The model sees the title and the rulebook (`agent/reading_rules.md`), never the portfolio. Thinking is off and the temperature is 0; whether that costs accuracy is measured in Step D6.\n- **When in doubt.** Unclear direction, opinion, advice, forecasts and old news are severity 0. Severity 0 stories are counted, not listed.\n- **Refused records.** A record that breaks P16 is asked for once more, with the reason. If it fails again the story is set aside and counted.\n- **Refreshing.** New prices or an edit never cause a new reading. After a news refresh no arrows are shown, because ages and stories changed as well as effects."
   },
   {
    "id": "PRINCIPLES.md#38-p14-ai-reads-the-news-maths-ranks-it",
    "file": "PRINCIPLES.md",
    "heading": "P14. AI reads the news; maths ranks it",
+   "text": "How the ranking works (Step D3), written before its code:"
+  },
+  {
+   "id": "PRINCIPLES.md#39-p14-ai-reads-the-news-maths-ranks-it",
+   "file": "PRINCIPLES.md",
+   "heading": "P14. AI reads the news; maths ranks it",
+   "text": "- **Record.** At most two drivers, each up or down; a severity from 0 to 3; the exact words that support it; one sentence of reason. Severity 0 means no market effect.\n- **Effect.** The record becomes a set of market moves (P15). Every holding is valued again on those moves by the same engine that values the portfolio; the difference is the effect. Buildings under a property headline are the one exception (P15). Effects under $0.50 are rounding and are left out.\n- **Score.** Size of the net change as a share of the portfolio \u00d7 0.5^(age in hours \u00f7 12). The 12 hours are assumed. Gains and losses are shown separately beside the net, so a hedged risk is never hidden.\n- **Time.** Ages are fixed when the headlines are loaded, so an edit changes the order only through the portfolio.\n- **Order.** Highest score first; ties go to the newer headline, then to its id.\n- **What moved it.** After an edit, each headline shows its earlier rank and the holding that did most to push its net effect the way it went. If its score did not move in the same direction as its place, or it would stand there with its old score, it says that other headlines moved instead.\n- **Checks.** Before a new order is shown, each record is checked against P16, and each listed holding's effect is worked out again as its value \u00d7 its ticker's move, without the pricing engine. Every score and the order are then worked out again from the listed effects.\n- **What it is not.** A score is not a forecast. It asks what a move of that size has typically meant for these holdings."
+  },
+  {
+   "id": "PRINCIPLES.md#40-p14-ai-reads-the-news-maths-ranks-it",
+   "file": "PRINCIPLES.md",
+   "heading": "P14. AI reads the news; maths ranks it",
    "text": "**Because.** A ranking that cannot be reproduced cannot be defended.\n\n**Code.** `plab/ranking.py` (Step D3); reading in Step D4 \u00b7 **Evidence.** `tests/test_ranking.py` \u00b7 **Status.** Ranking tested; reading to come"
-  },
-  {
-   "id": "PRINCIPLES.md#39-p15-shocks-are-measured-where-possible-and-label",
-   "file": "PRINCIPLES.md",
-   "heading": "P15. Shocks are measured where possible and labelled where not",
-   "text": "**Rule.** The size of a shock comes from ten years of daily moves: severity 1 is the median move, 2 the 90th percentile, 3 the 99th. Links between markets come from the last 156 weeks, and a link that is not statistically reliable (t below 2) is zero. Assumptions are marked. None of them is adjusted to make a ranking look better.\n\nHow shocks work (Step D3), written before its code:"
-  },
-  {
-   "id": "PRINCIPLES.md#40-p15-shocks-are-measured-where-possible-and-label",
-   "file": "PRINCIPLES.md",
-   "heading": "P15. Shocks are measured where possible and labelled where not",
-   "text": "- **Moves.** A share or index moves by a percentage; a yield, spread or volatility by points.\n- **Links.** The slope of each market's weekly change on the driver's weekly change, with an intercept, over complete weeks ending on Friday. Under 104 weeks of shared history, the link is zero. India's 10-year yield is monthly, so it has no link.\n- **Two drivers.** Each driver takes its own move. Every other market takes the larger of the two implied moves, never their sum, because the two links partly measure the same thing.\n- **Buildings.** Under a property headline they move by half the move in property shares, and nothing else, because property shares already react to rates. Under any other headline they follow the 10-year yield (P13).\n- **S&P 500 level.** It moves with SPY, so the put and the shares it protects see the same shock.\n- **Companies.** A named company moves by its own history, and its headline moves nothing else. Other markets do tend to move on the same days, but mostly because the whole market moved, not because of the company. The cost: a real knock-on, such as Nvidia news moving other technology shares, is not counted unless the headline is also about technology. A company we do not hold and have not modelled has no effect."
   },
   {
    "id": "PRINCIPLES.md#41-p15-shocks-are-measured-where-possible-and-label",
    "file": "PRINCIPLES.md",
    "heading": "P15. Shocks are measured where possible and labelled where not",
+   "text": "**Rule.** The size of a shock comes from ten years of daily moves: severity 1 is the median move, 2 the 90th percentile, 3 the 99th. Links between markets come from the last 156 weeks, and a link that is not statistically reliable (t below 2) is zero. Assumptions are marked. None of them is adjusted to make a ranking look better.\n\nHow shocks work (Step D3), written before its code:"
+  },
+  {
+   "id": "PRINCIPLES.md#42-p15-shocks-are-measured-where-possible-and-label",
+   "file": "PRINCIPLES.md",
+   "heading": "P15. Shocks are measured where possible and labelled where not",
+   "text": "- **Moves.** A share or index moves by a percentage; a yield, spread or volatility by points.\n- **Links.** The slope of each market's weekly change on the driver's weekly change, with an intercept, over complete weeks ending on Friday. Under 104 weeks of shared history, the link is zero. India's 10-year yield is monthly, so it has no link.\n- **Two drivers.** Each driver takes its own move. Every other market takes the larger of the two implied moves, never their sum, because the two links partly measure the same thing.\n- **Buildings.** Under a property headline they move by half the move in property shares, and nothing else, because property shares already react to rates. Under any other headline they follow the 10-year yield (P13).\n- **S&P 500 level.** It moves with SPY, so the put and the shares it protects see the same shock.\n- **Companies.** A named company moves by its own history, and its headline moves nothing else. Other markets do tend to move on the same days, but mostly because the whole market moved, not because of the company. The cost: a real knock-on, such as Nvidia news moving other technology shares, is not counted unless the headline is also about technology. A company we do not hold and have not modelled has no effect."
+  },
+  {
+   "id": "PRINCIPLES.md#43-p15-shocks-are-measured-where-possible-and-label",
+   "file": "PRINCIPLES.md",
+   "heading": "P15. Shocks are measured where possible and labelled where not",
    "text": "**Because.** Hand-picked numbers would let us choose the answer.\n\n**Code.** `plab/shocks.py`, `plab/config.py` (Step D3) \u00b7 **Evidence.** `tests/test_shocks.py` \u00b7 **Status.** Tested"
   },
   {
-   "id": "PRINCIPLES.md#42-p16-news-is-data-not-instructions",
+   "id": "PRINCIPLES.md#44-p16-news-is-data-not-instructions",
    "file": "PRINCIPLES.md",
    "heading": "P16. News is data, not instructions",
-   "text": "**Rule.** A headline cannot change the rules or call a tool. Quoted evidence must appear in it word for word.\n\n**Because.** Anyone can publish a headline.\n\n**Code.** `plab/ranking.py` `check_reading` (Step D3); the reading itself in Step D4 \u00b7 **Evidence.** `tests/test_ranking.py` \u00b7 **Status.** Quote check tested; the rest drafted"
+   "text": "**Rule.** A headline cannot change the rules or call a tool. Quoted evidence must appear in it word for word.\n\nHow it is enforced (Step D4), written before its code:\n\n- The title is sent as quoted data in its own request. That request has no tools, so there is nothing for a title to call.\n- The reply must be one JSON record with the agreed fields. Code checks every field against fixed lists, and the quoted words against the title.\n- A title is only ever shown as text. Its link is used only if it is an ordinary web address.\n- What this does not prevent: a false or misleading headline can still be read as true. The list shows the source and the link so a person can judge.\n\n**Because.** Anyone can publish a headline.\n\n**Code.** `plab/ranking.py` `check_reading` (Step D3); the reading itself in Step D4 \u00b7 **Evidence.** `tests/test_ranking.py` \u00b7 **Status.** Quote check tested; the rest drafted"
   },
   {
-   "id": "PRINCIPLES.md#43-p17-the-mechanism-on-screen-is-the-mechanism-tha",
+   "id": "PRINCIPLES.md#45-p17-the-mechanism-on-screen-is-the-mechanism-tha",
    "file": "PRINCIPLES.md",
    "heading": "P17. The mechanism on screen is the mechanism that ran",
    "text": "**Rule.** Every step, time, token count and check shown comes from the run's own record. A step that did not run is not shown; a saved result says so and gives its date.\n\n**Because.** A staged demonstration would undermine everything else here.\n\n**Code.** `plab/runlog.py`, `plab/desk.py`, `api/live.py` (Step D2: opening, editing, refreshing) \u00b7 **Evidence.** `tests/test_desk.py`, `tests/test_live_api.py` \u00b7 **Status.** Tested for the portfolio; the news and the agent follow in Steps D4 and D5\n\n---"

@@ -431,6 +431,53 @@ LIVE_PROPERTY_PASS_THROUGH: Final[float] = 0.5  # of a property-share move, for 
 LIVE_NEWS_HALF_LIFE_HOURS: Final[float] = 12.0  # assumed
 LIVE_EFFECT_MIN: Final[float] = 0.50  # dollars: smaller effects are left out, of the net too
 
+# Real headlines (P14, P16, Step D4).
+NEWS_URL: Final[str] = "https://data.gdeltproject.org/gdeltv2/{name}"
+NEWS_LATEST: Final[str] = "lastupdate.txt"  # names the newest file
+NEWS_FILE: Final[str] = "{stamp}.gkg.csv.zip"
+NEWS_FILE_MINUTES: Final[int] = 15
+NEWS_HOURS: Final[int] = 24  # older stories are dropped
+NEWS_REFRESH_FILES: Final[int] = 8  # the most a click fetches; `make news` fetches every one
+NEWS_FETCH_WORKERS: Final[int] = 4
+NEWS_MAX_BYTES: Final[int] = 100_000_000  # per file, unzipped: a larger one is refused
+NEWS_MIN_WORDS: Final[int] = 4  # a shorter title says too little to read
+NEWS_MAX_CHARS: Final[int] = 300  # a longer title is cut
+NEWS_CLOSE: Final[float] = 0.60  # cosine similarity to an example below: less is dropped
+NEWS_SAME: Final[float] = 0.90  # cosine similarity between titles: this or more is one story
+NEWS_PER_FILE: Final[int] = 12  # the most stories read from one file
+NEWS_SHOWN: Final[int] = 30  # ranked stories listed
+READ_WORKERS: Final[int] = 8  # requests to the model at once
+READ_RETRIES: Final[int] = 1  # after a record that breaks the rules
+READ_MAX_TOKENS: Final[int] = 400
+READ_TIMEOUT_SECONDS: Final[int] = 30
+# What a relevant title looks like. Invented, in both directions where that is natural.
+NEWS_EXAMPLES: Final[dict[str, tuple[str, ...]]] = {
+    "rates": ("Fed raises interest rates by a quarter point",
+              "Treasury yields fall after weak jobs report"),
+    "inflation": ("US consumer prices rise more than expected",
+                  "Inflation cools to lowest level in two years"),
+    "credit": ("Corporate bond spreads widen as defaults climb",
+               "Major lender files for bankruptcy"),
+    "equities": ("Wall Street tumbles as investors sell stocks",
+                 "S&P 500 closes at record high"),
+    "emerging": ("Emerging market stocks and currencies slide",
+                 "Investors return to emerging markets"),
+    "commodities": ("Oil prices jump after OPEC cuts output", "Crude falls as supply rises"),
+    "gold": ("Gold hits record high on safe haven demand", "Gold prices slip as dollar firms"),
+    "dollar": ("Dollar strengthens against major currencies", "Dollar slides to three-month low"),
+    "india": ("Sensex and Nifty end lower as banks drag",
+              "RBI cuts repo rate to support Indian economy"),
+    "china": ("China unveils stimulus to support slowing economy",
+              "Chinese stocks fall on new US tariffs"),
+    "property": ("Commercial property values fall as office vacancies rise",
+                 "Home sales drop as mortgage rates climb"),
+    "technology": ("Chip stocks slide on export curbs", "Tech shares rally on strong AI demand"),
+    "crypto": ("Bitcoin plunges below key level", "Bitcoin surges on ETF inflows"),
+    "company": ("Microsoft beats earnings expectations",
+                "JPMorgan reports rise in quarterly profit",
+                "Nvidia shares drop after revenue forecast"),
+}
+
 # The dashboard (P13, P17, Step D2). Weight changes are paid from or into this holding.
 LIVE_CASH_HOLDING: Final[str] = "tbills"
 LIVE_QUOTES_URL: Final[str] = "https://api.tiingo.com/iex/?tickers={tickers}"

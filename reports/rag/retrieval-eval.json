@@ -4,15 +4,15 @@
  "methods": {
   "keyword": {
    "recall": 0.8125,
-   "mrr": 0.6997767857142857
+   "mrr": 0.6994791666666667
   },
   "meaning": {
    "recall": 0.875,
    "mrr": 0.7645833333333333
   },
   "fused": {
-   "recall": 1.0,
-   "mrr": 0.8802083333333334
+   "recall": 0.9375,
+   "mrr": 0.8770833333333333
   }
  },
  "questions": [
@@ -68,9 +68,9 @@
   {
    "id": "var-check",
    "question": "How do you check whether the value-at-risk model is too optimistic?",
-   "keyword": 14,
+   "keyword": 15,
    "meaning": 1,
-   "fused": 4
+   "fused": 5
   },
   {
    "id": "attribution-linking",
@@ -141,11 +141,11 @@
    "tie": 10
   }
  },
- "verdict": "Fusion beat both rankings on recall@4. against meaning: recall 100.0% vs 87.5%, MRR 0.880 vs 0.765; better on 5, worse on 1, tied on 10 questions; against keyword: recall 100.0% vs 81.2%, MRR 0.880 vs 0.700; better on 6, worse on 0, tied on 10 questions. With 16 questions, one moves recall by 6.2%.",
+ "verdict": "Fusion beat both rankings on recall@4. against meaning: recall 93.8% vs 87.5%, MRR 0.877 vs 0.765; better on 5, worse on 1, tied on 10 questions; against keyword: recall 93.8% vs 81.2%, MRR 0.877 vs 0.699; better on 6, worse on 0, tied on 10 questions. With 16 questions, one moves recall by 6.2%.",
  "index": {
-  "sources_hash": "fe7ae0d9c6ccb442",
+  "sources_hash": "dffae6f4f545f816",
   "model": "BAAI/bge-small-en-v1.5",
-  "passages": 103,
+  "passages": 105,
   "chunk_words": 220
  },
  "set_sha": "e37b11ab6872"

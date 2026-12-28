@@ -219,11 +219,18 @@ def test_an_unexpected_error_is_recorded_by_type_only():
 
 def test_ai_calls_are_counted_from_the_steps():
     run = Run("Test")
-    with run.step("Read a headline", "ai"):
+    with run.step("Read two headlines", "ai") as step:
+        step.prompt = "The rules"
+        step.exchange("One", "sent", "received", True, "", 10.0, 50, 0.001)
+        step.exchange("Two", "sent", "nonsense", False, "not JSON", 5.0, 40, 0.001)
+        step.exchange("Two", "sent again", "received", True, "", 5.0, 40, 0.001)
+    with run.step("Rank them", "maths"):
         pass
-    with run.step("Rank it", "maths"):
-        pass
-    assert run.record()["ai_calls"] == 1
+    record = run.record()
+    assert record["ai_calls"] == 3  # requests made, not steps or headlines
+    assert record["steps"][0]["exchanges"][1] == {
+        "title": "Two", "sent": "sent", "received": "nonsense", "ok": False, "note": "not JSON",
+        "ms": 5.0, "tokens": 40, "cost": 0.001}
 
 
 # --- refreshing prices ----------------------------------------------------------------------

@@ -32,12 +32,20 @@ class Step:
     ms: float = 0.0
     facts: list[tuple[str, str]] = field(default_factory=list)  # what went in and came out
     checks: list[dict] = field(default_factory=list)  # name, found, passed
+    prompt: str = ""  # for a step that calls a model: the instructions every request carried
+    exchanges: list[dict] = field(default_factory=list)  # one for each request to a model
 
     def fact(self, label: str, value: object) -> None:
         self.facts.append((label, str(value)))
 
     def check(self, name: str, found: str, passed: bool) -> None:
         self.checks.append({"name": name, "found": found, "passed": bool(passed)})
+
+    def exchange(self, title: str, sent: str, received: str, ok: bool, note: str, ms: float,
+                 tokens: int, cost: float) -> None:
+        """One request to a model, as it was sent and answered. `note` says why it was not used."""
+        self.exchanges.append({"title": title, "sent": sent, "received": received, "ok": ok,
+                               "note": note, "ms": ms, "tokens": tokens, "cost": cost})
 
 
 class Run:
@@ -82,7 +90,7 @@ class Run:
     def record(self) -> dict:
         return {"action": self.action, "started": self.started, "status": self.status,
                 "summary": self.summary, "ms": sum(s.ms for s in self.steps),
-                "ai_calls": sum(s.kind == "ai" for s in self.steps),
+                "ai_calls": sum(len(s.exchanges) for s in self.steps),
                 "steps": [asdict(s) for s in self.steps]}
 
     def _announce(self, step: Step) -> None:
