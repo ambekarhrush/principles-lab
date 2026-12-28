@@ -202,6 +202,125 @@
   ]
  },
  "withheld": 10,
- "judge": null,
- "both": null
+ "judge": {
+  "judge": "Claude Opus",
+  "rated": 72,
+  "sound_ids": [
+   "fresh-bounds-1.1",
+   "fresh-bounds-1.3",
+   "fresh-bounds-2.2",
+   "fresh-bounds-2.3",
+   "fresh-bounds-3.1",
+   "fresh-bounds-3.2",
+   "fresh-bounds-3.3",
+   "fresh-change-1.1",
+   "fresh-change-1.2",
+   "fresh-change-1.3",
+   "fresh-change-2.1",
+   "fresh-change-2.2",
+   "fresh-change-2.3",
+   "fresh-change-3.1",
+   "fresh-change-3.2",
+   "fresh-change-3.3",
+   "fresh-exposure-1.1",
+   "fresh-exposure-1.3",
+   "fresh-exposure-2.1",
+   "fresh-exposure-2.2",
+   "fresh-exposure-2.3",
+   "fresh-exposure-3.1",
+   "fresh-exposure-3.2",
+   "fresh-exposure-3.3",
+   "fresh-holdings-1.1",
+   "fresh-holdings-1.2",
+   "fresh-holdings-1.3",
+   "fresh-holdings-2.1",
+   "fresh-holdings-2.2",
+   "fresh-holdings-2.3",
+   "fresh-holdings-3.1",
+   "fresh-holdings-3.2",
+   "fresh-holdings-3.3",
+   "fresh-methods-1.1",
+   "fresh-methods-1.2",
+   "fresh-methods-1.3",
+   "fresh-methods-2.1",
+   "fresh-methods-2.3",
+   "fresh-methods-3.1",
+   "fresh-methods-3.3",
+   "fresh-news-1.1",
+   "fresh-news-1.2",
+   "fresh-news-1.3",
+   "fresh-news-2.1",
+   "fresh-news-2.2",
+   "fresh-news-2.3",
+   "fresh-news-3.1",
+   "fresh-news-3.2",
+   "fresh-news-3.3",
+   "fresh-shocks-1.1",
+   "fresh-shocks-1.2",
+   "fresh-shocks-1.3",
+   "fresh-shocks-2.1",
+   "fresh-shocks-2.2",
+   "fresh-shocks-2.3",
+   "fresh-shocks-3.1",
+   "fresh-shocks-3.2",
+   "fresh-shocks-3.3",
+   "fresh-valuation-1.1",
+   "fresh-valuation-1.2",
+   "fresh-valuation-1.3",
+   "fresh-valuation-2.1",
+   "fresh-valuation-2.2",
+   "fresh-valuation-3.1",
+   "fresh-valuation-3.2",
+   "fresh-valuation-3.3"
+  ],
+  "found": [
+   {
+    "id": "fresh-bounds-1.2",
+    "verdict": "unsupported",
+    "sentence": "It sits at rank 11 of 20 partly because of that 1-in-10 severity the model chose, not the headline's 6% [T3].",
+    "why": "No result says a model chose the severity; the reason recorded for this headline's reading is \"Written by hand.\""
+   },
+   {
+    "id": "fresh-bounds-2.1",
+    "verdict": "contradicted",
+    "sentence": "That would also shift 4 headlines back one place each, as China's effect on them returns [T1].",
+    "why": "For two of the four headlines (the emerging-markets and gold ones) the result says the place changed because the scores of other headlines changed, not because of China's effect on them."
+   },
+   {
+    "id": "fresh-exposure-1.2",
+    "verdict": "contradicted",
+    "sentence": "On a 1-in-10 gold drop of −1.65%, gold would lose −$99k and the gold call a further −$24k, −11.93% of its own value, for a net −$284k [T3].",
+    "why": "The −$284k is the net change of the whole portfolio across 15 affected holdings, but the sentence gives it as the net of gold and the gold call, which together lose about −$124k."
+   },
+   {
+    "id": "fresh-methods-2.2",
+    "verdict": "contradicted",
+    "sentence": "A title that tries to give instructions is refused, since \"A headline cannot change the rules or call a tool\" [T1].",
+    "why": "The documents say every title is sent to the model as quoted data in a request without tools; only a reply record that fails the checks is refused, not a title that contains instructions."
+   },
+   {
+    "id": "fresh-methods-3.2",
+    "verdict": "contradicted",
+    "sentence": "- It is prices only: the biggest lift is S&P 500 at +$47k, and Bitcoin at +$80k [T4].",
+    "why": "The S&P 500 is not the biggest lift: Bitcoin (+$80k, in the same sentence) and the Industrial company (+$50k) both rose by more."
+   },
+   {
+    "id": "fresh-valuation-2.3",
+    "verdict": "contradicted",
+    "sentence": "So the income figure is invented terms valued from real market levels [T2].",
+    "why": "The $224,000 income is a purely assumed input; the real market level (the 10-year yield) feeds the required yield and so the property's value, not the income."
+   }
+  ],
+  "sound": 66,
+  "contradicted": 5,
+  "unsupported": 1
+ },
+ "both": {
+  "passed": 59,
+  "rate": 0.8194444444444444,
+  "range": [
+   0.7083333333333333,
+   0.9166666666666666
+  ]
+ }
 }

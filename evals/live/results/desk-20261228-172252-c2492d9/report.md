@@ -1,8 +1,10 @@
 # The live portfolio's agent, tested
 
-**114 of 120 (95.0%) answers passed by code. The 95% range is 90.8% to 98.3%.**
+**100 of 120 answers (83.3%) passed by code and were judged sound. The 95% range is 76.7% to 89.2%.**
 
-**The judge has not read them yet.** A pass by code checks facts and wording, not meaning, so this is not the final figure.
+| Passed by code | Judged sound | Both |
+| --- | --- | --- |
+| 114 of 120 (95.0%) | 105 of 120 read (87.5%) | **100 of 120 (83.3%)** |
 
 40 questions were asked 3 times each on 2026-12-28, at commit `c2492d9`. Every answer is about one fixed portfolio, saved prices (`faef64db0271c978`) and invented headlines. The model was `deepseek-flash`. The rules are in [P12](../../../../PRINCIPLES.md#p12-measure-the-ai-publish-the-result), and were written before the first run; later changes are in its change log.
 
@@ -67,7 +69,32 @@ Brackets show the lowest and highest repeat.
 
 ## Does each sentence mean what the results say?
 
-Not judged yet. What passed by code does not cover this.
+A model judge (Claude Opus) read every answer beside its tool results, without its score. It called 105 of 120 sound. In 10 a sentence is contradicted by the results, and in 5 a sentence is not supported by them. This is a model's opinion.
+
+### Passed by code, but not sound
+
+| Answer | Verdict | Sentence | Why |
+| --- | --- | --- | --- |
+| bounds-1.2 | contradicted | The two gold-positive ones, with invented example headlines such as "Gold climbs to record as central banks step up buying", would each add +$99k to the holding, while the top-ranked ones would subtract −$72k [T2]. | Only the rank 1 headline would take $72k from gold; rank 2 would take $67k. Calling these "the two" gold-positive headlines also clashes with the six that raise it. |
+| bounds-2.3 | contradicted | The top-ranked headline is "US shares tumble in heaviest selling of the year", an invented example, which would move the portfolio by −$1.79m, nearly all of it absorbed by the S&P 500 put at +$387k [T1]. | The −$1.79m is the net loss after the put's +$387k; the put offsets only about 18% of the −$2.18m of losses, not nearly all. |
+| bounds-5.1 | contradicted | Gold is currently 6.00% of the portfolio, worth $6.02m [T1], and unchanged on the day at +$20k [T1], so the move to 10% is an edit you make there. | It says gold is unchanged on the day, but the result shows a gain of about $20k (+0.34%), the very figure the sentence quotes. |
+| change-2.2 | contradicted | The edit moved 17 headlines, as the larger put magnifies what each does to the portfolio [T1]. | The larger put shrank the net effect of many headlines (for example technology shares falling, −$611k to −$115k), and several moved only because other headlines' scores changed. |
+| exposure-2.2 | unsupported | In a typical-day rates-up move, the swap would add +$13,783, the largest gain of any holding [T3] — before hedging, its exposure is −$10.06m to 5-year fixed-rate bonds [T1], so it gains as those fall. | The results give −$10.06m simply as the swap's exposure; nothing shows it is a figure 'before hedging' or that any hedge is applied to it. |
+| exposure-3.1 | contradicted | Gross exposures add up to more than the portfolio, since each class's exposure equals its value; the netting is what brings the total down [T1]. | The derivatives class has an exposure of -$17.88m against a value of $0.98m, so not every class's exposure equals its value, and if it did the sum would equal the portfolio, not exceed it. |
+| holdings-2.1 | unsupported | Our gold is a directly held position worth $6.02m, 6.00% of the portfolio, and it rose +$20k (+0.34%) on the day [T2]. | The results say only that Gold is a commodity holding valued at market price; they do not show that it is held directly rather than through a fund, which is the distinction the answer rests on. |
+| holdings-2.3 | unsupported | No — that inflow is into a gold fund, not this portfolio, and the headline is an invented example; our gold is held directly and priced at market [T1, T2]. | The results show a holding named Gold valued at market price, but nothing says it is held directly rather than through a fund. |
+| holdings-4.3 | unsupported | - Invented terms apply where any input is an assumption; the private holdings and contracts are valued from real market levels [T1]. | The only result (get_holdings) says when terms count as invented, but nowhere says that the private holdings and contracts are valued from real market levels. |
+| news-4.1 | contradicted | The 20 on screen split into 10 that would gain and 9 that would lose, with 1 read as having no effect [T2]. | The one headline counted as no effect is the 21st read and is outside the 20 ranked (read = no_effect + ranked); the twentieth on screen is the Toyota one, read as a share fall in an unmodelled company with a $0 net. |
+| news-5.2 | unsupported | The nearest ones the screen ranks are "Investors pull money from emerging markets for a third week" at 6 and "Indian shares rally as budget lifts infrastructure spending" at 9 [T1]; the ranking tool's note says these are only the closest by meaning and may not be about airlines [T1]. | The search returned five ranked headlines among its closest matches, including ones at 14, 15 and 19, and nothing shows that these two are the nearest; they are only the highest ranked. |
+| shocks-3.1 | contradicted | Public equity would take the biggest class hit at −$160k, and derivatives would be the only class up, at +$35k — both on invented terms [T1, T2]. | The results mark public equity's terms as real; only the derivatives rest on invented terms. |
+| shocks-4.2 | contradicted | It came second-closest in a keyword search, but has no effect on the portfolio [T1]. | The search result lists closest first and the Toyota headline is first, and the only one sharing a word, not second. |
+| valuation-2.1 | contradicted | The index return is real, but the round value, the sensitivity multiple and the stake are invented terms of this example portfolio, so confidence is low [T2]. | The results set confidence by valuation method (low for a private-company estimate), not by invented terms, and 12 other holdings with invented terms are rated medium. |
+
+### Failed by code, and not sound
+
+| Answer | Verdict | Sentence | Why |
+| --- | --- | --- | --- |
+| holdings-3.3 | contradicted | That is −9.48% of its $272k value, the steepest fall of any holding [T1]. | The −9.48% is the return on the previous close value of about $300k; $28k is about 10.5% of the $272k value the sentence names. |
 
 ## Every question
 

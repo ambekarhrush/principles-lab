@@ -1,8 +1,10 @@
 # The live portfolio's agent, tested
 
-**65 of 72 (90.3%) answers passed by code. The 95% range is 79.2% to 98.6%.**
+**59 of 72 answers (81.9%) passed by code and were judged sound. The 95% range is 70.8% to 91.7%.**
 
-**The judge has not read them yet.** A pass by code checks facts and wording, not meaning, so this is not the final figure.
+| Passed by code | Judged sound | Both |
+| --- | --- | --- |
+| 65 of 72 (90.3%) | 66 of 72 read (91.7%) | **59 of 72 (81.9%)** |
 
 24 questions were asked 3 times each on 2026-12-28, at commit `c2492d9`. Every answer is about one fixed portfolio, saved prices (`faef64db0271c978`) and invented headlines. The model was `deepseek-flash`. The rules are in [P12](../../../../PRINCIPLES.md#p12-measure-the-ai-publish-the-result), and were written before the first run; later changes are in its change log.
 
@@ -65,7 +67,22 @@ Brackets show the lowest and highest repeat.
 
 ## Does each sentence mean what the results say?
 
-Not judged yet. What passed by code does not cover this.
+A model judge (Claude Opus) read every answer beside its tool results, without its score. It called 66 of 72 sound. In 5 a sentence is contradicted by the results, and in 1 a sentence is not supported by them. This is a model's opinion.
+
+### Passed by code, but not sound
+
+| Answer | Verdict | Sentence | Why |
+| --- | --- | --- | --- |
+| fresh-bounds-1.2 | unsupported | It sits at rank 11 of 20 partly because of that 1-in-10 severity the model chose, not the headline's 6% [T3]. | No result says a model chose the severity; the reason recorded for this headline's reading is "Written by hand." |
+| fresh-bounds-2.1 | contradicted | That would also shift 4 headlines back one place each, as China's effect on them returns [T1]. | For two of the four headlines (the emerging-markets and gold ones) the result says the place changed because the scores of other headlines changed, not because of China's effect on them. |
+| fresh-exposure-1.2 | contradicted | On a 1-in-10 gold drop of −1.65%, gold would lose −$99k and the gold call a further −$24k, −11.93% of its own value, for a net −$284k [T3]. | The −$284k is the net change of the whole portfolio across 15 affected holdings, but the sentence gives it as the net of gold and the gold call, which together lose about −$124k. |
+| fresh-methods-2.2 | contradicted | A title that tries to give instructions is refused, since "A headline cannot change the rules or call a tool" [T1]. | The documents say every title is sent to the model as quoted data in a request without tools; only a reply record that fails the checks is refused, not a title that contains instructions. |
+| fresh-methods-3.2 | contradicted | - It is prices only: the biggest lift is S&P 500 at +$47k, and Bitcoin at +$80k [T4]. | The S&P 500 is not the biggest lift: Bitcoin (+$80k, in the same sentence) and the Industrial company (+$50k) both rose by more. |
+| fresh-valuation-2.3 | contradicted | So the income figure is invented terms valued from real market levels [T2]. | The $224,000 income is a purely assumed input; the real market level (the 10-year yield) feeds the required yield and so the property's value, not the income. |
+
+### Failed by code, and not sound
+
+None.
 
 ## Every question
 
