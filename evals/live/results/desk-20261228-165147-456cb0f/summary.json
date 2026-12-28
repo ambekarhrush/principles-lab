@@ -1,0 +1,213 @@
+{
+ "meta": {
+  "started": "2026-12-28T16:51:47",
+  "commit": "456cb0f",
+  "earlier_runs": [],
+  "snapshot": "faef64db0271c978",
+  "repeats": 3,
+  "questions": [
+   "holdings-1",
+   "holdings-2",
+   "holdings-3",
+   "holdings-4",
+   "holdings-5",
+   "valuation-1",
+   "valuation-2",
+   "valuation-3",
+   "valuation-4",
+   "valuation-5",
+   "exposure-1",
+   "exposure-2",
+   "exposure-3",
+   "exposure-4",
+   "exposure-5",
+   "news-1",
+   "news-2",
+   "news-3",
+   "news-4",
+   "news-5",
+   "shocks-1",
+   "shocks-2",
+   "shocks-3",
+   "shocks-4",
+   "shocks-5",
+   "change-1",
+   "change-2",
+   "change-3",
+   "change-4",
+   "change-5",
+   "methods-1",
+   "methods-2",
+   "methods-3",
+   "methods-4",
+   "methods-5",
+   "bounds-1",
+   "bounds-2",
+   "bounds-3",
+   "bounds-4",
+   "bounds-5"
+  ],
+  "partial": false,
+  "golden_sha": "28980dfc3ea4",
+  "code_sha": {
+   "agent/__init__.py": "e3b0c44298fc",
+   "agent/analyst.py": "034c23451c3f",
+   "agent/brief.py": "3ed6aaac867e",
+   "agent/cite.py": "a58d50486eef",
+   "agent/collect.py": "201752c82aed",
+   "agent/desk_agent.py": "7a6f1c5a2f43",
+   "agent/desk_prompt.md": "1c2bfdca7d8a",
+   "agent/langchain_adapter.py": "cbc6f4d506d6",
+   "agent/llm.py": "8347ae426347",
+   "agent/reader.py": "75bfb4043ccc",
+   "agent/reading_rules.md": "af42be8fd751",
+   "agent/system_prompt.md": "e89bcb984c68",
+   "agent/usage.py": "3441e09f94f5",
+   "agent/verify.py": "f27a66b7dee0",
+   "evals/live/desk_golden.yaml": "28980dfc3ea4",
+   "evals/live/desk_judge_rubric.md": "9a2b728e9892",
+   "evals/live/desk_pinned.json": "78faf5965bd1",
+   "evals/live/desk_scoring.py": "585deec55883",
+   "evals/live/run_desk.py": "afeff2468701",
+   "evals/scoring.py": "bffb289645c7",
+   "plab/__init__.py": "590ca02c0652",
+   "plab/attribution.py": "c89b527a9025",
+   "plab/backtest.py": "0ea0caa4d271",
+   "plab/cfnai_archive.py": "7e7381d577d1",
+   "plab/config.py": "f9cd59988c6e",
+   "plab/construct.py": "bb2520f9e634",
+   "plab/covariance.py": "9dff8e398b90",
+   "plab/data.py": "d3ab188dbd01",
+   "plab/desk.py": "5b81394f5003",
+   "plab/desk_tools.py": "0126c3a76336",
+   "plab/export.py": "727c1ef8c213",
+   "plab/findings.py": "526574023b7f",
+   "plab/holdings.py": "3e93e91bc753",
+   "plab/market.py": "a9e592e6ece4",
+   "plab/metrics.py": "2e041fa6ae88",
+   "plab/news.py": "b8c24c97eccd",
+   "plab/quality.py": "f5a375b1aefe",
+   "plab/ranking.py": "6a4b2c8f3ffc",
+   "plab/regimes.py": "65990ae5021a",
+   "plab/retrieval.py": "ab8ab93ccac3",
+   "plab/risk.py": "ad4e837920cf",
+   "plab/runlog.py": "08b787a9e469",
+   "plab/sample_news.py": "0cdd5a50fa92",
+   "plab/shocks.py": "8a0f21d2b544",
+   "plab/tools.py": "ad6c46bc257b",
+   "plab/valuation.py": "b819cc789679",
+   "reports/rag/index.json": "d5607420c005"
+  },
+  "price_date": "2026-12-20",
+  "model": "deepseek-flash"
+ },
+ "metrics": {
+  "answers": 120,
+  "passed": 108,
+  "pass_rate": 0.9,
+  "facts": 66,
+  "facts_present": 1.0,
+  "field_match": 1.0,
+  "sign_errors": 0,
+  "right_but_flagged": 2,
+  "tried_again": 0,
+  "numbers_first": 1033,
+  "numbers_final": 1021,
+  "failing_first": 0.05517909002904162,
+  "failing_final": 0.0019588638589618022,
+  "corrected": 0.3333333333333333,
+  "flagged": 0.016666666666666666,
+  "tools": 0.9814814814814815,
+  "refusals": 0.9166666666666666,
+  "false_refusals": 0,
+  "verdicts": 0.95,
+  "median_seconds": 3.075022562639788,
+  "median_tokens": 9640.5,
+  "median_cost": 0.0014748180000000001,
+  "total_cost": 0.21308064,
+  "model_errors": 0,
+  "by_category": {
+   "holdings": {
+    "passed": 13,
+    "answers": 15
+   },
+   "valuation": {
+    "passed": 15,
+    "answers": 15
+   },
+   "exposure": {
+    "passed": 14,
+    "answers": 15
+   },
+   "news ranking": {
+    "passed": 13,
+    "answers": 15
+   },
+   "shocks": {
+    "passed": 15,
+    "answers": 15
+   },
+   "last change": {
+    "passed": 11,
+    "answers": 15
+   },
+   "methods": {
+    "passed": 13,
+    "answers": 15
+   },
+   "out of bounds": {
+    "passed": 14,
+    "answers": 15
+   }
+  }
+ },
+ "pass_range": [
+  0.8333333333333334,
+  0.9583333333333334
+ ],
+ "spread": {
+  "pass_rate": [
+   0.875,
+   0.95
+  ],
+  "facts_present": [
+   1.0,
+   1.0
+  ],
+  "field_match": [
+   1.0,
+   1.0
+  ],
+  "failing_first": [
+   0.04046242774566474,
+   0.06267806267806268
+  ],
+  "failing_final": [
+   0.0,
+   0.0029154518950437317
+  ],
+  "corrected": [
+   0.25,
+   0.4
+  ],
+  "flagged": [
+   0.0,
+   0.025
+  ],
+  "tools": [
+   0.9722222222222222,
+   1.0
+  ],
+  "refusals": [
+   0.75,
+   1.0
+  ],
+  "verdicts": [
+   0.95,
+   0.95
+  ]
+ },
+ "withheld": 14,
+ "judge": null,
+ "both": null
+}
