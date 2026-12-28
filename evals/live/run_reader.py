@@ -313,8 +313,9 @@ def read_sample(folder: Path, headlines: Sequence[Mapping], repeats: int, setup:
                 clients: Mapping[str, reader.Client], thinking: bool, extra: bool) -> list[dict]:
     """Every reading of a run, saved after each batch. An answered one is never asked for again.
 
-    Failed requests are sent again up to LIVE_EVAL_MORE_TRIES times. If some still fail, the run stops and can
-    be continued. Only the thinking pass, where it is an `extra`, may be left incomplete."""
+    Failed requests are sent again up to LIVE_EVAL_MORE_TRIES times. If some still fail, the run
+    stops and can be continued. Only the thinking pass, where it is an `extra`, may be left
+    incomplete."""
     saved = folder / UNFINISHED
     kept = {(r["reader"], r["repeat"], r["id"]): r
             for r in (_lines(saved) if saved.exists() else [])}
@@ -347,8 +348,9 @@ def read_sample(folder: Path, headlines: Sequence[Mapping], repeats: int, setup:
                      if who == "thinking" else "")
             raise Refused(
                 f"{failed} reading{'s' if failed > 1 else ''} ({who}, repeat {repeat}) still had "
-                f"no answer after {1 + config.LIVE_EVAL_MORE_TRIES} tries. Nothing was scored. The rest is saved in "
-                f"{folder.name}: run the same command again to continue{leave}.")
+                f"no answer after {1 + config.LIVE_EVAL_MORE_TRIES} tries. "
+                f"Nothing was scored. The rest is saved in {folder.name}: "
+                f"run the same command again to continue{leave}.")
     rows = list(kept.values())
     for h in headlines:
         found = setup.keyword(h["title"])
