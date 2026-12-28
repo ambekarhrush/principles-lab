@@ -1,0 +1,699 @@
+{
+ "meta": {
+  "started": "2026-12-28T17:07:01",
+  "half": "held_out",
+  "repeats": 3,
+  "settings": {
+   "model": "thinking on",
+   "plain": "thinking off"
+  },
+  "commit": "6933bce",
+  "model": "deepseek-flash",
+  "rulebook": "856f61f5657a",
+  "uncommitted_code": [],
+  "sample_sha": "cd7da96550fc03dd",
+  "labels_sha": "a9d488409343dc5a",
+  "labellers_sha": "7ab761d39abf3e11",
+  "code_sha": {
+   "evals/live/reader_scoring.py": "9a67d19770e6e691",
+   "evals/live/run_reader.py": "aadc2da421b21b87",
+   "evals/live/keyword_reader.py": "b4d89830cad066eb",
+   "evals/live/sample.py": "37069a84726fb6df",
+   "evals/live/labels.py": "e8a78b1e3c6f9419",
+   "agent/reader.py": "75bfb4043ccc6ce2",
+   "agent/llm.py": "8347ae4263474d23",
+   "agent/reading_rules.md": "af42be8fd75131de",
+   "plab/ranking.py": "6a4b2c8f3ffc9d24",
+   "plab/news.py": "b8c24c97eccd9a04",
+   "plab/shocks.py": "8a0f21d2b544df3d",
+   "plab/config.py": "f9cd59988c6eb2ce"
+  },
+  "seed": 20261228,
+  "resamples": 2000,
+  "price_date": "2026-12-20",
+  "numpy": "2.5.5",
+  "earlier_runs": [],
+  "chosen_on": "reader-development-20261228-164428-c19b285",
+  "extra_pass": true
+ },
+ "readings_sha": "4679d74a3684749e",
+ "results": {
+  "readers": {
+   "keyword": {
+    "metrics": {
+     "important_listed": {
+      "value": 0.478979,
+      "low": 0.219108,
+      "high": 0.882353,
+      "range": "wider of two",
+      "effective": 9.7,
+      "each": [
+       0.478979
+      ],
+      "k": [
+       11
+      ],
+      "n": [
+       16
+      ]
+     },
+     "important_as_important": {
+      "value": 0.391892,
+      "low": 0.160994,
+      "high": 0.75,
+      "range": "wider of two",
+      "effective": 9.7,
+      "each": [
+       0.391892
+      ],
+      "k": [
+       9
+      ],
+      "n": [
+       16
+      ]
+     },
+     "precision": {
+      "value": 0.591245,
+      "low": 0.39384,
+      "high": 0.8051,
+      "range": "wider of two",
+      "effective": 24.5,
+      "each": [
+       0.591245
+      ],
+      "k": [
+       35
+      ],
+      "n": [
+       48
+      ]
+     },
+     "recall": {
+      "value": 0.482448,
+      "low": 0.307729,
+      "high": 0.691776,
+      "range": "wider of two",
+      "effective": 26.8,
+      "each": [
+       0.482448
+      ],
+      "k": [
+       35
+      ],
+      "n": [
+       53
+      ]
+     },
+     "f1": {
+      "value": 0.531335,
+      "low": 0.371759,
+      "high": 0.695721,
+      "range": "resampled",
+      "effective": 36.6,
+      "each": [
+       0.531335
+      ],
+      "k": [
+       35
+      ],
+      "n": [
+       66
+      ]
+     },
+     "market_and_direction": {
+      "value": 0.639671,
+      "low": 0.412281,
+      "high": 0.848994,
+      "range": "wider of two",
+      "effective": 18.1,
+      "each": [
+       0.639671
+      ],
+      "k": [
+       24
+      ],
+      "n": [
+       35
+      ]
+     },
+     "severity_exact": {
+      "value": 0.294253,
+      "low": 0.169027,
+      "high": 0.460808,
+      "range": "wider of two",
+      "effective": 34.4,
+      "each": [
+       0.294253
+      ],
+      "k": [
+       31
+      ],
+      "n": [
+       66
+      ]
+     },
+     "severity_within_one": {
+      "value": 0.865826,
+      "low": 0.714989,
+      "high": 0.967681,
+      "range": "wider of two",
+      "effective": 34.4,
+      "each": [
+       0.865826
+      ],
+      "k": [
+       58
+      ],
+      "n": [
+       66
+      ]
+     }
+    },
+    "wrong_direction": [
+     4
+    ],
+    "no_reading": [
+     0
+    ],
+    "no_reading_on_zero": [
+     0
+    ]
+   },
+   "model": {
+    "metrics": {
+     "important_listed": {
+      "value": 0.934935,
+      "low": 0.631945,
+      "high": 1.0,
+      "range": "wider of two",
+      "effective": 9.7,
+      "each": [
+       1.0,
+       0.804805,
+       1.0
+      ],
+      "k": [
+       16,
+       15,
+       16
+      ],
+      "n": [
+       16,
+       16,
+       16
+      ]
+     },
+     "important_as_important": {
+      "value": 0.92042,
+      "low": 0.614668,
+      "high": 1.0,
+      "range": "wider of two",
+      "effective": 9.7,
+      "each": [
+       1.0,
+       0.761261,
+       1.0
+      ],
+      "k": [
+       16,
+       14,
+       16
+      ],
+      "n": [
+       16,
+       16,
+       16
+      ]
+     },
+     "precision": {
+      "value": 0.90732,
+      "low": 0.73636,
+      "high": 0.982308,
+      "range": "wider of two",
+      "effective": 25.5,
+      "each": [
+       0.878425,
+       0.929599,
+       0.913938
+      ],
+      "k": [
+       48,
+       47,
+       48
+      ],
+      "n": [
+       53,
+       50,
+       53
+      ]
+     },
+     "recall": {
+      "value": 0.708217,
+      "low": 0.519082,
+      "high": 0.88606,
+      "range": "wider of two",
+      "effective": 26.8,
+      "each": [
+       0.700727,
+       0.693795,
+       0.730129
+      ],
+      "k": [
+       48,
+       47,
+       48
+      ],
+      "n": [
+       53,
+       53,
+       53
+      ]
+     },
+     "f1": {
+      "value": 0.795302,
+      "low": 0.667026,
+      "high": 0.908535,
+      "range": "resampled",
+      "effective": 30.5,
+      "each": [
+       0.779578,
+       0.794571,
+       0.811758
+      ],
+      "k": [
+       48,
+       47,
+       48
+      ],
+      "n": [
+       58,
+       56,
+       58
+      ]
+     },
+     "market_and_direction": {
+      "value": 0.912618,
+      "low": 0.734536,
+      "high": 0.97526,
+      "range": "wider of two",
+      "effective": 23.6,
+      "each": [
+       0.878749,
+       0.953271,
+       0.905834
+      ],
+      "k": [
+       41,
+       43,
+       43
+      ],
+      "n": [
+       48,
+       47,
+       48
+      ]
+     },
+     "severity_exact": {
+      "value": 0.572398,
+      "low": 0.393329,
+      "high": 0.743607,
+      "range": "wider of two",
+      "effective": 28.6,
+      "each": [
+       0.557758,
+       0.567021,
+       0.592416
+      ],
+      "k": [
+       44,
+       42,
+       43
+      ],
+      "n": [
+       58,
+       56,
+       58
+      ]
+     },
+     "severity_within_one": {
+      "value": 0.988494,
+      "low": 0.862098,
+      "high": 1.0,
+      "range": "wider of two",
+      "effective": 28.6,
+      "each": [
+       1.0,
+       0.965481,
+       1.0
+      ],
+      "k": [
+       58,
+       55,
+       58
+      ],
+      "n": [
+       58,
+       56,
+       58
+      ]
+     }
+    },
+    "wrong_direction": [
+     0,
+     0,
+     0
+    ],
+    "no_reading": [
+     0,
+     0,
+     0
+    ],
+    "no_reading_on_zero": [
+     0,
+     0,
+     0
+    ]
+   },
+   "plain": {
+    "metrics": {
+     "important_listed": {
+      "value": 1.0,
+      "low": 0.717001,
+      "high": 1.0,
+      "range": "wider of two",
+      "effective": 9.7,
+      "each": [
+       1.0
+      ],
+      "k": [
+       16
+      ],
+      "n": [
+       16
+      ]
+     },
+     "important_as_important": {
+      "value": 0.761261,
+      "low": 0.448788,
+      "high": 1.0,
+      "range": "wider of two",
+      "effective": 9.7,
+      "each": [
+       0.761261
+      ],
+      "k": [
+       14
+      ],
+      "n": [
+       16
+      ]
+     },
+     "precision": {
+      "value": 0.931013,
+      "low": 0.777008,
+      "high": 0.981227,
+      "range": "wider of two",
+      "effective": 28.1,
+      "each": [
+       0.931013
+      ],
+      "k": [
+       46
+      ],
+      "n": [
+       52
+      ]
+     },
+     "recall": {
+      "value": 0.656288,
+      "low": 0.467418,
+      "high": 0.86214,
+      "range": "wider of two",
+      "effective": 26.8,
+      "each": [
+       0.656288
+      ],
+      "k": [
+       46
+      ],
+      "n": [
+       53
+      ]
+     },
+     "f1": {
+      "value": 0.769876,
+      "low": 0.625118,
+      "high": 0.899926,
+      "range": "resampled",
+      "effective": 32.4,
+      "each": [
+       0.769876
+      ],
+      "k": [
+       46
+      ],
+      "n": [
+       59
+      ]
+     },
+     "market_and_direction": {
+      "value": 0.82114,
+      "low": 0.631593,
+      "high": 0.925542,
+      "range": "wider of two",
+      "effective": 24.9,
+      "each": [
+       0.82114
+      ],
+      "k": [
+       35
+      ],
+      "n": [
+       46
+      ]
+     },
+     "severity_exact": {
+      "value": 0.52564,
+      "low": 0.352291,
+      "high": 0.723208,
+      "range": "wider of two",
+      "effective": 29.2,
+      "each": [
+       0.52564
+      ],
+      "k": [
+       40
+      ],
+      "n": [
+       59
+      ]
+     },
+     "severity_within_one": {
+      "value": 1.0,
+      "low": 0.883633,
+      "high": 1.0,
+      "range": "wider of two",
+      "effective": 29.2,
+      "each": [
+       1.0
+      ],
+      "k": [
+       59
+      ],
+      "n": [
+       59
+      ]
+     }
+    },
+    "wrong_direction": [
+     0
+    ],
+    "no_reading": [
+     0
+    ],
+    "no_reading_on_zero": [
+     0
+    ]
+   }
+  },
+  "against_keyword": {
+   "difference": 0.263967,
+   "low": 0.123515,
+   "high": 0.406287,
+   "higher": true,
+   "range_includes_zero": false,
+   "earns_its_cost": true
+  },
+  "plain_missing": null,
+  "plain_less_model": {
+   "difference": -0.025426,
+   "low": -0.106282,
+   "high": 0.042529,
+   "higher": false,
+   "range_includes_zero": true
+  },
+  "repeats": {
+   "all": {
+    "value": 0.949234,
+    "low": 0.894549,
+    "high": 0.978781,
+    "range": "wider of two",
+    "effective": 121.2,
+    "each": [
+     0.949234
+    ],
+    "k": [
+     184
+    ],
+    "n": [
+     200
+    ]
+   },
+   "listed_at_least_once": {
+    "value": 0.655528,
+    "low": 0.470736,
+    "high": 0.836206,
+    "range": "wider of two",
+    "effective": 29.3,
+    "each": [
+     0.655528
+    ],
+    "k": [
+     39
+    ],
+    "n": [
+     55
+    ]
+   }
+  },
+  "filter": {
+   "dropped_groups": {
+    "far": {
+     "population": 19710,
+     "drawn": 50,
+     "listable": {
+      "found": 1,
+      "lost": 394.2,
+      "low": 0.0,
+      "high": 1182.6
+     },
+     "important": {
+      "found": 1,
+      "lost": 394.2,
+      "low": 0.0,
+      "high": 1182.6
+     }
+    },
+    "near miss": {
+     "population": 1982,
+     "drawn": 50,
+     "listable": {
+      "found": 2,
+      "lost": 79.28,
+      "low": 0.0,
+      "high": 198.2
+     },
+     "important": {
+      "found": 0,
+      "lost": 0.0,
+      "low": 0.0,
+      "high": 118.92
+     }
+    },
+    "over cap": {
+     "population": 280,
+     "drawn": 20,
+     "listable": {
+      "found": 2,
+      "lost": 28.0,
+      "low": 0.0,
+      "high": 70.0
+     },
+     "important": {
+      "found": 0,
+      "lost": 0.0,
+      "low": 0.0,
+      "high": 42.0
+     }
+    }
+   },
+   "listable": {
+    "found_kept": 53,
+    "found_lost": 5,
+    "kept": 178.9,
+    "lost": 501.48,
+    "lost_low": 28.0,
+    "lost_high": 1343.52,
+    "recall": 0.262941,
+    "recall_low": 0.039209,
+    "recall_high": 0.857507,
+    "share_lost": 0.737059
+   },
+   "important": {
+    "found_kept": 16,
+    "found_lost": 1,
+    "kept": 33.3,
+    "lost": 394.2,
+    "lost_low": 0.0,
+    "lost_high": 1301.52,
+    "recall": 0.077895,
+    "recall_low": 0.001776,
+    "recall_high": 1.0,
+    "share_lost": 0.922105
+   }
+  },
+  "labelled": {
+   "read": 200,
+   "stories_read": 1058.0,
+   "listable": 53,
+   "important": 16
+  },
+  "label_agreement": {
+   "severity": {
+    "value": 0.959375,
+    "k": 307,
+    "n": 320
+   },
+   "listed": {
+    "value": 0.975,
+    "k": 312,
+    "n": 320
+   },
+   "drivers": {
+    "value": 0.867925,
+    "k": 46,
+    "n": 53
+   },
+   "kappa": 0.914615,
+   "settled": 27,
+   "settled_though_same": 8
+  }
+ },
+ "use": {
+  "model": {
+   "readings": 600,
+   "requests": 600,
+   "refused": 0,
+   "failed": 0,
+   "failed_before": 0,
+   "tokens": 825849,
+   "cost": 0.248949,
+   "median_ms": 1364.95,
+   "slowest_ms": 14612.7,
+   "notes": {}
+  },
+  "plain": {
+   "readings": 200,
+   "requests": 200,
+   "refused": 0,
+   "failed": 0,
+   "failed_before": 0,
+   "tokens": 221126,
+   "cost": 0.022495,
+   "median_ms": 714.55,
+   "slowest_ms": 1346.0,
+   "notes": {}
+  }
+ }
+}
