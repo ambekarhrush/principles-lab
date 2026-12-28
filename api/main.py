@@ -88,7 +88,7 @@ def create_app(
     make_analyst: Callable[[], analyst.Analyst] = default_analyst,
     clock: Callable[[], float] = time.monotonic,
     log_dir: Path = analyst.ANSWERS_DIR,
-    make_desk: Callable[[], live.desk.Desk] = live.desk.Desk,
+    make_desk: Callable[[], live.desk.Desk] = live.with_news,
 ) -> FastAPI:
     app = FastAPI(title="Principles Lab: Ask the portfolio", docs_url=None, redoc_url=None)
     app.add_middleware(CORSMiddleware, allow_origins=list(config.ASK_ALLOWED_ORIGINS),

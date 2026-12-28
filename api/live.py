@@ -20,6 +20,7 @@ from fastapi import APIRouter, Depends, Header, HTTPException
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
 
+from agent import collect
 from plab import config, desk
 from plab.runlog import Emit, Refused
 
@@ -51,7 +52,12 @@ def _own_page_only(origin: str | None = Header(None)) -> None:
         raise HTTPException(403, "This page may not change the portfolio.")
 
 
-def create_router(make_desk: Callable[[], desk.Desk] = desk.Desk) -> APIRouter:
+def with_news() -> desk.Desk:
+    """The dashboard as it runs: it opens on the last headlines read, and can read new ones."""
+    return desk.Desk(saved_news=collect.saved_feed, collect_news=collect.refresh)
+
+
+def create_router(make_desk: Callable[[], desk.Desk] = with_news) -> APIRouter:
     router = APIRouter(prefix="/live")
     state: dict = {}
     loading = threading.Lock()
@@ -85,5 +91,9 @@ def create_router(make_desk: Callable[[], desk.Desk] = desk.Desk) -> APIRouter:
     @router.post("/refresh", dependencies=[Depends(_own_page_only)])
     def refresh() -> StreamingResponse:
         return answer(lambda d, emit: d.refresh(emit))
+
+    @router.post("/news", dependencies=[Depends(_own_page_only)])
+    def news() -> StreamingResponse:
+        return answer(lambda d, emit: d.refresh_news(emit))
 
     return router

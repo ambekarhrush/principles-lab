@@ -8,7 +8,7 @@ import type { News } from "@/lib/news";
 export const API = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
 
 /** Where an action was started, so a refusal can be explained beside it: a holding's id, or: */
-export const ADD = "(add)", TOOLBAR = "(toolbar)";
+export const ADD = "(add)", TOOLBAR = "(toolbar)", NEWS = "(news)";
 export interface Refusal { where: string; reason: string }
 
 /** Why there is no answer. `detail` is the server's own words, if it answered at all. */
@@ -104,6 +104,7 @@ export function useDesk() {
     clearRefusal: () => setRefusal(null),
     setWeight: (holding: string, weight: number, where = holding) => act("/live/weight", where, { holding, weight }),
     refresh: () => act("/live/refresh", TOOLBAR),
+    refreshNews: () => act("/live/news", NEWS),
     reset: () => act("/live/reset", TOOLBAR),
   };
 }

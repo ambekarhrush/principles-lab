@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { affecting, age, fine, movement, moveSize, offsets, shortAge, shortDollars, shortShare, sides, strongestFirst, reasonMoved, type Item, type Move } from "./news";
+import { affecting, age, alsoIn, countsWords, fine, movement, moveSize, offsets, shortAge, shortDollars, shortShare, sides, strongestFirst, reasonMoved, quoted, webLink, type Item, type Move } from "./news";
 
 const item = (over: Partial<Item>): Item => ({ id: "a", rank: 1, previous_rank: null, effects: [], ...over }) as Item;
 
@@ -24,6 +24,47 @@ describe("gains and losses", () => {
   it("names the larger side first", () => {
     expect(sides({ gains: 95_000, losses: -310_000 })).toBe("Losses −$310k, gains +$95k");
     expect(sides({ gains: 95_000, losses: -31_000 })).toBe("Gains +$95k, losses −$31k");
+  });
+});
+
+describe("webLink", () => {
+  it("accepts an ordinary web address and names the site it leads to", () => {
+    expect(webLink("https://www.example.com/a?b=1")).toEqual({ href: "https://www.example.com/a?b=1", site: "example.com" });
+    expect(webLink("http://news.example.org")?.site).toBe("news.example.org");
+  });
+  it("refuses everything else", () => {
+    for (const bad of [null, undefined, "", "example.com/a", "/a", "//example.com", "javascript:alert(1)", " JavaScript:alert(1)",
+      "java\nscript:alert(1)", "data:text/html,<b>x</b>", "file:///etc/hosts", "ftp://example.com", "https://bank.example@evil.example/", "https://:secret@example.com/"]) {
+      expect(webLink(bad)).toBeNull();
+    }
+  });
+  it("shows look-alike letters for what they are", () => {
+    expect(webLink("https://ex\u0430mple.com/")?.site).toMatch(/^xn--/); // a Cyrillic a
+  });
+});
+
+describe("quoted", () => {
+  it("splits the headline around the first place the words occur", () => {
+    expect(quoted("Oil jumps as oil jumps", "jumps")).toEqual(["Oil ", "jumps", " as oil jumps"]);
+    expect(quoted("a.*b", ".*")).toEqual(["a", ".*", "b"]); // words, not a pattern
+  });
+  it("is null when they do not occur word for word", () => {
+    expect(quoted("Oil jumps", "oil jumps")).toBeNull();
+    expect(quoted("Oil jumps", "")).toBeNull();
+  });
+});
+
+describe("counts", () => {
+  const counts = { read: 212, listed: 30, no_effect: 148, set_aside: 0 };
+  it("says in words what was read, listed and shown", () => {
+    expect(countsWords(counts)).toBe("212 stories read, 64 could move a market, 30 shown");
+    expect(countsWords({ ...counts, read: 1212, no_effect: 1145, set_aside: 3 }))
+      .toBe("1,212 stories read, 64 could move a market, 30 shown, 3 set aside");
+    expect(countsWords({ ...counts, set_aside: 1 })).toMatch(/, 1 set aside$/);
+    expect(countsWords({ read: 1, listed: 0, no_effect: 1, set_aside: 0 })).toBe("1 story read, 0 could move a market, 0 shown");
+  });
+  it("mentions other sources only if there are any", () => {
+    expect([undefined, 0, 1, 5].map(alsoIn)).toEqual([null, null, "+1 source", "+5 sources"]);
   });
 });
 

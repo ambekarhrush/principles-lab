@@ -356,6 +356,18 @@ Rules: P14 and P15. Code: `plab/shocks.py`, `plab/ranking.py`.
 
 **Limits.** Links are recent averages, not causes. They are sensitive to the day a week ends on, and weekly slopes are applied to daily moves. The half-life and the building rule are assumed.
 
+## Reading real headlines
+
+Rules: P14 and P16. Code: `plab/news.py`, `agent/reader.py`, `agent/collect.py`. Run it with `make news`, or with the button on the dashboard.
+
+**From file to reading.** Titles come from GDELT's 15-minute files. Each is cleaned of its site's name, then compared with example headlines by a small model on this computer. $\cos(\text{title}, \text{nearest example}) < 0.60$ is dropped, and two titles at 0.90 or more are one story. At most 40 stories from one file are read, each in its own request to `deepseek-flash`, which returns a record: drivers, direction, severity, quote and reason.
+
+**Checks on a record.** Fields and values from fixed lists; the quote in the headline word for word; a company's name in the headline in whole words. A record that fails is asked for once more, then set aside.
+
+**Cost.** Tokens × DeepSeek's peak list price, dated in `plab/config.py`. A request that fails may still be billed, and its cost is not known.
+
+**Limits.** GDELT's time is when it first saw a story. The filter can lose real news, and the reader can misjudge a headline; neither rate is measured until Step D6.
+
 ## AI analyst and tools
 
 Rules in [P11](PRINCIPLES.md#p11-the-ai-explains-it-never-invents); code in `plab/tools.py`, `agent/` and `mcp_server/`; ask with `make ask Q="..."`, serve the tools with `make mcp`. Model: DeepSeek `deepseek-flash`, reasoning at high effort (settings in `plab/config.py`).

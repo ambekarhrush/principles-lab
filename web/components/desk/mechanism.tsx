@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { mainStep, reasonOf, type Run, type Step } from "@/lib/desk";
 import { duration, plural } from "@/lib/format";
+import { ExchangeDialog, ExchangeSummary } from "./exchanges";
 import { KindTag, StatusMark } from "./parts";
 
 export function Mechanism({ run }: { run: Run }) {
@@ -11,6 +12,8 @@ export function Mechanism({ run }: { run: Run }) {
   const [chosen, setChosen] = useState<number | null>(null);
   const open = run.steps.find((s) => s.id === chosen) ?? mainStep(run);
   const reason = reasonOf(run);
+  // The request to a model that is open in full, over the page.
+  const [request, setRequest] = useState<number | null>(null);
 
   // Keep the open step in view when there are more steps than fit. Only the list is scrolled:
   // scrollIntoView would also move the page on a phone.
@@ -55,16 +58,18 @@ export function Mechanism({ run }: { run: Run }) {
               </li>
             ))}
           </ol>
-          <StepRecord step={open} result={open === run.steps.at(-1) ? run.summary : ""} />
+          <StepRecord step={open} result={open === run.steps.at(-1) ? run.summary : ""}
+            show={(at) => { setChosen(open.id); setRequest(at); }} />
         </div>
-      ) : <p className="quiet">This run needed no steps.</p>}
+      ) : reason ? <p className="quiet"><b>Why it stopped:</b> {reason}</p> : <p className="quiet">This run needed no steps.</p>}
+      {open?.exchanges?.length && request !== null ? <ExchangeDialog step={open} first={request} closed={() => setRequest(null)} /> : null}
     </section>
   );
 }
 
 /** What one step worked with and what it checked. The last step also gives the run's outcome
     in full, which the header may have to cut short. */
-function StepRecord({ step, result }: { step: Step; result: string }) {
+function StepRecord({ step, result, show }: { step: Step; result: string; show: (request: number) => void }) {
   const passed = step.checks.filter((c) => c.passed).length;
   return (
     <div className="opened" id="step-record" role="region" aria-label={`Step ${step.id}: ${step.title}`} tabIndex={0}>
@@ -74,8 +79,9 @@ function StepRecord({ step, result }: { step: Step; result: string }) {
       </h3>
       {step.status === "refused" || step.status === "failed" ? <p className="why"><b>Why it stopped:</b> {step.detail}</p> : null}
       {/* In full here, because the list may have to cut it short. */}
-      {step.status === "ok" && step.detail && !result && !step.checks.length ? <p className="why">{step.detail}</p> : null}
+      {step.status === "ok" && step.detail && !result && !step.checks.length && !step.exchanges?.length ? <p className="why">{step.detail}</p> : null}
       {result ? <p className="why"><b>Result:</b> {result}</p> : null}
+      {step.exchanges?.length ? <ExchangeSummary exchanges={step.exchanges} show={show} /> : null}
       {step.facts.length ? (
         <dl className="facts" data-many={step.facts.length > 6 || undefined}>
           {step.facts.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
@@ -92,7 +98,7 @@ function StepRecord({ step, result }: { step: Step; result: string }) {
           ))}
         </ul>
       ) : null}
-      {!step.facts.length && !step.checks.length && !result && !step.detail ? <p className="quiet">{step.status === "running" ? "This step is still running." : "This step recorded no further detail."}</p> : null}
+      {!step.facts.length && !step.checks.length && !step.exchanges?.length && !result && !step.detail ? <p className="quiet">{step.status === "running" ? "This step is still running." : "This step recorded no further detail."}</p> : null}
     </div>
   );
 }

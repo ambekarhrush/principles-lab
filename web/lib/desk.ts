@@ -1,7 +1,9 @@
 // What the dashboard's server sends (plab/desk.py, plab/runlog.py, api/live.py), and the few pure
-// functions the page needs to show it. The news has its own file, news.ts. No portfolio maths here: values, weights and changes are
-// the server's; the page sorts, filters and formats them.
+// functions the page needs to show it. The news has its own file, news.ts, and requests to a model
+// have theirs, exchanges.ts. No portfolio maths here: values, weights and changes are the server's;
+// the page sorts, filters and formats them.
 
+import type { Exchange } from "./exchanges";
 import type { News } from "./news";
 
 export type Kind = "data" | "maths" | "check" | "ai";
@@ -16,6 +18,10 @@ export interface Step {
   ms: number;
   facts: [string, string][];
   checks: { name: string; found: string; passed: boolean }[];
+  /** Only for a step that calls a model: the instructions that every request carried. */
+  prompt?: string;
+  /** One for each request to a model. */
+  exchanges?: Exchange[];
 }
 
 /** One action, as the server recorded it. `ms` and `ai_calls` are null until the run has ended. */
@@ -102,12 +108,13 @@ export function withStep(run: Run | null, line: { action: string; started: strin
 export function reasonOf(run: Run): string | null {
   if (run.status !== "refused" && run.status !== "failed") return null;
   const stopped = run.steps.find((s) => s.status === "refused" || s.status === "failed");
-  return stopped?.detail || "the server did not say why; its log has the detail";
+  return stopped?.detail || run.summary || "the server did not say why; its log has the detail";
 }
 
-/** The step to open first: the one that stopped the run, or else the last one. */
+/** The step to open first: what stopped the run, or else where a model was used, or else the last. */
 export const mainStep = (run: Run): Step | undefined =>
-  run.steps.find((s) => s.status === "refused" || s.status === "failed") ?? run.steps.at(-1);
+  run.steps.find((s) => s.status === "refused" || s.status === "failed")
+  ?? run.steps.find((s) => s.exchanges?.length) ?? run.steps.at(-1);
 
 /**
  * A typed percentage as the share the server expects: "8.5%" -> 0.085. Null if it is not a number.

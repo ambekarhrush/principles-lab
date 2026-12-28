@@ -2,8 +2,8 @@
 // in a chart reads the same as the figure in its title.
 import { describe, expect, it } from "vitest";
 import {
-  bp, cost, dollars, duration, inputValue, label, money, plural, pct, points, ratio, signedDollars, signedPct,
-  signedPoints,
+  bp, cost, count, dollars, duration, inputValue, label, money, plural, pct, points, ratio, signedDollars, signedPct,
+  signedPoints, smallCost,
 } from "./format";
 
 describe("format", () => {
@@ -47,6 +47,14 @@ describe("format", () => {
     expect(plural(1, "brief")).toBe("1 brief");
     expect(plural(3, "brief")).toBe("3 briefs");
     expect(plural(2, "day with no brief", "days with no brief")).toBe("2 days with no brief");
+  });
+
+  it("never rounds the cost of a request down to nothing", () => {
+    expect([0.0021, 0.00021, 0.0214, 0.141, 1.2].map(smallCost)).toEqual(["$0.0021", "$0.0002", "$0.0214", "$0.14", "$1.20"]);
+    expect(smallCost(0.00002)).toBe("<$0.0001");
+    expect(smallCost(0)).toBe("$0");
+    expect(smallCost(null)).toBe("–");
+    expect(count(152340)).toBe("152,340");
   });
 
   it("writes whole dollars with separators and a true minus sign", () => {

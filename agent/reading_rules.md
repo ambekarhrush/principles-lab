@@ -17,17 +17,20 @@ Name at most two drivers. Use a second one only if the headline itself says that
 | emerging | emerging-market shares as a group | shares rise |
 | commodities | oil and broad commodity prices | prices rise |
 | gold | the gold price | price rises |
-| dollar | the US dollar against other currencies | dollar strengthens |
-| india | Indian shares | shares rise |
-| china | Chinese shares | shares rise |
+| dollar | the US dollar against major currencies as a group | dollar strengthens |
+| india | Indian shares as a whole | shares rise |
+| china | Chinese shares as a whole | shares rise |
 | property | US commercial and residential property shares | shares rise |
 | technology | US technology shares as a group | shares rise |
 | crypto | Bitcoin | price rises |
 | company | one named company's shares | shares rise |
 
 - For `company`, also give the company's name. News about one company is `company`, not its sector, unless the headline says the sector or the market moved.
-- News about a country not covered here has no driver, unless the headline names a market in the table.
-- `rates` and `inflation` are about the United States. Another country's rates or prices are severity 0, unless the headline names a market in the table.
+- `rates`, `inflation`, `credit`, `equities`, `property` and `technology` are about the United States. The same news from another country is severity 0, unless the headline says that a market in the table moved.
+- `india` and `china` need news about the whole market or economy. One company, one bank or one sector there is not enough.
+- `emerging` needs news about emerging markets as a group. One country is not enough.
+- `dollar` needs a move against major currencies. Its rate against one smaller currency is severity 0.
+- `crypto` needs news about Bitcoin or the whole market. Another coin or one crypto company is not enough.
 
 ## 2. Which way?
 
@@ -42,7 +45,9 @@ Name at most two drivers. Use a second one only if the headline itself says that
 | 2 | A 1-in-10 day | jumps, slumps, unexpectedly, beats or misses forecasts, new sanctions or tariffs, a surprise decision |
 | 3 | A 1-in-100 day | crashes, plunges by a very large amount, emergency action, a major bank fails, war closes a supply route |
 
-- If the headline gives the size of the move, use the size: for US shares under 1% is 1, from 1% to 4% is 2, over 4% is 3.
+- The table is about one day. A move measured over a week, a month or a year, or since a past date, is already known: severity 0, however large it is.
+- A headline that gives advice, asks what to do or what comes next, or reviews a period is severity 0, even if it mentions a move.
+- If the headline gives the size of a one-day move, use the size: for US shares under 1% is 1, from 1% to 4% is 2, over 4% is 3.
 - Between two levels, choose the lower one.
 - A dramatic tone is not evidence. The words must describe a market move, or an event that would cause one.
 

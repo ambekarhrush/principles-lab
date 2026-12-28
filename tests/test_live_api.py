@@ -7,7 +7,7 @@ from fastapi.testclient import TestClient
 
 from api import main
 from plab.data import ValidationError
-from tests.test_desk import Clock, make_desk, quotes
+from tests.test_desk import Clock, live_feed, make_desk, quotes
 
 
 def client_for(make, tmp_path):
@@ -79,3 +79,16 @@ def test_an_unexpected_error_is_not_sent_to_the_page(tmp_path):
     text = client_for(lambda: make_desk(Clock(), broken), tmp_path).post("/live/refresh").text
     assert "abc-secret" not in text
     assert json.loads(text.splitlines()[-1])["run"]["status"] == "failed"
+
+
+def test_a_news_refresh_streams_and_is_closed_to_other_websites(tmp_path):
+    def read(run):
+        with run.step("Look for new files", "data") as step:
+            step.detail = "1 to fetch"
+        return live_feed()
+
+    c = client_for(lambda: make_desk(Clock(), collect_news=read), tmp_path)
+    assert c.post("/live/news", headers={"Origin": "https://example.com"}).status_code == 403
+    sent = lines(c.post("/live/news"))
+    assert sent[0]["step"]["title"] == "Look for new files"
+    assert sent[-1]["news"]["source"] == "live" and sent[-1]["run"]["status"] == "ok"

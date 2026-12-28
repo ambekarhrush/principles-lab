@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from datetime import datetime, timedelta
 
-from plab.ranking import Headline, Reading
+from plab.ranking import Feed, Headline, Reading
 from plab.shocks import Driver
 
 LABEL = "Invented headlines"
@@ -92,3 +92,7 @@ def headlines(opened: datetime) -> tuple[Headline, ...]:
                  Reading(drivers, severity, quote, reason, "Written by hand"), invented=True)
         for name, age, text, drivers, severity, quote, reason in _ROWS
     )
+
+
+def feed(opened: datetime) -> Feed:
+    return Feed(headlines(opened), opened, "sample", LABEL, NOTE)

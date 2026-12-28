@@ -1,7 +1,10 @@
 // The dashboard in a browser, against test data: no Python server is needed (see live.fixture.ts).
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
-import { BECAUSE, EDIT_NEWS_STREAM, EDIT_STREAM, OPENED, OPENED_NEWS, REASON, REFUSED_STREAM } from "./live.fixture";
+import {
+  BECAUSE, EDIT_NEWS_STREAM, EDIT_STREAM, HOSTILE, LIVE_NEWS_STREAM, NEWS_REASON, OLD_NEWS_STREAM, OPENED, OPENED_NEWS, REASON,
+  REFUSED_NEWS_STREAM, REFUSED_STREAM, RULES,
+} from "./live.fixture";
 
 const isApi = (url: URL) => url.port !== "3100" && url.pathname.startsWith("/live");
 
@@ -199,8 +202,9 @@ test("a headline opens why it has its rank and marks its holdings; Esc goes back
   await page.keyboard.press("Enter");
   await expect(why(page).getByRole("heading", { level: 2 })).toHaveText("Why this is number 2");
   await expect(page.getByRole("button", { name: "All news" })).toBeFocused();
-  for (const text of ["invented", "“headline two”", "a 1-in-100 day", "+0.16 points", "Direct", "−1.6%", "Measured",
+  for (const text of ["invented", "a 1-in-100 day", "+0.16 points", "Direct", "−1.6%", "Measured",
     "−$310,000", "+$95,000", "−$215,000", "21.500%", "× 0.50", "10.750%"]) await expect(why(page)).toContainText(text);
+  await expect(why(page).locator("blockquote mark")).toHaveText("headline two"); // the quote, inside its headline
   await expect(hits(page)).toHaveText(["Test beta", "Test put"]);
   await expect(row(page, "Test beta")).toContainText("−$310k");
   await expect(mechanism(page)).toBeVisible();
@@ -239,3 +243,170 @@ test("passes an axe check with the news, and with an explanation open", async ({
   await expect(why(page)).toContainText("t = −3.1");
   expect(await axe(page)).toEqual([]);
 });
+
+// --- real headlines, and the requests to the model -----------------------------------------------
+
+/** The page with invented news, then `stream` in answer to "Refresh news" once `answer` is called. */
+async function serveNews(page: Page, stream: string) {
+  let answer = () => {};
+  const asked = new Promise<void>((done) => { answer = done; });
+  const posted: string[] = [];
+  await serve(page, true);
+  await page.route((url) => isApi(url) && url.pathname !== "/live", async (route) => {
+    posted.push(new URL(route.request().url()).pathname);
+    await asked;
+    await route.fulfill({ contentType: "application/x-ndjson", headers: { "Access-Control-Allow-Origin": "*" }, body: stream });
+  });
+  return { answer, posted };
+}
+async function refreshNews(page: Page, stream = LIVE_NEWS_STREAM) {
+  const { answer } = await serveNews(page, stream);
+  answer();
+  await page.getByRole("button", { name: "Refresh news" }).click();
+}
+const requests = (page: Page) => page.getByRole("dialog", { name: "What the model was sent, and what came back" });
+const noSideways = async (page: Page) =>
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
+
+test("refreshing the news shows it is running, blocks other actions, then lists real headlines", async ({ page }) => {
+  const { answer, posted } = await serveNews(page, LIVE_NEWS_STREAM);
+  await page.getByRole("button", { name: "Refresh news" }).click();
+  const working = page.getByRole("button", { name: "Reading news" });
+  await expect(working).toHaveAttribute("aria-disabled", "true");
+  await expect(working).toBeFocused();
+  // Forced, because Playwright itself waits for a blocked button.
+  await page.getByRole("button", { name: "Refresh prices" }).click({ force: true });
+  await working.click({ force: true });
+  answer();
+  await expect(stories(page).getByRole("button")).toHaveText([/headline five/, /onerror/, /headline six/]);
+  expect(posted).toEqual(["/live/news"]);
+
+  const first = stories(page).first();
+  for (const text of ["wire.example", "seen 2h ago", "+5 sources"]) await expect(first).toContainText(text);
+  await expect(stories(page).nth(1)).not.toContainText("+");
+  await expect(newsPanel(page).locator(".tag.fake, .label, .moved")).toHaveCount(0);
+  await expect(newsPanel(page)).toContainText("212 stories read, 64 could move a market, 3 shown, 2 set aside.");
+  await expect(newsPanel(page).getByRole("link")).toHaveAttribute("href", "https://credit.example/");
+});
+
+test("a refused news refresh gives the reason and keeps the headlines", async ({ page }) => {
+  await refreshNews(page, REFUSED_NEWS_STREAM);
+  await expect(page.locator(".notice.bad")).toContainText(`Nothing was changed. ${NEWS_REASON}`);
+  await expect(mechanism(page)).toContainText("Refused");
+  await expect(stories(page).first()).toContainText("headline one");
+  await expect(page.getByRole("button", { name: "Refresh news" })).toHaveAttribute("aria-disabled", "false");
+});
+
+test("a real headline names its reader and links to its article; the title does not leave the page", async ({ page }) => {
+  await refreshNews(page);
+  await stories(page).first().getByRole("button").click();
+  await expect(why(page)).toContainText("first seen by GDELT 2 hours ago, +5 sources");
+  await expect(why(page)).toContainText("Read by test-model");
+  await expect(why(page).locator("mark")).toHaveText("headline five");
+  const link = why(page).getByRole("link", { name: /Article on wire\.example/ });
+  await expect(link).toHaveAttribute("href", "https://www.wire.example/five");
+  await expect(link).toHaveAttribute("target", "_blank");
+  await expect(link).toHaveAttribute("rel", "noopener noreferrer nofollow");
+  expect(page.context().pages()).toHaveLength(1);
+});
+
+test("a hostile title stays text and a script link is left out", async ({ page }) => {
+  const dialogs: string[] = [];
+  page.on("dialog", (d) => { dialogs.push(d.message()); void d.dismiss(); });
+  await refreshNews(page);
+  await stories(page).nth(1).getByRole("button").click();
+  await expect(why(page).locator(".told")).toHaveText(HOSTILE);
+  await expect(why(page)).toContainText("Its link is not an ordinary web address");
+  await expect(why(page).getByRole("link")).toHaveCount(0);
+  await expect(why(page).locator("blockquote")).toHaveText("“not in it”"); // not in the headline, so shown on its own
+  await mechanism(page).getByRole("button", { name: /onerror/ }).click();
+  await expect(requests(page).getByRole("heading", { level: 3 })).toHaveText(HOSTILE);
+  await expect(page.locator("img, a[href^='javascript']")).toHaveCount(0);
+  expect(dialogs).toEqual([]);
+});
+
+test("shows each request to the model in full, by keyboard, and Esc gives the focus back", async ({ page }) => {
+  await refreshNews(page);
+  const panel = page.locator("#step-record"); // the reading is open without a click
+  await expect(panel).toContainText("sent the rules and one headline at a time, never the portfolio");
+  await expect(panel).toContainText("8 requests, 7 accepted, 11,864 tokens, $0.0015");
+  await expect(mechanism(page)).toContainText("AI calls:8");
+
+  await stories(page).first().getByRole("button").click(); // a card is open behind the dialog
+  const opener = panel.getByRole("button", { name: /headline five/ });
+  await opener.focus();
+  await page.keyboard.press("Enter");
+  const box = requests(page);
+  await expect(box.getByRole("button", { name: /headline five/ })).toBeFocused();
+  await expect(box.locator("pre")).toHaveText(['{"headline":"Test headline five"}', /"severity": 2,\n {2}"drivers": \[\n/]);
+  await expect(box).toContainText("✓ AcceptedEvery field has an allowed value");
+
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("ArrowDown");
+  await expect(box.getByRole("button", { name: /^Not accepted: Test headline six/ })).toBeFocused();
+  await expect(box.getByRole("heading", { level: 3 })).toHaveText("Test headline six");
+  await expect(box).toContainText("✕ Not accepted" + "the quote is not in the headline");
+  await expect(box.locator("pre").last()).toHaveText("Sorry, <b>no</b> record.");
+  await expect(box).toContainText("<$0.0001");
+
+  await page.keyboard.press("ArrowDown");
+  await expect(box.locator(".pair")).toContainText("Second try: added to the first request and its answer");
+
+  await page.keyboard.press("Escape");
+  await expect(box).toHaveCount(0);
+  await expect(opener).toBeFocused();
+  await expect(why(page)).toBeVisible(); // Esc closed one thing, not two
+});
+
+test("lists only what was not accepted, and shows the full instructions", async ({ page }) => {
+  await refreshNews(page);
+  await page.getByRole("button", { name: "See them in full" }).click();
+  const box = requests(page);
+  await expect(box.getByRole("listitem")).toHaveCount(8);
+  await box.getByRole("button", { name: "Not accepted 1" }).click();
+  await expect(box.getByRole("listitem")).toHaveCount(1);
+  await expect(box.getByRole("heading", { level: 3 })).toHaveText("Test headline six");
+  await box.getByRole("button", { name: /^Show all [\d,]+ characters/ }).click();
+  expect(await box.getByRole("region", { name: "Instructions" }).textContent()).toBe(RULES);
+  await box.getByRole("button", { name: "Close" }).click();
+  await expect(box).toHaveCount(0);
+});
+
+test("real headlines without the newer fields still work", async ({ page }) => {
+  await refreshNews(page, OLD_NEWS_STREAM);
+  await expect(stories(page)).toHaveCount(3);
+  await expect(newsPanel(page)).toContainText("Real headlines. Test note");
+  await expect(newsPanel(page)).not.toContainText("stories read");
+  await stories(page).first().getByRole("button").click();
+  await expect(why(page).getByRole("link")).toHaveCount(0);
+  await expect(mechanism(page)).toContainText("Rank the test headlines");
+});
+
+test("real headlines, their explanation and the requests pass an axe check", async ({ page }, info) => {
+  test.skip(info.project.name !== "desktop", "the dashboard is made for a laptop or a projector");
+  await refreshNews(page);
+  await expect(stories(page).first()).toContainText("headline five");
+  expect(await axe(page)).toEqual([]);
+  await stories(page).first().getByRole("button").click();
+  await page.getByRole("button", { name: "See them in full" }).click();
+  await requests(page).getByRole("button", { name: /^Show all/ }).click();
+  expect(await axe(page)).toEqual([]);
+});
+
+for (const width of [375, 1280, 1440, 1920]) {
+  test(`nothing scrolls sideways at ${width}, even with unbroken text`, async ({ page }, info) => {
+    test.skip(info.project.name !== "desktop", "sets its own width");
+    await page.setViewportSize({ width, height: 900 });
+    await refreshNews(page);
+    await expect(stories(page).first()).toContainText("headline five");
+    await noSideways(page);
+    expect(await page.locator(".stories").evaluate((e) => e.scrollWidth <= e.clientWidth)).toBe(true);
+    await stories(page).nth(1).getByRole("button").click();
+    await noSideways(page);
+    await mechanism(page).getByRole("button", { name: /onerror/ }).click();
+    await noSideways(page);
+    for (const part of [".requests", ".requests .one", ".requests .all ol"]) {
+      expect(await page.locator(part).evaluate((e) => e.scrollWidth <= e.clientWidth), part).toBe(true);
+    }
+  });
+}

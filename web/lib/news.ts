@@ -1,6 +1,6 @@
 // The ranked news as the server sends it (P14, P15), and the pure functions that put it in words.
 // No portfolio maths here: effects, scores and ranks are the server's.
-import { pct, signedPct } from "./format";
+import { count, pct, plural, signedPct } from "./format";
 
 export interface Move {
   input: string;
@@ -20,6 +20,11 @@ export interface Item {
   previous_rank: number | null;
   headline: string;
   source: string;
+  /** The article. Outside text: only ever used through webLink. */
+  url?: string | null;
+  /** How many other sources carried the same story. */
+  also?: number;
+  /** For a real headline, when GDELT first saw it, which is not when it was published. */
   published: string;
   age_hours: number;
   invented: boolean;
@@ -40,14 +45,50 @@ export interface Item {
   because: { id: string | null; name: string | null; before: number; after: number; text: string } | null;
 }
 
+/** Stories read by the model. `listed` is how many are shown, `set_aside` how many could not be used. */
+export interface Counts { read: number; listed: number; no_effect: number; set_aside: number }
+
 export interface News {
   source: "sample" | "live";
   label: string;
   note: string;
   as_of: string;
   half_life_hours: number;
+  counts?: Counts | null;
+  credit?: { text: string; url: string } | null;
   items: Item[];
 }
+
+/**
+ * A link that came with outside text, if it is an ordinary web address, and the site it leads to.
+ * Null for anything else, such as "javascript:" or an address with a name and password in it. The
+ * site is read from the address itself, so it cannot claim to be another one.
+ */
+export function webLink(url: string | null | undefined): { href: string; site: string } | null {
+  if (!url || !URL.canParse(url)) return null;
+  const { protocol, username, password, hostname, href } = new URL(url);
+  if (!["http:", "https:"].includes(protocol) || username || password) return null;
+  return { href, site: hostname.replace(/^www\./, "") };
+}
+
+/** Split a headline around the words quoted from it. Null if they are not in it word for word. */
+export function quoted(headline: string, quote: string): [before: string, quote: string, after: string] | null {
+  const at = quote ? headline.indexOf(quote) : -1;
+  return at < 0 ? null : [headline.slice(0, at), quote, headline.slice(at + quote.length)];
+}
+
+/** "212 stories read, 64 could move a market, 30 shown" */
+export function countsWords({ read, listed, no_effect, set_aside }: Counts): string {
+  return [
+    `${count(read)} ${read === 1 ? "story" : "stories"} read`,
+    `${count(read - no_effect - set_aside)} could move a market`,
+    `${count(listed)} shown`,
+    ...(set_aside ? [`${count(set_aside)} set aside`] : []),
+  ].join(", ");
+}
+
+/** "+5 sources": how many others carried the same story. Null if none did. */
+export const alsoIn = (also: number | undefined): string | null => also ? `+${plural(also, "source")}` : null;
 
 /** How far a headline moved in the last action: a mark to see and words to hear. Null if it stayed. */
 export function movement(item: Pick<Item, "rank" | "previous_rank">): { mark: string; words: string } | null {

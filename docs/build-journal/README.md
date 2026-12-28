@@ -27,7 +27,8 @@ Each entry answers the same five questions so a reader can follow the reasoning,
 | 12 | [Document search, run 5 and the notes](12-document-search.md) | Built and evaluated (101 of 105); public since 2026-12-21 |
 | 13 | [The live portfolio and its valuations](13-live-portfolio.md) | Built on the branch `triage` |
 | 14 | [The dashboard and its mechanism panel](14-dashboard.md) | Built on the branch `triage` |
-| 15 | [Ranking the news against the portfolio](15-news-ranking.md) | Built on the branch `triage`, with invented headlines; real news is next |
+| 15 | [Ranking the news against the portfolio](15-news-ranking.md) | Built on the branch `triage`, with invented headlines |
+| 16 | [Real headlines, read by a model](16-real-headlines.md) | Built and run live on the branch `triage`; the reader's accuracy is not measured yet |
 
 The agent harness used to build it, and a log of what the agent got wrong and how it was corrected, is in [HARNESS.md](HARNESS.md).
 

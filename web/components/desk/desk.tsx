@@ -10,7 +10,7 @@ import { headlineButton, NEWS_FILTER, NewsList } from "./news-list";
 import { NewsWhy } from "./news-why";
 import { NoServer } from "./no-server";
 import { TopStrip } from "./top-strip";
-import { TOOLBAR, useDesk } from "./use-desk";
+import { NEWS, TOOLBAR, useDesk } from "./use-desk";
 import { ValuationCard } from "./valuation-card";
 
 /** What is open over the news: how a holding is valued, or why a headline has its rank. */
@@ -92,7 +92,7 @@ export function Desk() {
             {trouble.answered ? null : <>Start it again with <code>make dashboard</code>. </>}<button onClick={desk.load}>Try again</button>
           </p>
         ) : null}
-        {refusal?.where === TOOLBAR ? (
+        {refusal?.where === TOOLBAR || refusal?.where === NEWS ? (
           <p className="notice bad"><b>Nothing was changed.</b> {refusal.reason} <button onClick={desk.clearRefusal}>Close</button></p>
         ) : null}
         {portfolio.warnings.map((w) => <p className="notice" key={w}><b>Old data.</b> {w}</p>)}
@@ -111,6 +111,7 @@ export function Desk() {
         <div className="side">
           {news ? (
             <NewsList news={news} only={only} clearOnly={() => setNewsFor(null)} covered={!!(story || card)}
+              busy={busy} refresh={desk.refreshNews}
               open={(id) => { stopEditing(); setOpen({ kind: "headline", id }); }} />
           ) : null}
           {news && story ? <NewsWhy key={story.id} item={story} news={news} close={close} /> : null}

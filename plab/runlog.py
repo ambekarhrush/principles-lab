@@ -84,6 +84,11 @@ class Run:
         if self.status == "running":
             self.status = "failed"
 
+    def refuse(self, reason: str) -> None:
+        """Keep the reason when no step has it, because the run was refused outside every step."""
+        if self.status == "running":
+            self.summary, self.status = reason, "refused"
+
     def finish(self, summary: str) -> None:
         self.summary, self.status = summary, "ok"
 

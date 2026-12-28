@@ -1,6 +1,7 @@
 // TEST DATA for e2e/live.spec.ts. Round, made-up figures in the shape api/live.py sends; every name
 // says "Test". The real server is not needed, and nothing here is ever shown by the app itself.
 import type { Item, News } from "../lib/news";
+import type { Exchange } from "../lib/exchanges";
 import type { Holding, Line, Payload, Portfolio, Run, Step } from "../lib/desk";
 
 const holding = (id: string, name: string, asset_class: string, weight: number, over: Partial<Holding> = {}): Holding => ({
@@ -66,7 +67,7 @@ const REFUSED: Payload = {
 function stream(payload: Payload): string {
   const { action, started, steps } = payload.run;
   const lines: Line[] = steps.flatMap((s) => [
-    { type: "step", action, started, step: { ...s, status: "running", detail: "", ms: 0, facts: [], checks: [] } },
+    { type: "step", action, started, step: { ...s, status: "running", detail: "", ms: 0, facts: [], checks: [], exchanges: s.exchanges && [] } },
     { type: "step", action, started, step: s },
   ]);
   return [...lines, { type: "done", ...payload }].map((l) => JSON.stringify(l) + "\n").join("");
@@ -113,4 +114,52 @@ export const EDIT_NEWS_STREAM = stream({
     headline("one", 2, -100_000, { previous_rank: 1, because: { id: "alpha", name: "Test alpha", before: -400_000, after: -100_000, text: BECAUSE } }),
     headline("three", 3, 50_000, { previous_rank: 3 }),
   ]),
+});
+
+// --- real headlines, read by a model. Still test data: every site is under .example, which cannot exist.
+export const HOSTILE = "<img src=x onerror=alert(1)> Test shares slump " + "x".repeat(300);
+export const RULES = "# Test rulebook\n\n" + "Judge only the words of the headline. ".repeat(130);
+export const NEWS_REASON = "there is no key for the test model";
+
+const real = (id: string, rank: number, net: number, over: Partial<Item> = {}): Item => headline(id, rank, net, {
+  invented: false, source: "wire.example", url: `https://www.wire.example/${id}`, also: 0, age_hours: 2, read_by: "test-model", ...over,
+});
+const exchange = (title: string, over: Partial<Exchange> = {}): Exchange => ({
+  title, sent: JSON.stringify({ headline: title }), ok: true, note: "", ms: 812, tokens: 1483, cost: 0.00021,
+  received: '{"reason": "Test reason.", "quote": "headline", "severity": 2, "drivers": [{"driver": "rates", "direction": "up"}]}', ...over,
+});
+const readStep = step(2, "Read the test stories", {
+  kind: "ai", ms: 9100, detail: "8 requests", facts: [["Test model", "test-model"]], prompt: RULES,
+  exchanges: [
+    exchange("Test headline five"), exchange(HOSTILE),
+    exchange("Test headline six", { ok: false, note: "the quote is not in the headline", received: "Sorry, <b>no</b> record.", cost: 0.00002 }),
+    exchange("Test headline six", { sent: "That record was refused. Test second try." }),
+    ...["seven", "eight", "nine", "ten"].map((n) => exchange(`Test headline ${n}`)),
+  ],
+});
+const LIVE: Payload = {
+  run: run("Refresh the test news", [step(1, "Fetch test files", { kind: "data" }), readStep, step(3, "Rank the test headlines")],
+    { summary: "3 test headlines ranked", ms: 9200, ai_calls: 8 }),
+  portfolio: OPENED.portfolio,
+  news: {
+    ...news([
+      real("five", 1, -300_000, { also: 5 }),
+      real("hostile", 2, -200_000, { headline: HOSTILE, quote: "not in it", url: "javascript:alert(1)", source: "y".repeat(120) }),
+      real("six", 3, 40_000, { url: null, also: 1 }),
+    ]),
+    source: "live", label: "Real headlines", note: "Test note: first seen in the last day.",
+    counts: { read: 212, listed: 3, no_effect: 146, set_aside: 2 },
+    credit: { text: "The test project", url: "https://credit.example/" },
+  },
+};
+export const LIVE_NEWS_STREAM = stream(LIVE);
+export const REFUSED_NEWS_STREAM = stream({
+  ...OPENED_NEWS, run: run("Refresh the test news", [step(1, "Fetch test files", { kind: "data", status: "refused", detail: NEWS_REASON })], { status: "refused" }),
+});
+
+/** Real headlines without any of the newer fields, as an older server would send them. */
+const old = (s: Step): Step => ({ ...s, prompt: undefined, exchanges: undefined }); // undefined is left out of JSON
+export const OLD_NEWS_STREAM = stream({
+  ...LIVE, run: { ...LIVE.run, steps: LIVE.run.steps.map(old) },
+  news: { ...LIVE.news!, counts: undefined, credit: undefined, items: LIVE.news!.items.map((i) => ({ ...i, url: undefined, also: undefined })) },
 });

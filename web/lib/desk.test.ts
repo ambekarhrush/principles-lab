@@ -22,11 +22,19 @@ describe("a run", () => {
   it("gives the reason and opens the step that stopped it", () => {
     const refused = run({ status: "refused", steps: [step(1, { status: "refused", detail: "not enough cash" })] });
     expect(reasonOf(refused)).toBe("not enough cash");
+    expect(reasonOf({ ...refused, steps: [], summary: "no news reader" })).toBe("no news reader");
     expect(mainStep(refused)?.id).toBe(1);
     const ok = run({ steps: [step(1), step(2)] });
     expect(reasonOf(ok)).toBeNull();
     expect(mainStep(ok)?.id).toBe(2);
     expect(mainStep(run({}))).toBeUndefined();
+  });
+
+  it("opens the step that used a model, unless something stopped the run", () => {
+    const read = step(1, { exchanges: [{ title: "", sent: "", received: "", ok: true, note: "", ms: 1, tokens: 1, cost: 0 }] });
+    expect(mainStep(run({ steps: [read, step(2)] }))?.id).toBe(1);
+    expect(mainStep(run({ steps: [step(1, { exchanges: [] }), step(2)] }))?.id).toBe(2);
+    expect(mainStep(run({ status: "refused", steps: [read, step(2, { status: "refused" })] }))?.id).toBe(2);
   });
 });
 

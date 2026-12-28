@@ -57,10 +57,29 @@ class DeepSeek:
         }
         if tools:
             body["tools"] = tools
+        return self._send(body, config.LLM_TIMEOUT_SECONDS)
+
+    def record(self, messages: list[dict]) -> dict:
+        """One reply as a JSON object: no tools, no thinking, as repeatable as the API allows.
+
+        DeepSeek's documentation (read 2026-12-28) promises JSON, not a particular shape, and
+        says the content can be blank, so the caller must check what comes back.
+        """
+        return self._send({
+            "model": config.LLM_MODEL,
+            "messages": messages,
+            "max_tokens": config.READ_MAX_TOKENS,
+            "thinking": {"type": "disabled"},
+            "temperature": 0,
+            "response_format": {"type": "json_object"},
+            "stream": False,
+        }, config.READ_TIMEOUT_SECONDS)
+
+    def _send(self, body: dict, timeout: float) -> dict:
         url = f"{config.LLM_BASE_URL}/chat/completions"
         headers = {"Authorization": f"Bearer {self._key}"}
         try:
-            reply = self._post(url, headers, body, config.LLM_TIMEOUT_SECONDS)
+            reply = self._post(url, headers, body, timeout)
         except urllib.error.HTTPError as exc:
             detail = exc.read().decode(errors="replace")[:500]
             raise LLMError(self._scrub(f"HTTP {exc.code} from the model API: {detail}")) from None

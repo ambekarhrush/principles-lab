@@ -8,12 +8,12 @@ import json
 import time
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import replace
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, timedelta
 
 import pandas as pd
 import pytest
 
-from plab import config, desk, market
+from plab import config, desk, market, sample_news
 from plab.data import DownloadError
 from plab.runlog import Run
 from plab.shocks import Link
@@ -604,8 +604,9 @@ def test_a_wrong_effect_or_quote_is_caught_and_nothing_changes(d, monkeypatch):
                   lambda *a: {h: x + (h == "gold") for h, x in real(*a).items()})
         with pytest.raises(desk.EditRefused, match="Listed holdings"):
             d.set_weight("office", 0.03)
-    first, *rest = d.headlines
-    d.headlines = (replace(first, reading=replace(first.reading, quote="never said")), *rest)
+    first, *rest = d.feed.headlines
+    bad = replace(first, reading=replace(first.reading, quote="never said"))
+    d.feed = replace(d.feed, headlines=(bad, *rest))
     with pytest.raises(desk.EditRefused, match="Every record"):
         d.set_weight("office", 0.03)
     after = d.latest()
@@ -629,16 +630,19 @@ def test_a_wrong_score_or_order_is_caught(d, monkeypatch):
             d.set_weight("office", 0.03)
 
 
-def test_a_shock_no_price_can_take_is_refused_without_the_inner_message(d):
+def test_a_shock_no_price_can_take_sets_the_story_aside_and_not_the_edit(d):
     d.shocks = replace(d.shocks, sizes=d.shocks.sizes | {"equities": (1.0, 1.0, 1.5)})
-    with pytest.raises(desk.EditRefused, match="could not be ranked") as refused:
-        d.set_weight("office", 0.03)
-    assert "SPY" not in str(refused.value)
+    d.set_weight("office", 0.03)
+    # Two invented headlines are about US shares: one at severity 3 (-150%), one at 2 (-100%)
+    assert d.news.aside == ("shares-slide", "stagflation")
+    assert not {"shares-slide", "stagflation"} & news(d).keys() and len(news(d)) == 14
+    assert dict(d.runs[-1].steps[-2].facts)["Set aside, no price could take the move"] == "2"
 
 
 def test_a_malformed_record_is_refused_before_it_is_priced(d):
-    first, *rest = d.headlines
-    d.headlines = (replace(first, reading=replace(first.reading, severity=1.0)), *rest)
+    first, *rest = d.feed.headlines
+    bad = replace(first, reading=replace(first.reading, severity=1.0))
+    d.feed = replace(d.feed, headlines=(bad, *rest))
     with pytest.raises(desk.EditRefused, match="Every record"):
         d.set_weight("office", 0.03)
     assert d.runs[-1].steps[-1].title == "Check the records"
@@ -657,3 +661,108 @@ def test_ages_are_measured_from_the_opening_and_the_facts_are_right(clock):
     assert news(d)["shares-slide"]["age_hours"] == 1
     moved = sum(i["previous_rank"] != i["rank"] for i in news(d).values())
     assert dict(d.runs[-1].steps[-2].facts)["Changed place"] == str(moved)
+
+
+# --- real headlines (Step D4) ----------------------------------------
+
+
+def live_feed(hours=0, count=3):
+    """Made-up stories in the shape that reading real ones gives."""
+    at = datetime(2026, 12, 28, 15, tzinfo=UTC)
+    some = tuple(replace(h, invented=False, url=f"https://example.com/{h.id}", also=n)
+                 for n, h in enumerate(sample_news.headlines(at)[:count]))
+    return desk.ranking.Feed(some, at + timedelta(hours=hours), "live", "Real headlines", "Note",
+                             {"read": 9, "no_effect": 5, "set_aside": 1},
+                             {"text": "GDELT", "url": "https://www.gdeltproject.org/"})
+
+
+def test_a_news_refresh_ranks_the_new_stories_and_leaves_the_portfolio(clock):
+    d = make_desk(clock, collect_news=lambda run: live_feed())
+    before = d.latest()
+    d.set_weight("gold", 0.07)
+    edited = d.view()
+    d.refresh_news()
+    after = d.latest()
+    assert before["news"]["source"] == "sample" and after["news"]["source"] == "live"
+    assert before["news"]["counts"] is None and before["news"]["credit"] is None
+    assert after["portfolio"] == edited
+    assert after["news"]["counts"] == {"read": 9, "no_effect": 5, "set_aside": 1, "listed": 3}
+    assert after["news"]["credit"]["url"].startswith("https://www.gdeltproject.org")
+    shares = next(i for i in after["news"]["items"] if i["id"] == "shares-slide")
+    assert (shares["url"], shares["also"]) == ("https://example.com/shares-slide", 1)
+    assert not shares["invented"]
+    assert all(i["previous_rank"] is None for i in after["news"]["items"])
+    # The next edit is compared with the refreshed order again
+    d.set_weight("office", 0.0)
+    assert all(i["previous_rank"] for i in d.latest()["news"]["items"])
+
+
+def test_the_dashboard_opens_on_the_last_headlines_read(clock):
+    d = make_desk(clock, saved_news=lambda: live_feed(hours=2))
+    shown = d.latest()["news"]
+    assert shown["source"] == "live" and shown["as_of"] == "2026-12-28T17:00:00+00:00"
+    assert news(d)["shares-slide"]["age_hours"] == 3  # one hour old, saved two hours later
+
+
+def test_a_refused_news_refresh_changes_nothing(clock):
+    def refuse(run):
+        with run.step("Look for new files", "data"):
+            raise desk.EditRefused("GDELT could not be reached")
+
+    d = make_desk(clock, collect_news=refuse)
+    before = d.latest()
+    after = d.perform(d.refresh_news)
+    assert after["run"]["status"] == "refused"
+    assert (after["news"], after["portfolio"]) == (before["news"], before["portfolio"])
+    with pytest.raises(desk.EditRefused, match="news reader"):
+        make_desk(clock).refresh_news()
+
+
+def test_no_story_with_a_market_effect_is_not_an_error(clock):
+    d = make_desk(clock, collect_news=lambda run: live_feed(count=0))
+    d.refresh_news()
+    assert d.latest()["news"]["items"] == []
+    d.set_weight("gold", 0.07)
+
+
+def test_only_the_first_stories_are_listed_and_counted(clock, monkeypatch):
+    monkeypatch.setattr(config, "NEWS_SHOWN", 5)
+    d = make_desk(clock)
+    d.set_weight("microsoft", 0.0)
+    shown = d.latest()["news"]["items"]
+    assert [i["rank"] for i in shown] == [1, 2, 3, 4, 5]
+    moved = sum(i["previous_rank"] != i["rank"] for i in shown)
+    assert f"{moved} headline" in d.runs[-1].summary
+
+
+def test_saved_headlines_that_cannot_be_used_do_not_stop_the_dashboard(clock):
+    def damaged():
+        raise desk.Refused("The saved news file news.json is damaged.")
+
+    shown = make_desk(clock, saved_news=damaged).latest()["news"]
+    assert shown["source"] == "sample" and shown["items"]
+    assert shown["note"].startswith("The saved news file news.json is damaged.")
+
+
+def test_a_refusal_outside_any_step_still_gives_its_reason(clock):
+    d = make_desk(clock)
+    run = d.perform(d.refresh_news)["run"]
+    assert (run["status"], run["steps"]) == ("refused", [])
+    assert "without a news reader" in run["summary"]
+
+
+def test_the_counts_are_what_is_on_screen(clock, monkeypatch):
+    monkeypatch.setattr(config, "NEWS_SHOWN", 2)
+    real = desk.ranking.effects
+
+    def effects(book, now, drivers, moved):
+        if drivers == sample_news.headlines(datetime(2026, 12, 28, tzinfo=UTC))[0].reading.drivers:
+            raise ValueError("no price can take this")
+        return real(book, now, drivers, moved)
+
+    monkeypatch.setattr(desk.ranking, "effects", effects)
+    d = make_desk(clock, collect_news=lambda run: live_feed(count=4))
+    d.refresh_news()
+    counts, aside = d.latest()["news"]["counts"], len(d.news.aside)
+    assert aside >= 1 and len(d.news.items) + aside == 4
+    assert counts["set_aside"] == 1 + aside and counts["listed"] == min(2, 4 - aside)

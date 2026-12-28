@@ -65,6 +65,19 @@ export const dollars = (x: Num) => (missing(x) ? DASH : signed(`$${grouped(x)}`,
 /** A change in whole dollars: 47301.3 -> "+$47,301" */
 export const signedDollars = (x: Num) => (missing(x) ? DASH : signed(`$${grouped(x)}`, x, true));
 
+/** A count with separators: 152340 -> "152,340" */
+export const count = (x: Num) => (missing(x) ? DASH : grouped(x));
+
+/**
+ * What requests to a model cost, down to a hundredth of a cent: 0.0021 -> "$0.0021". A smaller
+ * amount says so, because "$0.0000" would claim it was free.
+ */
+export function smallCost(x: Num): string {
+  if (missing(x)) return DASH;
+  if (x === 0) return "$0";
+  return x < 0.00005 ? "<$0.0001" : `$${x.toFixed(x < 0.1 ? 4 : 2)}`;
+}
+
 /** A measured time in milliseconds, never rounded down to nothing: 0.0278 -> "0.03 ms" */
 export function duration(ms: Num): string {
   if (missing(ms)) return DASH;

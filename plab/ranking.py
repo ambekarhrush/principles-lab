@@ -44,6 +44,21 @@ class Headline:
     published: datetime
     reading: Reading
     invented: bool = False
+    url: str = ""
+    also: int = 0  # how many other sources carried the same story
+
+
+@dataclass(frozen=True)
+class Feed:
+    """The headlines on screen, and what the page says about where they came from."""
+
+    headlines: tuple[Headline, ...]
+    as_of: datetime  # ages are measured from here
+    source: str  # "live" or "sample"
+    label: str
+    note: str
+    counts: dict[str, int] | None = None  # read, no_effect, set_aside
+    credit: dict[str, str] | None = None  # text, url
 
 
 @dataclass(frozen=True)
@@ -77,9 +92,13 @@ class Ranking:
     items: tuple[Item, ...]  # in rank order
     as_of: datetime  # ages are measured from here
     used: frozenset[str] = frozenset()  # the market inputs these holdings are valued on
+    aside: tuple[str, ...] = ()  # ids of headlines whose move no price could take
 
     def moved(self) -> int:
-        return sum(i.previous_rank not in (None, i.rank) for i in self.items)
+        return sum(i.previous_rank not in (None, i.rank) for i in self.shown())
+
+    def shown(self) -> tuple[Item, ...]:
+        return self.items[:config.NEWS_SHOWN]
 
 
 def check_reading(h: Headline) -> None:
@@ -118,14 +137,21 @@ def effects(book: holdings.Book, now: Market, drivers: tuple[Driver, ...],
 
 def rank(headlines: Iterable[Headline], book: holdings.Book, now: Market, measured: Shocks,
          as_of: datetime, previous: Ranking | None = None) -> Ranking:
-    done: dict[tuple, tuple[dict, dict]] = {}  # headlines with the same record share one repricing
-    items = []
+    # Headlines with the same record share one repricing.
+    done: dict[tuple, tuple[dict, dict] | None] = {}
+    items, aside = [], []
     for h in headlines:
         r = h.reading
         key = (r.drivers, r.severity)
         if key not in done:
             moved = shocks.moves(measured, r.drivers, r.severity)
-            done[key] = moved, effects(book, now, r.drivers, moved)
+            try:
+                done[key] = moved, effects(book, now, r.drivers, moved)
+            except ValueError:  # one extreme story must not stop the others or an edit
+                done[key] = None
+        if done[key] is None:
+            aside.append(h.id)
+            continue
         moved, changes = done[key]
         gains = sum(x for x in changes.values() if x > 0)
         losses = sum(x for x in changes.values() if x < 0)
@@ -137,7 +163,8 @@ def rank(headlines: Iterable[Headline], book: holdings.Book, now: Market, measur
     items.sort(key=_order)
     before = {i.headline.id: i for i in previous.items} if previous else {}
     return Ranking(tuple(_placed(i, n, before.get(i.headline.id), items)
-                         for n, i in enumerate(items, start=1)), as_of, _inputs(book, now))
+                         for n, i in enumerate(items, start=1)), as_of,
+                   _inputs(book, now), tuple(aside))
 
 
 def _order(i: Item) -> tuple:
@@ -247,7 +274,7 @@ def view(ranked: Ranking, book: holdings.Book) -> dict:
     names, used = _names(), ranked.used
     buildings = any(holdings.HOLDINGS[r.id][4] == "property" for r in book.rows)
     items = []
-    for i in ranked.items:
+    for i in ranked.shown():
         h, r = i.headline, i.headline.reading
         moves = [m for m in i.moves.values() if m.kind == "direct" or m.input in used]
         moves.sort(key=lambda m: m.kind != "direct")  # stable: the driver first
@@ -261,7 +288,8 @@ def view(ranked: Ranking, book: holdings.Book) -> dict:
             "id": h.id, "rank": i.rank, "previous_rank": i.previous_rank,
             "headline": h.headline, "source": h.source, "published": h.published.isoformat(),
             "age_hours": max((ranked.as_of - h.published).total_seconds() / 3600, 0.0),
-            "invented": h.invented, "drivers": [_driver(d) for d in r.drivers],
+            "invented": h.invented, "url": h.url or None, "also": h.also,
+            "drivers": [_driver(d) for d in r.drivers],
             "severity": r.severity, "severity_text": SEVERITY[r.severity],
             "quote": r.quote, "reason": r.reason, "read_by": r.read_by,
             "net": i.net, "net_share": i.net / book.total, "gains": i.gains, "losses": i.losses,
