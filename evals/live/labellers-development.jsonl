@@ -1,0 +1,320 @@
+{"id": "0062c8a07ac4", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "0144e4550dfe", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "0240e480f71b", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "026f05cfb0b7", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "02c154a4e9bc", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "04355810d8f5", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "0616fe88a9d6", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "07769d2089d0", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "0893a4f49819", "first": {"severity": 1, "drivers": [["india", -1]]}, "second": {"severity": 1, "drivers": [["india", -1]]}, "settled_by_third": false}
+{"id": "08b781999190", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "091ee3b486d6", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "0a4420323f61", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "0dcfa9529892", "first": {"severity": 1, "drivers": [["commodities", -1]]}, "second": {"severity": 1, "drivers": [["commodities", -1]]}, "settled_by_third": false}
+{"id": "0ecc2bc2fca8", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "0ed6b8de335b", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "0f188bafa9bf", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "106b21c0bbda", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "10c0e264780b", "first": {"severity": 1, "drivers": [["commodities", -1], ["india", 1]]}, "second": {"severity": 1, "drivers": [["commodities", -1], ["india", 1]]}, "settled_by_third": false}
+{"id": "10e6230ab369", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "113f9997d822", "first": {"severity": 1, "drivers": [["company:other", 1]]}, "second": {"severity": 0, "drivers": []}, "settled_by_third": true}
+{"id": "116acb8186df", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "12c51f7b8873", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "14198b633a84", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "145ae9f9649c", "first": {"severity": 1, "drivers": [["india", 1]]}, "second": {"severity": 1, "drivers": [["india", 1]]}, "settled_by_third": false}
+{"id": "145e37eeda0f", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "14911864140d", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "15aa9dab9d15", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "18983a7be7a1", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "1945b19b21ce", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "1aa11308a4c8", "first": {"severity": 2, "drivers": [["equities", -1]]}, "second": {"severity": 2, "drivers": [["equities", -1]]}, "settled_by_third": false}
+{"id": "1ae4582a04ce", "first": {"severity": 0, "drivers": []}, "second": {"severity": 1, "drivers": [["company:NVDA", 1]]}, "settled_by_third": true}
+{"id": "1b594c937687", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "1dd2c4b4f5f2", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "2040f99cda05", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "2192cfd5bb19", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "219af398cecf", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "22739059b664", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "24858f7f86b0", "first": {"severity": 1, "drivers": [["equities", -1]]}, "second": {"severity": 0, "drivers": []}, "settled_by_third": true}
+{"id": "2585e1ea4a49", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "269aa06190c1", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "278be2f29c41", "first": {"severity": 2, "drivers": [["gold", -1]]}, "second": {"severity": 2, "drivers": [["gold", -1], ["rates", 1]]}, "settled_by_third": true}
+{"id": "28c7ca5eec10", "first": {"severity": 1, "drivers": [["dollar", 1], ["gold", -1]]}, "second": {"severity": 1, "drivers": [["dollar", 1], ["gold", -1]]}, "settled_by_third": false}
+{"id": "292d93357b6c", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "2935d6199ce3", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "2999d05a4767", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "2a1f1ebe759b", "first": {"severity": 2, "drivers": [["company:other", -1]]}, "second": {"severity": 2, "drivers": [["company:other", -1]]}, "settled_by_third": false}
+{"id": "2a5c1a41d8d1", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "2a81ccb67ec4", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "2aaf1af8d132", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "2c77b96afb0b", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "2e414f200fb8", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "2f897d49e59e", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "2fa130bcaacc", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "300363de73a7", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "313834f480c5", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "34d5a5fc65c3", "first": {"severity": 1, "drivers": [["crypto", -1]]}, "second": {"severity": 1, "drivers": [["crypto", -1]]}, "settled_by_third": false}
+{"id": "3650459d0b19", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "36959ffd3e86", "first": {"severity": 2, "drivers": [["equities", -1]]}, "second": {"severity": 2, "drivers": [["equities", -1]]}, "settled_by_third": true}
+{"id": "37327eb8851e", "first": {"severity": 1, "drivers": [["commodities", -1]]}, "second": {"severity": 1, "drivers": [["commodities", -1]]}, "settled_by_third": false}
+{"id": "3773a1af6ce5", "first": {"severity": 2, "drivers": [["crypto", -1]]}, "second": {"severity": 2, "drivers": [["crypto", -1]]}, "settled_by_third": false}
+{"id": "37d7a92a171e", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "39a45b82434c", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "39b1ae7bac21", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "3ad6a2b92048", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "3af83f538838", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "3b627db31382", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "3bac00e8c5c2", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "3bc0728cf201", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "3c01a21142af", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "3d06510bd461", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "3da1508d37da", "first": {"severity": 1, "drivers": [["commodities", -1], ["equities", 1]]}, "second": {"severity": 1, "drivers": [["commodities", -1], ["equities", 1]]}, "settled_by_third": false}
+{"id": "3db2dbf62bef", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "3ecb9c6a8f49", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "3fe5c3c8c96d", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "40dc40c59dfd", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "40f0c83154b7", "first": {"severity": 1, "drivers": [["equities", -1], ["technology", -1]]}, "second": {"severity": 1, "drivers": [["company:NVDA", -1], ["equities", -1]]}, "settled_by_third": true}
+{"id": "411923715856", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "4136e7fae4e6", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "41d91ab2cab9", "first": {"severity": 3, "drivers": [["equities", -1]]}, "second": {"severity": 3, "drivers": [["equities", -1]]}, "settled_by_third": false}
+{"id": "429fdc4faeb8", "first": {"severity": 1, "drivers": [["commodities", -1], ["dollar", 1]]}, "second": {"severity": 1, "drivers": [["commodities", -1], ["dollar", 1]]}, "settled_by_third": false}
+{"id": "4322a1764943", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "45a8b05c059e", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "46ed875e6abe", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "472fa9aeae6a", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "482f6bb97f39", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "48d571a788f8", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "4942287934fc", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "4960ef503336", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "49f30f5d10af", "first": {"severity": 2, "drivers": [["company:other", -1]]}, "second": {"severity": 2, "drivers": [["company:other", -1]]}, "settled_by_third": false}
+{"id": "4b14f35cefd8", "first": {"severity": 1, "drivers": [["company:other", 1]]}, "second": {"severity": 0, "drivers": []}, "settled_by_third": true}
+{"id": "4bffa7364e22", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "4c033666b8c0", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "4ce61b3de992", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "4e3ddc6d4672", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "4f6d2d3bbb65", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "4f94e2b41f59", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "4fb02f9c2286", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "51137422b6c9", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "51972f4a38af", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "51b969d4c983", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "53327c21e826", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "53ca47218654", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "53daaad773a4", "first": {"severity": 1, "drivers": [["rates", 1]]}, "second": {"severity": 1, "drivers": [["rates", 1]]}, "settled_by_third": false}
+{"id": "5467cc8be526", "first": {"severity": 1, "drivers": [["property", -1]]}, "second": {"severity": 0, "drivers": []}, "settled_by_third": true}
+{"id": "5697ab862e9a", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "5785937757bd", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "5920ca4f5dc9", "first": {"severity": 1, "drivers": [["commodities", -1]]}, "second": {"severity": 1, "drivers": [["commodities", -1]]}, "settled_by_third": false}
+{"id": "599ec0ee1f8d", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "59c6ca8433c7", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "5b2353a88f28", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "5b49526361d4", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "5c22a3fe0d42", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "5c9e45456a1b", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "5dc06dd364eb", "first": {"severity": 1, "drivers": [["company:NVDA", -1], ["equities", -1]]}, "second": {"severity": 1, "drivers": [["equities", -1], ["technology", -1]]}, "settled_by_third": true}
+{"id": "5f610e9e9119", "first": {"severity": 1, "drivers": [["india", 1]]}, "second": {"severity": 1, "drivers": [["company:other", 1], ["india", 1]]}, "settled_by_third": true}
+{"id": "5f8f562517ec", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "620d3ec0e531", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "62a9b006c809", "first": {"severity": 2, "drivers": [["company:NVDA", -1]]}, "second": {"severity": 2, "drivers": [["company:NVDA", -1]]}, "settled_by_third": false}
+{"id": "630a409accfb", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "63516c8af884", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "6563ed57a8c8", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "66ea0a148cdd", "first": {"severity": 2, "drivers": [["company:NVDA", -1], ["equities", -1]]}, "second": {"severity": 2, "drivers": [["company:NVDA", -1], ["equities", -1]]}, "settled_by_third": false}
+{"id": "676d6a7cbbbd", "first": {"severity": 1, "drivers": [["company:other", -1]]}, "second": {"severity": 1, "drivers": [["company:other", -1]]}, "settled_by_third": false}
+{"id": "67a9d3e2d4c2", "first": {"severity": 1, "drivers": [["equities", -1]]}, "second": {"severity": 1, "drivers": [["equities", -1]]}, "settled_by_third": false}
+{"id": "696867a5b0b4", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "6aea3339aa0e", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "6b19d5f3da62", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "6b2df5d6b19f", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "6bc4744f11d6", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "6d305cb32c9b", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "6dc0ea49ad4f", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "6e74996ffc33", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "6ed0be4249d3", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "6f761254a3ad", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "6f77aeea89f9", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "710ed6218cd9", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "71e897d8a799", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "72870029a7e4", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "72fb2d18d5e8", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "765d8b1a8bfa", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "7793af051518", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "7b9876b4a049", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "7c5cdbeb4153", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "7dc770cf84fd", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "7eb5cc98e443", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "7eb9c3b8e577", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "7efa32afc0d6", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "7f416de728ce", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "7fd3fecbd0df", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "7fe808a5f8c3", "first": {"severity": 1, "drivers": [["crypto", -1]]}, "second": {"severity": 1, "drivers": [["crypto", -1]]}, "settled_by_third": false}
+{"id": "7fec073f141c", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "8012e9a73d17", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "81ef794cf16e", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "81f13698ef45", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "823807367dee", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "825de6cf9146", "first": {"severity": 2, "drivers": [["company:NVDA", -1]]}, "second": {"severity": 2, "drivers": [["company:NVDA", -1]]}, "settled_by_third": false}
+{"id": "83877ddf460e", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "8453787efbf6", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "849f7652f6f8", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "84e2bcacf9e5", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "85dd10d95282", "first": {"severity": 1, "drivers": [["company:other", -1]]}, "second": {"severity": 1, "drivers": [["company:other", -1]]}, "settled_by_third": false}
+{"id": "8688a2ca9ba3", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "874e595d6d68", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "8835ee8f66a4", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "88f18bbfec31", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "8b9ac5f3b608", "first": {"severity": 0, "drivers": []}, "second": {"severity": 1, "drivers": [["company:other", 1]]}, "settled_by_third": true}
+{"id": "8bc4d742a4cc", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "8c9b48c1096e", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "8ccc234b44b9", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "8dc64fdfc400", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "8fbc469c5921", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "8fee35b772f2", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "90eabd275f04", "first": {"severity": 2, "drivers": [["commodities", -1]]}, "second": {"severity": 2, "drivers": [["commodities", -1]]}, "settled_by_third": false}
+{"id": "912aeccf0e5f", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "92b4cd61c97f", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "92ee8279a069", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "938262d642fb", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "941c146407d5", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "967e974b0361", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "96eb9f2c590a", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "970a89bbfc45", "first": {"severity": 1, "drivers": [["rates", 1]]}, "second": {"severity": 1, "drivers": [["rates", 1]]}, "settled_by_third": false}
+{"id": "9794ce659ae6", "first": {"severity": 1, "drivers": [["dollar", 1]]}, "second": {"severity": 1, "drivers": [["dollar", 1]]}, "settled_by_third": false}
+{"id": "97c8f5bf802e", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "97d7f5a15bfc", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "981de53286ac", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "9944aa4f4b0f", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "99f497025b91", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "9a16e121e6d4", "first": {"severity": 2, "drivers": [["company:other", -1]]}, "second": {"severity": 0, "drivers": []}, "settled_by_third": true}
+{"id": "9a8c892a81ff", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "9afd045d26d9", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "9b1454dda4f2", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "9c81602d853f", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "9ca7ed69bca5", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "9cb1a2ea2463", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "a06f24350d22", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "a2287ecc71d9", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "a392db920197", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "a3fbce3ff9b3", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "a42a690b3346", "first": {"severity": 1, "drivers": [["company:other", -1]]}, "second": {"severity": 1, "drivers": [["company:other", -1]]}, "settled_by_third": false}
+{"id": "a454adca2fc4", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "a61b211c60d4", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "a651fbadfc0b", "first": {"severity": 1, "drivers": [["equities", -1]]}, "second": {"severity": 1, "drivers": [["equities", -1]]}, "settled_by_third": false}
+{"id": "a70df04e0d51", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "a9a61ad957f8", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "a9dbe694bdc6", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "aadbd6da5e86", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "ada0ba2f3ebd", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "aef512894f31", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "af2ba2fd83dc", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "af4b1d9ccdb9", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "afcfe0b26498", "first": {"severity": 1, "drivers": [["india", -1]]}, "second": {"severity": 1, "drivers": [["india", -1]]}, "settled_by_third": true}
+{"id": "b068cece66fb", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "b0765348394f", "first": {"severity": 1, "drivers": [["equities", -1]]}, "second": {"severity": 1, "drivers": [["equities", -1]]}, "settled_by_third": false}
+{"id": "b16688b4d9da", "first": {"severity": 1, "drivers": [["crypto", -1], ["dollar", 1]]}, "second": {"severity": 1, "drivers": [["crypto", -1], ["dollar", 1]]}, "settled_by_third": false}
+{"id": "b1c3cd247d8e", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "b1f9abdd7bfb", "first": {"severity": 0, "drivers": []}, "second": {"severity": 1, "drivers": [["equities", 1]]}, "settled_by_third": true}
+{"id": "b314655d78c7", "first": {"severity": 1, "drivers": [["commodities", -1]]}, "second": {"severity": 1, "drivers": [["commodities", -1]]}, "settled_by_third": false}
+{"id": "b32abf064b59", "first": {"severity": 0, "drivers": []}, "second": {"severity": 1, "drivers": [["company:other", 1]]}, "settled_by_third": true}
+{"id": "b37e662e7eef", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "b599ce702295", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "b619dc6f4bc0", "first": {"severity": 1, "drivers": [["inflation", -1]]}, "second": {"severity": 1, "drivers": [["inflation", -1]]}, "settled_by_third": false}
+{"id": "b6ed3237e353", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "b7425664e770", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "b7e2f773d7e8", "first": {"severity": 1, "drivers": [["rates", 1]]}, "second": {"severity": 1, "drivers": [["rates", 1]]}, "settled_by_third": false}
+{"id": "b7f4a4215de1", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "b90fa8e8fa75", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "b942d7d06f41", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "bb7eb9b3bbe1", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "bcdd74e6d3b7", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "bceab1e13267", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "bdafac9820b5", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "be59ce49ce3d", "first": {"severity": 1, "drivers": [["crypto", 1]]}, "second": {"severity": 1, "drivers": [["crypto", 1]]}, "settled_by_third": false}
+{"id": "bfb2523007b3", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "c0ab874baae7", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "c2796440aa13", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "c2db865cadb1", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "c31bb66c38c1", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "c4679865019b", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "c4bfb46f4487", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "c4c168be7d02", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "c5e49b3155c7", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "c8f21debc30a", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "c93102734ee5", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "cb60065a8d8a", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "cb7c3df76f06", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "ccc6410b53e8", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "cd538139231e", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "cd5866711d97", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "cf11245ace0e", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "cff3c05e2fc8", "first": {"severity": 1, "drivers": [["rates", 1]]}, "second": {"severity": 1, "drivers": [["rates", 1]]}, "settled_by_third": false}
+{"id": "d1a508f15df3", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "d2cddbd40565", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "d3d3159d3538", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "d4426deb9ce6", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "d44f48c1447c", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "d4a79d04d10e", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "d53f558be842", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "d68071938e3c", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "d6971b88ee89", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "d7cb36bc1ef5", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "d835c7b20822", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "d88d103aa211", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "d8d87987bd08", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "d997713a8a1d", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "d9d54a2f6c48", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "d9d7d72fc1bb", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "d9ee367520ff", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "d9f007b0a65c", "first": {"severity": 1, "drivers": [["commodities", 1]]}, "second": {"severity": 1, "drivers": [["commodities", 1]]}, "settled_by_third": false}
+{"id": "da3390ba7185", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "daf0f13b9015", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "daffa122054b", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "db498e8e117f", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "dc4b2041ded1", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "dcc70fa3f46a", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "ddbfada78bf4", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "de8447cddd5c", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "df1bb0d7b19e", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "df1ce45922df", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "df7a05db1928", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "df860f7613da", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "dfb447f306c6", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "dfd7f3af7198", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "e0f310108b56", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "e2ad8d79695a", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "e3ebbf0285a7", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "e5189bbb7366", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "e539f80245e2", "first": {"severity": 2, "drivers": [["equities", -1]]}, "second": {"severity": 2, "drivers": [["equities", -1], ["technology", -1]]}, "settled_by_third": true}
+{"id": "e565005d3f47", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "e849eca6320a", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "e995dea33410", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "ea754cfef6d3", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "eb6afd024f16", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "ecc962ce884a", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "ed0a0bac5b1d", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "ee125d92d590", "first": {"severity": 1, "drivers": [["crypto", -1]]}, "second": {"severity": 1, "drivers": [["crypto", -1]]}, "settled_by_third": false}
+{"id": "ee8c2c729d24", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "eef5eb92883b", "first": {"severity": 1, "drivers": [["equities", 1]]}, "second": {"severity": 1, "drivers": [["equities", 1]]}, "settled_by_third": false}
+{"id": "f030b86ba548", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "f039e4d22533", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "f128208f28b6", "first": {"severity": 1, "drivers": [["crypto", -1]]}, "second": {"severity": 2, "drivers": [["crypto", -1]]}, "settled_by_third": true}
+{"id": "f13b03f28b6a", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "f3c64e3d635a", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "f40715fb0d51", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "f5959ef95f5f", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "f62240703985", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "f76ff8874c6f", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "f7b34d28dbed", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "f7b9d4ff326e", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "f7eb4525d5a5", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "f7f4c6191730", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "f87ba1d3af5f", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "f920608b7101", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "f93c2e461285", "first": {"severity": 1, "drivers": [["equities", -1]]}, "second": {"severity": 1, "drivers": [["equities", -1]]}, "settled_by_third": false}
+{"id": "f9b5a2d1dd19", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "f9b77a8926c0", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "fa43c5129e10", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "fa5249fb15b1", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "fbac42518580", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
+{"id": "fe67cc04b9d4", "first": {"severity": 1, "drivers": [["company:NVDA", -1]]}, "second": {"severity": 1, "drivers": [["company:NVDA", -1]]}, "settled_by_third": false}
+{"id": "ff9e75a8ad18", "first": {"severity": 0, "drivers": []}, "second": {"severity": 0, "drivers": []}, "settled_by_third": false}
