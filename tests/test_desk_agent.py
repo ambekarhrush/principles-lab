@@ -274,3 +274,20 @@ def test_a_broken_reply_to_the_correction_keeps_the_first_draft(screen, tmp_path
     out = ask(agent_for(Model(says("Gold is 77%."), {"choices": [None]}), tmp_path), screen)
     assert out["answer"]["text"] == "Gold is 77%." and out["answer"]["status"] == "flagged"
     assert out["run"]["status"] == "ok"
+
+
+@pytest.mark.parametrize("ending", [" Verdict: yes", "\nVerdict: yes", " **Verdict: yes**"])
+def test_a_verdict_on_the_same_line_is_read_and_not_shown(screen, tmp_path, ending):
+    out = ask(agent_for(Model(says("It is a hedge." + ending)), tmp_path), screen)["answer"]
+    assert (out["verdict"], out["text"]) == ("yes", "It is a hedge.")
+
+
+@pytest.mark.parametrize("last", ["It fell [T1]", 'He said "no"', "It is a hedge."])
+def test_a_verdict_is_split_off_after_a_citation_or_a_quote(last):
+    assert desk_agent._without_verdict(last + " Verdict: tool error") == last
+    assert desk_agent._verdict(last + " Verdict: tool error") == "tool error"
+
+
+def test_a_sentence_about_a_verdict_is_left_alone(screen, tmp_path):
+    said = "The court gave its verdict: guilty on all counts, and shares fell."
+    assert ask(agent_for(Model(says(said)), tmp_path), screen)["answer"]["text"] == said

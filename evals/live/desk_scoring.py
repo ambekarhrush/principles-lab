@@ -134,7 +134,8 @@ def sources(fact: dict) -> list[dict]:
                                         *fact.get("alternatives", []))]
 
 
-def validate(golden: dict, counts: bool = True) -> list[str]:
+def validate(golden: dict, counts: bool = True,
+             per_category: int = config.LIVE_EVAL_PER_CATEGORY) -> list[str]:
     """Every problem with the golden set, in words; an empty list means it is usable."""
     known = {t.name: t for t in desk_tools.TOOLS}
     states, problems, seen = golden["setup"]["states"], [], set()
@@ -172,8 +173,8 @@ def validate(golden: dict, counts: bool = True) -> list[str]:
     if counts:
         for c in CATEGORIES:
             n = sum(q.get("category") == c for q in golden["questions"])
-            if n != config.LIVE_EVAL_PER_CATEGORY:
-                problems.append(f"{c}: {n} questions, not {config.LIVE_EVAL_PER_CATEGORY}")
+            if n != per_category:
+                problems.append(f"{c}: {n} questions, not {per_category}")
     return problems
 
 

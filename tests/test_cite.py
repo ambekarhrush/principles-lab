@@ -240,3 +240,55 @@ def test_a_passage_is_named_by_its_section():
         {"heading": "P15. Shocks", "text": "Links use the last 156 weeks of prices."}]}}}
     found = cite.check("Links use 156 weeks of prices [T1].", results, "", SIGNED, OUTSIDE)
     assert found[0].source == "P15. Shocks, text"
+
+
+# --- what the first run of the evaluation showed (Step D6) ------------------------------------
+
+TRADE = {"T1": {"tool": "x", "data": {"rows": [
+    {"name": "S&P 500 put", "change": 1_233_871.0}, {"name": "T-bills", "change": -1_233_871.0}]}}}
+
+
+@pytest.mark.parametrize("answer, passes", [
+    ("T-bills paid −$1.23m, and the put's change is +$1.23m [T1].", True),
+    ("The put changed by +$1,233,871, funded by T-bills, which fell −$1,233,871 [T1].", True),
+    ("T-bills changed by +$1.23m to pay for the put [T1].", False),
+    ("T-bills changed by −$1.23m and the put by −$1.23m [T1].", False),
+    ("The put changed by −$1.23m, funded by T-bills [T1].", False),
+])
+def test_two_holdings_with_one_amount_each_keep_their_own_sign(answer, passes):
+    found = cite.check(answer, TRADE, "", SIGNED, OUTSIDE)
+    assert all(c.passed for c in found) == passes, [c.reason for c in found]
+
+
+def test_a_rarity_is_found_behind_the_models_own_words():
+    """The reason is the model's, the severity text is ours; the first must not hide the second."""
+    data = {"name": "Gold falls", "reason": "a 1-in-10 day move", "severity_text": "a 1-in-10 day"}
+    [claim] = cite.check("It is a 1-in-10 day move [T1].", {"T1": {"tool": "x", "data": data}}, "",
+                         SIGNED, OUTSIDE)
+    assert claim.passed and claim.source == "Gold falls, severity text"
+    del data["severity_text"]
+    assert not cite.check("It is a 1-in-10 day move [T1].", {"T1": {"tool": "x", "data": data}},
+                          "", SIGNED, OUTSIDE)[0].passed
+
+
+@pytest.mark.parametrize("answer, passes", [
+    ("Gold is now $1.23m and T-bills changed by −$1.23m [T1].", True),
+    ("T-bills changed by −$1.23m to fund Gold, now $1.23m [T1].", True),
+    ("T-bills paid to put on the hedge: −$1.23m [T1].", True),  # a verb, not the holding
+    ("Gold is now −$1.23m [T1].", False),
+])
+def test_a_value_and_a_change_of_one_amount_are_told_apart(answer, passes):
+    results = {"T1": {"tool": "x", "data": {"rows": [
+        {"name": "Gold", "value": 1_233_871.0}, {"name": "T-bills", "change": -1_233_871.0},
+        {"name": "S&P 500 put", "change": 1_233_871.0}]}}}
+    found = cite.check(answer, results, "", SIGNED, OUTSIDE)
+    assert all(c.passed for c in found) == passes, [c.reason for c in found]
+
+
+def test_a_last_word_shared_by_two_holdings_names_neither():
+    results = {"T1": {"tool": "x", "data": {"rows": [
+        {"name": "Gold fund", "change": 5_000.0}, {"name": "Bond fund", "change": -5_000.0}]}}}
+    # Nobody can tell which fund is meant, so either sign may stand.
+    for sign in "+−":
+        assert cite.check(f"The fund changed by {sign}$5,000 [T1].", results, "", SIGNED,
+                          OUTSIDE)[0].passed

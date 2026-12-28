@@ -99,17 +99,22 @@ class DeskTools(tools.Registry):
         """The headlines on screen, exactly as the page is given them."""
         return ranking.view(self.screen.news, self.screen.book)["items"]
 
-    def embedder(self) -> retrieval.Embedder:
-        """The model that compares meanings: the caller's, or one loaded on the first search."""
-        if self._embedder is None:  # pragma: no cover - loads the real model
-            embedder = retrieval.LocalEmbedder()
-            try:
-                embedder.load()
-            except (ImportError, OSError) as error:
-                raise ToolError("news search unavailable: the embedding model could not load "
-                                f"({type(error).__name__})") from None
-            self._embedder = embedder
-        return self._embedder
+    def embedder(self, search: str = "news search") -> retrieval.Embedder:
+        """The model that compares meanings: the caller's, or our own. It loads on the first
+        search, and the model is told if it cannot."""
+        embedder = self._embedder or retrieval.LocalEmbedder()
+        try:
+            getattr(embedder, "load", lambda: None)()
+        except (ImportError, OSError) as error:
+            raise ToolError(f"{search} unavailable: the embedding model could not load "
+                            f"({type(error).__name__})") from None
+        self._embedder = embedder
+        return embedder
+
+    def docs(self) -> tuple:
+        if self._embedder is not None:
+            self.embedder("document search")
+        return super().docs()
 
 
 def _rounded(data):
@@ -174,6 +179,12 @@ def _terms(row: holdings.Row) -> str:
     return "invented" if any(i.kind == "assumed" for i in row.valuation.inputs) else "real"
 
 
+def _all_terms(rows: Iterable[holdings.Row]) -> str:
+    """For a group: one class can hold a listed fund beside buildings on invented terms."""
+    found = {_terms(r) for r in rows}
+    return found.pop() if len(found) == 1 else "part invented"
+
+
 def _group(name: str, rows: list[holdings.Row], before: dict[str, float], total: float) -> dict:
     """One line for several holdings, so that no sum is left to the model."""
     value = sum(r.value for r in rows)
@@ -213,17 +224,18 @@ def get_holdings(t: DeskTools, asset_class: str | None = None) -> dict:
     return {
         "portfolio": _group("Whole portfolio", everything, before, total),
         "holdings": lines,
-        "by_class": _groups(rows, before, total, lambda r: r.asset_class),
+        "by_class": [g | {"terms": _all_terms(r for r in rows if r.asset_class == g["name"])}
+                     for g in _groups(rows, before, total, lambda r: r.asset_class)],
         "by_terms": _without_return(_groups(rows, before, total, _terms)),
         "by_method": _without_return(
             _groups(rows, before, total, lambda r: r.valuation.method)),
         "by_confidence": _without_return(
             _groups(rows, before, total, lambda r: r.valuation.confidence)),
         "period": _period(screen),
-        "adds_up": "each of by_class, by_terms, by_method and by_confidence sums to the "
-                   "holdings listed; portfolio is always the whole, and weights are shares of it",
+        "adds_up": "each of the four by_ lists sums to the holdings listed; portfolio is the "
+                   "whole, and weights are shares of it",
         "note": "largest value first. Ask for one asset class to see each holding's method. The "
-                "day change is about prices only: the units held now, against the close before. "
+                "day change is about prices only: units held now, against the close before. "
                 "Terms are invented where any input is our assumption",
     }
 
@@ -260,7 +272,8 @@ def get_exposure(t: DeskTools) -> dict:
         rows = list(rows)
         exposure = sum(r.exposure for r in rows)
         return {"name": name, "holdings": len(rows), "value": sum(r.value for r in rows),
-                "exposure": exposure, "exposure_share": exposure / book.total}
+                "exposure": exposure, "exposure_share": exposure / book.total,
+                "terms": _all_terms(rows)}
 
     classes = dict.fromkeys(r.asset_class for r in book.rows)
     return {
@@ -271,9 +284,10 @@ def get_exposure(t: DeskTools) -> dict:
         "period": {"date": t.as_of},
         "adds_up": "by_class sums to overall; the derivatives sum to their line in by_class; "
                    "exposure_share is exposure over the value of the whole portfolio",
-        "note": "a negative exposure gains when the thing it is exposed to falls. For anything "
-                "but a derivative, exposure equals value. Exposures to different things are "
-                "netted in the totals, which does not mean their risks cancel",
+        "note": "terms are invented where any input is our assumption, and are then valued from "
+                "real market levels. A negative exposure gains when the thing it is exposed to "
+                "falls. For anything but a derivative, exposure equals value. Exposures to "
+                "different things are netted in the totals, which does not mean their risks cancel",
     }
 
 
@@ -342,13 +356,16 @@ def get_ranked_news(t: DeskTools, limit: float = config.LIVE_TOOL_EFFECTS,
                      "most_affected": {"name": top[0]["name"], "change": top[0]["change"]}
                      if top else None}
         rows.append(line)
+    ups = sum(e["change"] > 0 for _, e in chosen if e)
+    both = {"matching_raise_it": ups, "matching_lower_it": len(chosen) - ups} if holding else {}
     return {
-        "headlines": rows, "returned": len(rows), "matching": len(chosen),
+        "headlines": rows, "returned": len(rows), "matching": len(chosen), **both,
         "counts": _counts(screen),
         "period": _news_period(screen),
         "adds_up": "net_change is gains plus losses; score is the size of net_share, reduced "
-                   "with age. In counts, read is no_effect plus set_aside plus ranked. Do not "
-                   "add headlines together: several can describe the same move",
+                   "with age. The matching figures count the headlines on screen. In counts, read "
+                   "is no_effect plus set_aside plus ranked. Do not add headlines together: "
+                   "several can describe the same move",
         "note": f"Order: {order}. Each effect is {NOT_A_FORECAST}. Later lines are short; "
                 "explain_rank gives the rest." + _invented(screen),
     }
@@ -364,26 +381,38 @@ def _effect(screen: desk.Screen, e: dict) -> dict:
 def _impact(screen: desk.Screen, v: dict) -> dict:
     """What one headline or shock does: the moves, the largest effects, and sums of the rest."""
     top, rest = (v["effects"][:config.LIVE_TOOL_EFFECTS], v["effects"][config.LIVE_TOOL_EFFECTS:])
-    classes: dict[str, float] = {}
+    classes: dict[str, list[dict]] = {}
     for e in v["effects"]:
-        name = holdings.HOLDINGS[e["id"]][2]
-        classes[name] = classes.get(name, 0.0) + e["change"]
+        classes.setdefault(holdings.HOLDINGS[e["id"]][2], []).append(e)
+    sums = {name: sum(e["change"] for e in some) for name, some in classes.items()}
+
+    def largest(way: int) -> dict | None:
+        e = max(v["effects"], key=lambda e: way * e["change"], default=None)
+        return {"name": e["name"], "change": e["change"]} if e and way * e["change"] > 0 else None
+
     return {
         "moves": [{"name": m["name"], "move": m["size"], "unit": m["unit"], "kind": m["kind"]}
                   | ({"t": m["t"]} if m["t"] is not None else {}) for m in v["moves"]],
         "net_change": v["net"], "net_share": v["net_share"],
         "gains": v["gains"], "losses": v["losses"],
         "holdings_affected": len(v["effects"]),
+        "holdings_gaining": sum(e["change"] > 0 for e in v["effects"]),
+        "holdings_losing": sum(e["change"] < 0 for e in v["effects"]),
+        "largest_gain": largest(1), "largest_loss": largest(-1),
         "effects": [_effect(screen, e) for e in top],
         "rest": {"name": "All other affected holdings", "holdings": len(rest),
                  "change": sum(e["change"] for e in rest),
                  "change_share": sum(e["share"] for e in rest)},
-        "by_class": [{"name": name, "change": x, "change_share": x / screen.book.total}
-                     for name, x in sorted(classes.items(), key=lambda c: -abs(c[1]))],
+        "by_class": [{"name": name, "holdings": len(classes[name]), "change": x,
+                      "change_share": x / screen.book.total,
+                      "terms": _all_terms(screen.book.row(e["id"]) for e in classes[name])}
+                     for name, x in sorted(sums.items(), key=lambda c: -abs(c[1]))],
     }
 
 
 IMPACT_ADDS_UP = ("effects plus rest equal net_change, and so do gains plus losses, and by_class; "
+                  "holdings_affected is holdings_gaining plus holdings_losing; by_class covers "
+                  "every affected holding of a class; "
                   "shares are of the whole portfolio, holding_return is of the holding itself. "
                   "Moves are not added together")
 IMPACT_NOTE = ("a direct move is the driver itself, a measured one follows from past weekly links "
@@ -400,7 +429,12 @@ def explain_rank(t: DeskTools, rank: float) -> dict:
     screen = t.screen
     if not screen.news.items:
         raise ToolError("no headline is ranked at the moment")
-    item = screen.news.items[_whole("rank", rank, len(screen.news.items)) - 1]
+    last = len(screen.news.items)
+    try:
+        item = screen.news.items[_whole("rank", rank, last) - 1]
+    except ToolError as wrong:
+        past = "; no headline is ranked after that" if rank > last else ""
+        raise ToolError(f"{wrong}{past}") from None
     v, reading = _item_view(screen, item), item.headline.reading
     return {
         "rank": item.rank, "ranked": len(screen.news.items),
@@ -414,7 +448,8 @@ def explain_rank(t: DeskTools, rank: float) -> dict:
         "period": _news_period(screen),
         "adds_up": IMPACT_ADDS_UP + ". Score is the size of net_share times freshness, and "
                    "freshness halves every half_life_hours",
-        "note": f"{IMPACT_NOTE}. The effect is {NOT_A_FORECAST}." + _invented(screen),
+        "note": f"{IMPACT_NOTE}. The effect is {NOT_A_FORECAST}. Effects are the largest first, "
+                "gains and losses mixed." + _invented(screen),
     }
 
 
@@ -425,22 +460,24 @@ def _since_last_change(screen: desk.Screen, item: ranking.Item) -> dict:
         for old in change.news_before.items:
             if old.headline.id == item.headline.id:
                 return {"action": change.action} | _move(old, item)
-    return {"why": "there is no earlier order to compare with: the portfolio has not changed "
+    return {"why_place": "there is no earlier order to compare with: the portfolio has not changed "
                    "since these headlines were loaded"}
 
 
 def _move(old: ranking.Item, new: ranking.Item) -> dict:
-    """A headline's place and net effect before and after a change, and the reason the ranking
-    gave. If one holding was the reason, its own effect before and after is given too."""
+    """A headline's place and net effect before and after a change. Two different whys: what
+    moved its place, as the ranking gave it, and the holding that moved its effect."""
     places, because = old.rank - new.rank, new.because
     out = {"rank_before": old.rank, "rank_after": new.rank, "places_moved": abs(places),
            "direction": "up" if places > 0 else "down" if places < 0 else "same place",
            "net_before": old.net, "net_after": new.net, "net_difference": new.net - old.net,
-           "why": because.text if because else "It did not change place"}
-    if because and because.id:
-        out["main_cause"] = {"name": because.name, "effect_before": because.before,
-                             "effect_after": because.after,
-                             "effect_difference": because.after - because.before}
+           "why_place": "It did not change place" if not because else because.text if because.id
+           else "The scores of other headlines changed, after the same edit, reset or refresh"}
+    if new.net != old.net:
+        cause = because if because and because.id else ranking._main_cause(old, new)
+        out["main_cause"] = {"name": cause.name, "effect_before": cause.before,
+                             "effect_after": cause.after,
+                             "effect_difference": cause.after - cause.before}
     return out
 
 
@@ -579,11 +616,18 @@ def get_last_change(t: DeskTools) -> dict:
     difference = change.after.total - change.before.total
     if abs(difference) <= config.LIVE_BOOK_TOLERANCE:
         difference = 0.0  # an edit is paid from cash; what is left is rounding
-    # At the same prices, a value can only change because units were bought or sold.
-    note = ("These holdings were bought or sold at the same prices, paid from or into cash. A "
-            "value_change here is a trade, not a gain or a loss."
-            if change.before.market is change.after.market else
-            "Prices moved, so values changed; units may have changed as well.")
+    # At the same prices, a value can only change because units were bought or sold. An edit is
+    # paid from cash. A reset puts the starting units back and pays for nothing.
+    if change.before.market is not change.after.market:
+        note = "Prices moved, so values changed; units may have changed as well."
+    elif difference:
+        note = ("The starting units were put back at the same prices, and nothing was paid for, so "
+                "the total changed. That is not a gain or a loss from the market.")
+    else:
+        note = ("These holdings were bought or sold at the same prices, paid from or into cash. A "
+                "value_change here is a trade, not a gain or a loss.")
+    note += (" For a headline, why_place says why it changed place, and main_cause names the "
+             "holding that did most to move its effect the way it went.")
     if change.news_after is not screen.news:
         note += " The headlines were refreshed after this change, so these ranks are the ones " \
                 "from the time of the change, not the ones on screen now."

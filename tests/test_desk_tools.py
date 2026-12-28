@@ -365,6 +365,16 @@ def check_impact(data, changes, portfolio):
         assert e["change"] == close(names[e["name"]])
         assert e["change_share"] == close(names[e["name"]] / portfolio)
     assert data["holdings_affected"] == len(changes)
+    assert data["holdings_gaining"] == sum(x > 0 for x in changes.values())
+    assert data["holdings_losing"] == sum(x < 0 for x in changes.values())
+    for field, end in (("largest_gain", max), ("largest_loss", min)):
+        x = end(changes.values(), default=0)
+        if (x > 0) if end is max else (x < 0):
+            assert data[field] == {"name": holdings.HOLDINGS[end(changes, key=changes.get)][1],
+                                   "change": close(x)}
+        else:
+            assert data[field] is None
+    assert total(data["by_class"], "holdings") == len(changes)
     assert data["rest"]["holdings"] == len(changes) - len(data["effects"])
     gap = pytest.approx(net, abs=5)  # each figure is rounded to six digits
     assert data["net_change"] == gap
@@ -409,7 +419,7 @@ def test_with_no_headlines_there_is_nothing_to_explain():
 
 def test_what_the_last_change_did_to_a_headline(d):
     first = d.screen.news.items[0]
-    assert "no earlier order" in ask(d, "explain_rank", rank=1)["last_change"]["why"]
+    assert "no earlier order" in ask(d, "explain_rank", rank=1)["last_change"]["why_place"]
     before = news_item(d, "gold-demand")
     d.set_weight("gold", 0.0)
     after = news_item(d, "gold-demand")
@@ -417,7 +427,7 @@ def test_what_the_last_change_did_to_a_headline(d):
     assert (data["rank_before"], data["rank_after"]) == (before["rank"], after["rank"])
     assert data["places_moved"] == after["rank"] - before["rank"] and data["direction"] == "down"
     assert data["net_difference"] == close(after["net"] - before["net"])
-    assert data["why"] == after["because"]["text"]
+    assert data["why_place"] == after["because"]["text"]
     assert data["main_cause"] == {"name": "Gold", "effect_before": close(120_000),
                                   "effect_after": 0, "effect_difference": close(-120_000)}
     same = ask(d, "explain_rank", rank=1)
@@ -572,9 +582,8 @@ def test_the_last_edit(d):
     assert rows["Gold"]["value_change"] == close(-rows["T-bills"]["value_change"])
     moved = [i for i in new["news"]["items"] if i["previous_rank"] != i["rank"]]
     assert data["headlines_moved"] == len(moved) == d.screen.news.moved()
-    assert [(h["headline"], h["rank_before"], h["rank_after"], h["why"])
-            for h in data["headlines"]] == [
-        (i["headline"], i["previous_rank"], i["rank"], i["because"]["text"]) for i in moved][:10]
+    assert [(h["headline"], h["rank_before"], h["rank_after"]) for h in data["headlines"]] == [
+        (i["headline"], i["previous_rank"], i["rank"]) for i in moved][:10]
 
 
 def test_a_removed_holding_goes_to_zero_and_an_added_one_comes_from_it(d):
@@ -606,7 +615,7 @@ def test_a_news_refresh_after_the_change_is_mentioned():
     d.set_weight("gold", 0.08)
     d.refresh_news()
     assert "refreshed after this change" in ask(d, "get_last_change")["note"]
-    assert "no earlier order" in ask(d, "explain_rank", rank=1)["last_change"]["why"]
+    assert "no earlier order" in ask(d, "explain_rank", rank=1)["last_change"]["why_place"]
 
 
 # --- documents -----------------------------------------------------------------------------
@@ -661,3 +670,99 @@ def test_a_story_set_aside_by_the_ranking_is_counted():
     before, after = (desk_tools.DeskTools(s).call("get_ranked_news", {})["data"]["counts"]
                      for s in (screen, aside))
     assert after["set_aside"] == before["set_aside"] + 1
+
+
+# --- what the first run of the evaluation showed (Step D6) ------------------------------------
+
+
+def test_a_group_says_whether_its_prices_are_real(d):
+    """The real estate class holds a listed fund beside the invented buildings."""
+    terms = {g["name"]: g["terms"] for g in ask(d, "get_holdings")["by_class"]}
+    assert (terms["Real estate"], terms["Public equity"]) == ("part invented", "real")
+    shock = ask(d, "shock_portfolio", driver="property", direction="down", severity=1)
+    assert {g["name"]: g["terms"] for g in shock["by_class"]}["Real estate"] == terms["Real estate"]
+    exposure = ask(d, "get_exposure")
+    assert {x["terms"] for x in exposure["derivatives"]} == {"invented"}
+    assert {g["name"]: g["terms"] for g in exposure["by_class"]} == terms
+
+
+def test_why_a_headline_moved_place_is_not_why_its_effect_changed(d):
+    """Pushed along by the others, while the edit also changed its own effect."""
+    d.set_weight("toll_road", 0.0)
+    old = {i.headline.id: i for i in d.screen.change.news_before.items}
+    pushed = [i for i in d.screen.news.items if i.because and i.because.id is None]
+    changed = [i for i in pushed if abs(i.net - old[i.headline.id].net) > 1]
+    assert changed
+    for item in pushed:
+        data = ask(d, "explain_rank", rank=item.rank)["last_change"]
+        assert "other headlines" in data["why_place"] and "same edit" in data["why_place"]
+        assert ("main_cause" in data) == (item.net != old[item.headline.id].net)
+    cause = ask(d, "explain_rank", rank=changed[0].rank)["last_change"]["main_cause"]
+    assert cause["effect_difference"] == close(cause["effect_after"] - cause["effect_before"])
+
+
+def test_headlines_that_raise_and_lower_a_holding_are_counted():
+    """All that match are counted, also those beyond the limit."""
+    d = desk_with(*many(2, drivers=(Driver("gold", 1),)),
+                  *(replace(h, id=f"down{n}") for n, h in
+                    enumerate(many(3, drivers=(Driver("gold", -1),)))))
+    both = 0
+    for row in d.screen.book.rows:
+        data = ask(d, "get_ranked_news", holding=row.id, limit=1)
+        moves = [h["on_holding"]["change"] for h in
+                 ask(d, "get_ranked_news", holding=row.id, limit=30)["headlines"]]
+        ups, downs = sum(x > 0 for x in moves), sum(x < 0 for x in moves)
+        assert (data["matching_raise_it"], data["matching_lower_it"]) == (ups, downs), row.name
+        both += bool(ups and downs)
+    assert both and "matching_raise_it" not in ask(d, "get_ranked_news")
+
+
+def test_a_rank_past_the_end_says_that_nothing_is_ranked_there(d):
+    assert "no headline is ranked after that" in error(d, "explain_rank", rank=29)
+
+
+def test_a_reset_is_not_called_a_trade_paid_from_cash():
+    """Reset puts the units back without paying for them, so the total can change."""
+    d = make_desk(Clock(), quotes(last={"GLD": 103.0}))
+    d.set_weight("gold", 0.02)
+    d.refresh()
+    d.reset()
+    data = ask(d, "get_last_change")
+    assert abs(data["value_change"]) > 1_000
+    assert "paid from or into cash" not in data["note"]
+    assert "starting units" in data["note"] and "not a gain or a loss" in data["note"]
+
+
+@pytest.mark.parametrize("name, args", [("search_news", {"query": "gold"}),
+                                        ("search_docs", {"query": "shocks"})])
+def test_an_embedder_that_cannot_load_is_a_tool_error(d, name, args):
+    class Broken(FakeEmbedder):
+        def load(self):
+            raise OSError("no network")
+
+    result = tools_for(d, embedder=Broken()).call(name, args)
+    assert "unavailable" in result["error"] and "OSError" in result["error"]
+
+
+def test_a_rank_below_one_is_not_said_to_be_past_the_end(d):
+    assert "after that" not in error(d, "explain_rank", rank=0)
+
+
+def test_the_terms_of_a_class_are_those_of_the_holdings_the_result_is_about(d):
+    """Rates move the listed property fund; a class result must not speak for holdings it left
+    out."""
+    seen = set()
+    for item in d.screen.news.items:
+        for g in ask(d, "explain_rank", rank=item.rank)["by_class"]:
+            rows = [d.screen.book.row(h) for h in item.effects
+                    if holdings.HOLDINGS[h][2] == g["name"]]
+            assert g["terms"] == desk_tools._all_terms(rows)
+            whole = [r for r in d.screen.book.rows if r.asset_class == g["name"]]
+            seen.add(g["terms"] == desk_tools._all_terms(whole))
+    assert seen  # the comparison above ran
+
+
+def test_the_note_on_a_change_tells_the_two_whys_apart(d):
+    d.set_weight("gold", 0.08)
+    note = ask(d, "get_last_change")["note"]
+    assert "why_place" in note and "main_cause" in note

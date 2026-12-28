@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import re
 import unicodedata
+from collections import Counter
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass
 
@@ -64,6 +65,7 @@ SPOKEN = re.compile(r"\b(?:half|a third|two thirds|two-thirds|a quarter|three qu
 # A verb right before a figure that says the opposite of its sign.
 GAINED = re.compile(r"\b(?:gain(?:s|ed)?|rose|rises|adds?|added|up)\s+(?:by\s+)?$", re.IGNORECASE)
 LOST = re.compile(r"\b(?:los(?:t|es?)|fell|falls?|costs?|down)\s+(?:by\s+)?$", re.IGNORECASE)
+SHORT_NAME = 4  # words in a holding's name at most; anything longer is a headline
 NAME_SHOWN = 40  # characters of a headline that name it in a label; a matter of layout only
 MARK = 0xE000  # private characters, standing in for quotations while sentences are split
 PRIVATE = re.compile("[\ue000-\uf8ff]")
@@ -196,10 +198,8 @@ class _Sentence:
     def number(self, m: verify.Mention, plain: str, missing: str) -> Claim:
         same = [f for f in self.pool if not isinstance(f.value, str)
                 and f.key not in verify.UNCITABLE and _equal(m, f)]
-        # If the sentence names a holding that has this figure, only that holding counts.
         words = self.shown.casefold()
-        named = [f for f in same if f.name and f.name.casefold() in words]
-        same = named or same
+        same = self.meant(m, same)
         right = [f for f in same if not _sign_problem(m, f, self.signed)]
         if right:
             best = max(right, key=lambda f: f.label in words)
@@ -222,26 +222,60 @@ class _Sentence:
             return Claim(m.text, self.shown, repeated=True)
         return Claim(m.text, self.shown, reason=self.why or missing)
 
+    def meant(self, m: verify.Mention, same: list[_Field]) -> list[_Field]:
+        """Of the fields with this figure, those of the thing the sentence gives it to.
+
+        That is the last one named before the figure, in full or by a last word no other has ("the
+        put"): a trade has one amount and two holdings. If none comes before it, any named in the
+        sentence will do, and if none is named, all of them."""
+        shown = self.shown.casefold()
+        names = {f.name for f in same if f.name}
+        forms = {n: [re.escape(n.casefold())] for n in names}
+        endings = Counter(_ending(n) for n in {f.name for f in self.pool if f.name})
+        for n in names:
+            if len(_ending(n)) > 2 and endings[_ending(n)] == 1:
+                # Only after an article: "put" and "call" are verbs too.
+                forms[n].append(rf"(?:the|our|your|that|this) {_ending(n)}")
+        spans = [(at.end(), at.end() - at.start(), n) for n, some in forms.items() for x in some
+                 for at in re.finditer(rf"(?<!\w){x}(?!\w)", shown)]
+        # "$1.23m" is also inside "−$1.23m", which is another figure.
+        places = re.finditer(rf"(?<![\w.+−-]){re.escape(m.text.casefold())}(?!\w)", shown)
+        before = [max((s for s in spans if s[0] <= p.start()), default=None) for p in places]
+        if before and all(before):
+            fits = [[f for f in same if f.name == s[2]] for s in before]
+            # The same words can stand in the sentence twice. The worst of them decides.
+            return next((some for some in fits
+                         if all(_sign_problem(m, f, self.signed) for f in some)), fits[0])
+        return [f for f in same if f.name and f.name.casefold() in shown] or same
+
     def quote(self, quote: str) -> Claim | None:
         """The claim for one quotation; None for a short term in quotation marks."""
         if len(quote.split()) < config.LIVE_ASK_QUOTE_WORDS and not re.search(r"\d", quote):
             return None
         return self.phrase(quote, "not word for word in cited tools", "“{}”")
 
-    def has(self, words: str) -> _Field | None:
-        """The first cited text that holds these words, whole and in order."""
+    def has(self, words: str, quoted: bool = False) -> _Field | None:
+        """The first cited text that holds these words, whole and in order. A quotation may come
+        from a headline or from the model that read it; a figure in words may not."""
         whole = _whole(words)
-        # A quotation may come from a headline; a figure in words may not.
         return next((f for f in self.pool if isinstance(f.value, str)
+                     and (quoted or f.key not in self.outside)
                      and whole.search(_flat(f.value))), None)
 
     def phrase(self, words: str, missing: str, written: str = "{}") -> Claim:
-        text, f = written.format(words), self.has(words)
-        if f and (text != words or f.key not in self.outside):
+        text = written.format(words)
+        f = self.has(words, quoted=text != words)
+        if f:
             return Claim(text, self.shown, f.citation, _source(f), "the same words")
         if text == words and _whole(words).search(_flat(self.question)):
             return Claim(text, self.shown, repeated=True)
         return Claim(text, self.shown, reason=self.why or missing or "not in cited tools")
+
+
+def _ending(name: str) -> str:
+    """"put" for "S&P 500 put", and nothing for a headline or a name of one word."""
+    words = name.casefold().split()
+    return words[-1] if 1 < len(words) <= SHORT_NAME and words[-1].isalpha() else ""
 
 
 def _equal(m: verify.Mention, f: _Field) -> bool:

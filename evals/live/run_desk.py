@@ -4,6 +4,7 @@
     python -m evals.live.run_desk --dry-run      requests and likely cost; nothing is sent
     python -m evals.live.run_desk                ask every question EVAL_REPEATS times
     python -m evals.live.run_desk --only ID ...  some questions (a partial run)
+    python -m evals.live.run_desk --fresh ...    the same with the new questions of the retest
     python -m evals.live.run_desk --rescore DIR  score a stored run again, without the model
     python -m evals.live.run_desk --judge-pack DIR [--parts N]          what the judges read
     python -m evals.live.run_desk --judge-merge FILE ... --judge NAME   add their verdicts
@@ -43,6 +44,7 @@ from plab.shocks import Driver
 ROOT = Path(__file__).resolve().parents[2]
 HERE = Path(__file__).resolve().parent
 GOLDEN, PINNED = HERE / "desk_golden.yaml", HERE / "desk_pinned.json"
+FRESH, FRESH_PINNED = HERE / "desk_fresh.yaml", HERE / "desk_fresh_pinned.json"
 RESULTS = HERE / "results"
 PRIVATE = data.DATA_DIR / config.LIVE_DIR / "eval" / "answers"
 PREFIX = "desk-"
@@ -405,7 +407,8 @@ def report(summary: dict, scores: list[dict], golden: dict) -> str:
         f"about one fixed portfolio, saved prices (`{meta['snapshot']}`) and invented headlines. "
         f"The model was `{meta['model'] or 'not reported'}`. The rules are in "
         "[P12](../../../../PRINCIPLES.md#p12-measure-the-ai-publish-the-result), and were "
-        "written before the first run.", "",
+        "written before the first run" + ("; later changes are in its change log."
+                                         if meta["earlier_runs"] else "."), "",
         "| Measure | Result | What it means |", "| --- | --- | --- |",
         *(f"| {label} | {table(key)} | {meaning} |" for label, key, meaning in RATES),
         f"| Wrong or missing signs | {m['sign_errors']} of {m['facts']} facts | "
@@ -447,8 +450,7 @@ def report(summary: dict, scores: list[dict], golden: dict) -> str:
                 for q in asked), "",
               "## Earlier runs", "", *_earlier_lines(meta["earlier_runs"]), "",
               "## Limits", "",
-              "- The questions were written by the builder's AI assistant, not by users. There is "
-              "no held-out set.",
+              *_question_limits(meta),
               "- One portfolio, one day's prices and one set of invented headlines. Real headlines "
               "are longer, messier and more numerous.",
               "- The range draws whole questions again, because repeats of one question are not "
@@ -463,6 +465,19 @@ def report(summary: dict, scores: list[dict], golden: dict) -> str:
               "- Scoring this run again needs the complete tool results, which hold market prices "
               "and stay on the builder's computer.", ""]
     return "\n".join(lines)
+
+
+def _question_limits(meta: dict) -> list[str]:
+    """Where the questions came from, which decides how far the score can be trusted."""
+    fresh = meta.get("golden") == FRESH.name
+    out = ["- A separate Claude agent wrote these questions without seeing any result, and they "
+           "were committed before the changed agent answered them. They were still written by an "
+           "AI, not by users." if fresh else
+           "- The questions were written by the builder's AI assistant, not by users."]
+    if any(r.get("agent_changed_since") for r in meta["earlier_runs"]):
+        out.append("- The agent was changed after it had answered these same questions, so this "
+                   "score may flatter it. Questions it has not met are a fairer measure.")
+    return out
 
 
 def _headline_lines(summary: dict) -> list[str]:
@@ -540,25 +555,40 @@ def conditions(asked: dict, repeats: int, golden_path: Path = GOLDEN) -> dict:
     whole = {q["id"] for q in desk_scoring.load_golden(golden_path)["questions"]}
     return {"snapshot": asked["setup"]["snapshot"], "repeats": repeats, "questions": ids,
             "partial": set(ids) != whole or repeats < config.EVAL_REPEATS,
-            "golden_sha": _sha(golden_path), "code_sha": {f: _sha(ROOT / f) for f in run_files()},
+            "golden": golden_path.name, "golden_sha": _sha(golden_path),
+            "code_sha": {f: _sha(ROOT / f) for f in run_files()},
             "price_date": str(config.LLM_PRICE_DATE)}
 
 
-def earlier_runs(results: Path, private: Path) -> list[dict]:
-    """Every run there has been here, finished or not, oldest first."""
+def _changed(old: dict, now: dict) -> bool:
+    """The same questions were asked before, of an agent with other code or instructions."""
+    def agent(meta: dict) -> dict:
+        return {f: sha for f, sha in meta.get("code_sha", {}).items()
+                if f.startswith(("agent/", "plab/"))}
+
+    return old.get("golden_sha") == now.get("golden_sha") and agent(old) != agent(now)
+
+
+def earlier_runs(results: Path, private: Path, now: dict | None = None) -> list[dict]:
+    """Every run there has been here, finished or not, oldest first. `now` are the conditions of
+    the run that is starting."""
     names = {p.name for folder in (results, private) for p in folder.glob(f"{PREFIX}*")
              if p.is_dir()}
     out = []
-    for name in sorted(names):
-        summary = results / name / "summary.json"
+    for name in sorted(names, key=lambda n: n.replace(f"{PREFIX}fresh-", PREFIX)):
+        summary, about = results / name / "summary.json", private / name / "run.json"
         if summary.exists():
-            m = json.loads(summary.read_text())["metrics"]
+            stored = json.loads(summary.read_text())
+            m, old = stored["metrics"], stored["meta"]
             out.append({"name": name, "finished": True, "answers": m["answers"],
                         "passed": m["passed"]})
         else:
+            old = json.loads(about.read_text()) if about.exists() else {}
             answers = _saved(private / name / UNFINISHED).values()
             out.append({"name": name, "finished": False,
                         "answers": sum(a["status"] != "error" for a in answers)})
+        if now and out[-1]["answers"] and _changed(old, now):
+            out[-1]["agent_changed_since"] = True
     return out
 
 
@@ -572,9 +602,10 @@ def _open(wanted: dict, results: Path, private: Path, started: datetime,
             if all(meta.get(k) == v for k, v in wanted.items()):
                 print(f"continuing {folder.name}", flush=True)
                 return folder.name, meta
-    name = f"{PREFIX}{started:%Y%m%d-%H%M%S}-{commit}{'-partial' * wanted['partial']}"
+    kind = "fresh-" * (wanted["golden"] == FRESH.name)
+    name = f"{PREFIX}{kind}{started:%Y%m%d-%H%M%S}-{commit}{'-partial' * wanted['partial']}"
     meta = {"started": started.isoformat(timespec="seconds"), "commit": commit,
-            "earlier_runs": earlier_runs(results, private)} | wanted
+            "earlier_runs": earlier_runs(results, private, wanted)} | wanted
     (private / name).mkdir(parents=True)
     _write_json(private / name / "run.json", meta)
     return name, meta
@@ -599,13 +630,14 @@ def perform(asked: dict, repeats: int, shown: dict[str, desk.Screen], expected: 
 # --- the command line -------------------------------------------------------------------------
 
 
-def live(golden: dict, repeats: int, ids: list[str] | None) -> int:  # pragma: no cover - paid
+def live(golden: dict, repeats: int, ids: list[str] | None, golden_path: Path,
+         pinned: Path) -> int:  # pragma: no cover - paid
     from agent import collect, desk_agent
 
     problems = uncommitted(run_files())
     shown = screens(golden, lambda: load_snapshot(golden["setup"]["snapshot"]))
     expected = facts_now(golden, shown)
-    problems += drift(expected, golden["setup"]["snapshot"])
+    problems += drift(expected, golden["setup"]["snapshot"], pinned)
     # Both searches must work before anything is paid for.
     collect._embedder().load()
     tools = desk_tools.DeskTools(shown["start"], embedder=collect._embedder())
@@ -618,7 +650,7 @@ def live(golden: dict, repeats: int, ids: list[str] | None) -> int:  # pragma: n
     try:
         run_dir = perform(only(golden, ids), repeats, shown, expected,
                           lambda folder: desk_agent.DeskAgent(folder=folder), datetime.now(),
-                          _git("rev-parse", "--short", "HEAD"), RESULTS, PRIVATE, GOLDEN)
+                          _git("rev-parse", "--short", "HEAD"), RESULTS, PRIVATE, golden_path)
     except Stopped as reason:
         print(reason)
         return 1
@@ -631,6 +663,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--pin", action="store_true")
     parser.add_argument("--dry-run", action="store_true")
     parser.add_argument("--only", nargs="+", metavar="ID")
+    parser.add_argument("--fresh", action="store_true",
+                        help="the new questions written for the retest")
     parser.add_argument("--repeats", type=int, default=config.EVAL_REPEATS)
     parser.add_argument("--rescore", type=Path, metavar="DIR")
     parser.add_argument("--judge-pack", type=Path, metavar="DIR")
@@ -660,8 +694,10 @@ def main(argv: list[str] | None = None) -> int:
               f"{j['contradicted']} contradicted, "
               f"{j['unsupported']} unsupported")
         return 0
-    golden = desk_scoring.load_golden(GOLDEN)
-    problems = desk_scoring.validate(golden)
+    path, pinned, each = ((FRESH, FRESH_PINNED, config.LIVE_EVAL_FRESH_PER_CATEGORY) if args.fresh
+                          else (GOLDEN, PINNED, config.LIVE_EVAL_PER_CATEGORY))
+    golden = desk_scoring.load_golden(path)
+    problems = desk_scoring.validate(golden, per_category=each)
     if problems:
         print("the golden set has problems:\n  " + "\n  ".join(problems))
         return 2
@@ -673,10 +709,10 @@ def main(argv: list[str] | None = None) -> int:
     if args.pin:  # pragma: no cover - needs the saved prices
         snapshot = golden["setup"]["snapshot"]
         expected = facts_now(golden, screens(golden, lambda: load_snapshot(snapshot)))
-        pin(expected, snapshot)
+        pin(expected, snapshot, pinned)
         print(f"pinned {len(expected)} facts for {snapshot}")
         return 0
-    return live(golden, args.repeats, args.only)  # pragma: no cover - paid
+    return live(golden, args.repeats, args.only, path, pinned)  # pragma: no cover - paid
 
 
 if __name__ == "__main__":  # pragma: no cover

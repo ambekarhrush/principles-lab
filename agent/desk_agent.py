@@ -32,6 +32,9 @@ from plab.runlog import Emit, Refused, Run
 
 PROMPT = Path(__file__).with_name("desk_prompt.md")
 ANSWERS = data.DATA_DIR / config.LIVE_DIR / config.ANSWERS_DIR  # git-ignored: holds headlines
+# The space between a finished sentence and a verdict at the very end of the answer.
+SAME_LINE = re.compile(r"(?<=[.!?\])\"”*])[ \t]+(?=\**verdict\**:\**\s*(?:"
+                       + "|".join(config.LIVE_ASK_VERDICTS) + r")[*.\s]*\Z)", re.IGNORECASE)
 log = logging.getLogger("principles_lab.desk_agent")
 
 
@@ -348,15 +351,20 @@ def _correction(claims: list[cite.Claim]) -> str:
     return ("Your answer failed the check:\n" + "\n".join(lines) + "\n\nFor each one, cite the "
             "result that gives it in the same sentence, write it as the tool gives it with its "
             "sign, quote word for word, call a tool that gives it, or leave it out. Do not "
-            "calculate. Reply with the whole corrected answer and its verdict line.")
+            "calculate. Reply with the whole corrected answer, and end it with its verdict line.")
+
+
+def _own_line(text: str) -> str:
+    """The answer with its verdict on a line of its own, if the model wrote it after a sentence."""
+    return SAME_LINE.sub("\n", text.strip())
 
 
 def _verdict(text: str) -> str | None:
-    verdict = parse_verdict(text)
+    verdict = parse_verdict(_own_line(text))
     return verdict if verdict in config.LIVE_ASK_VERDICTS else None
 
 
 def _without_verdict(text: str) -> str:
     """The answer without its last line, if that is the verdict: it is for code, not the reader."""
-    lines = text.strip().splitlines()
+    lines = _own_line(text).splitlines()
     return "\n".join(lines[:-1] if lines and VERDICT.match(lines[-1]) else lines).strip()

@@ -978,6 +978,77 @@ def test_a_golden_set_with_a_problem_is_not_run(tmp_path, monkeypatch, capsys):
     assert "nothing to check" in capsys.readouterr().out
 
 
+# --- the retest and its new questions ---------------------------------------------------------
+
+
+FRESH = ds.load_golden(run_desk.FRESH)
+
+
+def test_the_new_set_is_valid_and_about_the_same_screen():
+    assert ds.validate(FRESH, per_category=config.LIVE_EVAL_FRESH_PER_CATEGORY) == []
+    assert (FRESH["setup"], FRESH["headlines"]) == (GOLDEN["setup"], GOLDEN["headlines"])
+    paths = [p for q in FRESH["questions"] for f in q.get("facts", []) for s in ds.sources(f)
+             for p in s["paths"]]
+    assert paths and all(ds.publishable(p) for p in paths)
+
+
+def test_no_new_question_repeats_an_old_one():
+    old = [*TRIAL, *(q["question"] for q in GOLDEN["questions"])]
+    for q in FRESH["questions"]:
+        assert max(difflib.SequenceMatcher(None, q["question"].lower(), o.lower()).ratio()
+                   for o in old) < 0.75, q["question"]
+    assert not {q["id"] for q in FRESH["questions"]} & {q["id"] for q in GOLDEN["questions"]}
+
+
+def test_a_run_of_the_new_set_is_named_and_described_as_one(start, monkeypatch):
+    start()
+    monkeypatch.setattr(run_desk, "FRESH", start.private.parent / "golden.yaml")
+    folder = start(day=2)
+    assert folder.name == "desk-fresh-20261202-000000-abc"
+    text = (folder / "report.md").read_text()
+    assert "without seeing any result" in text and "may flatter" not in text
+    assert "desk-20261201-000000-abc" in text
+
+
+def test_a_score_is_called_flattered_only_if_the_agent_changed_since(start, monkeypatch):
+    """The same questions to the same agent is a repeat. To a changed agent it may flatter,
+    whichever set it is."""
+    start()
+    text = (start(day=2) / "report.md").read_text()
+    assert "may flatter" not in text and "later changes are in its change log" in text
+    monkeypatch.setattr(run_desk, "run_files", lambda: ["agent/cite.py"])
+    assert "may flatter" in (start(day=3) / "report.md").read_text()
+    monkeypatch.setattr(run_desk, "FRESH", start.private.parent / "golden.yaml")
+    text = (start(day=4) / "report.md").read_text()
+    assert "without seeing any result" in text and "may flatter" in text
+
+
+@pytest.mark.parametrize("flags, golden, path, pinned", [
+    ([], GOLDEN, run_desk.GOLDEN, run_desk.PINNED),
+    (["--fresh"], FRESH, run_desk.FRESH, run_desk.FRESH_PINNED)])
+def test_each_set_is_run_and_pinned_with_its_own_files(monkeypatch, flags, golden, path, pinned):
+    ran, saved = [], []
+    monkeypatch.setattr(run_desk, "live", lambda *args: ran.append(args) or 0)
+    assert run_desk.main(flags) == 0
+    assert ran == [(golden, config.EVAL_REPEATS, None, path, pinned)]
+    monkeypatch.setattr(run_desk, "screens", lambda *args: {})
+    monkeypatch.setattr(run_desk, "facts_now", lambda *args: {})
+    monkeypatch.setattr(run_desk, "pin", lambda *args: saved.append(args[-1]))
+    assert run_desk.main([*flags, "--pin"]) == 0 and saved == [pinned]
+
+
+def test_each_set_must_have_its_own_number_of_questions():
+    assert "not 3" in " ".join(ds.validate(GOLDEN, per_category=3))
+    assert "not 5" in " ".join(ds.validate(FRESH))
+
+
+def test_earlier_runs_are_listed_by_time_whichever_set_they_asked(tmp_path):
+    for name in ("desk-fresh-20261201-000000-a", "desk-20261202-000000-b"):
+        (tmp_path / name).mkdir()
+    assert [r["name"] for r in run_desk.earlier_runs(tmp_path, tmp_path)] == [
+        "desk-fresh-20261201-000000-a", "desk-20261202-000000-b"]
+
+
 # --- on the real saved prices, if they are here -----------------------------------------------
 
 
@@ -989,15 +1060,20 @@ def real():
         pytest.skip(str(reason))
 
 
-def test_every_fact_is_found_on_the_saved_prices_and_equals_its_pin(real):
-    expected = run_desk.facts_now(GOLDEN, real)
-    assert run_desk.drift(expected, SNAPSHOT) == []
+SETS = [(GOLDEN, run_desk.PINNED), (FRESH, run_desk.FRESH_PINNED)]
 
 
-def test_no_pin_equals_a_saved_price_or_level(real):
+@pytest.mark.parametrize("golden, pinned", SETS, ids=["old", "new"])
+def test_every_fact_is_found_on_the_saved_prices_and_equals_its_pin(real, golden, pinned):
+    expected = run_desk.facts_now(golden, real)
+    assert run_desk.drift(expected, SNAPSHOT, pinned) == []
+
+
+@pytest.mark.parametrize("path", [p for _, p in SETS], ids=["old", "new"])
+def test_no_pin_equals_a_saved_price_or_level(real, path):
     now = real["start"].market
     private = {round(abs(x), 2) for x in (*now.close.values(), *now.levels.values()) if x > 10}
-    pinned = json.loads(run_desk.PINNED.read_text())["values"]
+    pinned = json.loads(path.read_text())["values"]
     assert not private & {round(abs(v), 2) for some in pinned.values() for v in some}
 
 
