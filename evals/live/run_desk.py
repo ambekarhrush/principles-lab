@@ -5,13 +5,16 @@
     python -m evals.live.run_desk                ask every question EVAL_REPEATS times
     python -m evals.live.run_desk --only ID ...  some questions (a partial run)
     python -m evals.live.run_desk --rescore DIR  score a stored run again, without the model
-    python -m evals.live.run_desk --judge-pack DIR              what the judge reads
-    python -m evals.live.run_desk --judge-merge FILE --judge NAME   add its verdicts
+    python -m evals.live.run_desk --judge-pack DIR [--parts N]          what the judges read
+    python -m evals.live.run_desk --judge-merge FILE ... --judge NAME   add their verdicts
 
 The screen is the same every time: saved prices, a stopped clock and invented headlines. A run is
 published in evals/live/results/desk-<time>-<commit>/. The complete tool results hold market
 prices, so they stay in data/live/eval/answers/<same name>/, which Git ignores. Scoring a run
 again needs that private copy.
+
+A run starts only from committed code. Every answer is saved when it arrives. If a run stops, or
+too many questions get no answer, nothing is published and the same command continues it.
 """
 
 from __future__ import annotations
@@ -23,6 +26,7 @@ import shutil
 import statistics
 import sys
 import threading
+import time
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta
@@ -42,10 +46,15 @@ GOLDEN, PINNED = HERE / "desk_golden.yaml", HERE / "desk_pinned.json"
 RESULTS = HERE / "results"
 PRIVATE = data.DATA_DIR / config.LIVE_DIR / "eval" / "answers"
 PREFIX = "desk-"
-# What an answer and its score depend on. Their hashes are stored with every run.
-CODE = ("evals/live/desk_scoring.py", "evals/live/run_desk.py", "evals/scoring.py",
-        "agent/cite.py", "agent/verify.py", "agent/desk_agent.py", "agent/desk_prompt.md",
-        "agent/llm.py", "plab/desk_tools.py", "plab/sample_news.py", "plab/config.py")
+UNFINISHED = "answers.partial.jsonl"  # one line for each try; the last one counts
+RETRIES = 2  # times a question that got no answer is asked again before the run stops
+WAIT_SECONDS = 10  # before each of those, so that a short outage can pass
+MAX_ERRORS = 0.05  # with a larger share of answers missing, a run is not published
+JUDGE_PARTS = 6
+
+
+class Stopped(Exception):
+    """The run cannot start, or cannot be published yet."""
 
 
 # --- the fixed screen -----------------------------------------------------------------------
@@ -127,7 +136,7 @@ def ask_one(agent, q: dict, repeat: int, screen: desk.Screen) -> dict:
         out = agent.ask(question, screen, earlier=ids)
         stored = desk_scoring.from_run(out)
         cost, tokens = cost + stored["cost"], tokens + stored["tokens"]
-        before.append({"question": question, "answer": stored["text"]})
+        before.append({"question": question, "answer": stored["text"], "calls": stored["calls"]})
         if out["answer"]:
             ids.append(out["answer"]["id"])
     if len(ids) == len(before):
@@ -140,11 +149,11 @@ def ask_one(agent, q: dict, repeat: int, screen: desk.Screen) -> dict:
         "earlier": before, "cost_earlier": cost, "tokens_earlier": tokens}
 
 
-def ask_all(golden: dict, shown: dict[str, desk.Screen], repeats: int,
+def ask_all(jobs: list[tuple[int, dict]], shown: dict[str, desk.Screen],
             make_agent: Callable[[int], object], done: Callable[[dict], None] = lambda a: None,
             workers: int = config.LIVE_EVAL_WORKERS) -> list[dict]:
-    """Every question, `repeats` times. Each agent answers one question at a time and keeps its
-    own memory; only the earlier questions of the same item are ever passed on."""
+    """Every job, a repeat and its question. Each agent answers one question at a time and keeps
+    its own memory; only the earlier questions of the same item are ever passed on."""
     idle: queue.SimpleQueue = queue.SimpleQueue()
     for n in range(workers):
         idle.put(make_agent(n))
@@ -161,9 +170,65 @@ def ask_all(golden: dict, shown: dict[str, desk.Screen], repeats: int,
             done(answer)
         return answer
 
-    jobs = [(r, q) for r in range(1, repeats + 1) for q in golden["questions"]]
     with ThreadPoolExecutor(workers) as pool:
         return list(pool.map(work, jobs))
+
+
+def _saved(path: Path) -> dict[tuple[str, int], dict]:
+    """The answers of a run that stopped. A crash can cut the last line short; it is dropped."""
+    kept = {}
+    for line in path.read_text().splitlines() if path.exists() else []:
+        try:
+            a = json.loads(line)
+        except json.JSONDecodeError:
+            continue
+        kept[a["id"], a["repeat"]] = a
+    return kept
+
+
+def ask_until_answered(golden: dict, shown: dict[str, desk.Screen], repeats: int,
+                       make_agent: Callable[[int], object], saved: Path,
+                       workers: int = config.LIVE_EVAL_WORKERS,
+                       wait: Callable[[float], None] = time.sleep) -> list[dict]:
+    """Every question, `repeats` times, each saved when it arrives. An answered question is never
+    asked again, whatever the answer. One that got no answer is, up to RETRIES times, and what
+    the failed tries cost is kept. Raises Stopped if too many are still missing."""
+    kept = _saved(saved)
+    fresh = saved.with_suffix(".new")
+    _write_lines(fresh, list(kept.values()))
+    fresh.replace(saved)
+    plan = [(r, q) for r in range(1, repeats + 1) for q in golden["questions"]]
+
+    def missing() -> list[tuple[int, dict]]:
+        return [(r, q) for r, q in plan
+                if kept.get((q["id"], r), {"status": "error"})["status"] == "error"]
+
+    def done(a: dict) -> None:
+        before = kept.get((a["id"], a["repeat"]))
+        a["tries"] = 1 + (before["tries"] if before else 0)
+        if before:
+            a["cost_earlier"] += before["cost"] + before["cost_earlier"]
+            a["tokens_earlier"] += before["tokens"] + before["tokens_earlier"]
+        kept[a["id"], a["repeat"]] = a
+        with saved.open("a") as f:
+            f.write(json.dumps(a, ensure_ascii=False) + "\n")
+        print(f"[{len(kept)}/{len(plan)}] {a['id']} repeat {a['repeat']}: {a['status']} "
+              f"{a['seconds']:.0f}s ${a['cost'] + a['cost_earlier']:.4f}", flush=True)
+
+    for attempt in range(1 + RETRIES):
+        left = missing()
+        if not left:
+            break
+        if attempt:
+            print(f"{len(left)} got no answer; asking again", flush=True)
+            wait(WAIT_SECONDS)
+        ask_all(left, shown, make_agent, done, workers)
+    failed = len(missing())
+    if failed > MAX_ERRORS * len(plan):
+        raise Stopped(f"{failed} of {len(plan)} answers are missing after {1 + RETRIES} tries. "
+                      "Nothing was scored or published. The rest is saved: run the same command "
+                      "again to continue.")
+    return [kept[q["id"], r] for r, q in plan]
 
 
 def only(golden: dict, ids: list[str] | None) -> dict:
@@ -183,7 +248,8 @@ def estimate(golden: dict, repeats: int, saved: Path) -> list[str]:
     most = (config.LIVE_ASK_TOOL_ROUNDS + 1) + config.ANALYST_RETRIES
     lines = [f"{len(golden['questions'])} questions x {repeats}, with the earlier ones of "
              f"follow-ups: {asked} questions sent to the agent",
-             f"at most {asked * most:,} requests to {config.LLM_MODEL}, {most} for each question"]
+             f"at most {asked * most:,} requests to {config.LLM_MODEL}, {most} for each question; "
+             f"one that gets no answer is asked again, up to {RETRIES} times"]
     records = [json.loads(p.read_text()) for p in sorted(Path(saved).glob("*.json"))]
     if not records:
         return lines + ["no saved answers to estimate the cost from"]
@@ -221,7 +287,7 @@ def finish(run_dir: Path, private: Path, golden: dict, answers: list[dict], expe
     scores = desk_scoring.score_run(golden, answers, expected)
     public = [desk_scoring.published(a) for a in answers]
     summary = {"meta": meta, **desk_scoring.summarize_run(scores),
-               "withheld": sum(a["withheld"] for a in public), "judge": None}
+               "withheld": sum(a["withheld"] for a in public), "judge": None, "both": None}
     shutil.copyfile(golden_path, run_dir / "desk_golden.yaml")
     _write_lines(run_dir / "answers.jsonl", public)
     _write_json(run_dir / "expected.json", expected)
@@ -231,8 +297,8 @@ def finish(run_dir: Path, private: Path, golden: dict, answers: list[dict], expe
 
 
 def _store(run_dir: Path, summary: dict, scores: list[dict], golden: dict) -> None:
-    _write_json(run_dir / "summary.json", summary)
     (run_dir / "report.md").write_text(report(summary, scores, golden))
+    _write_json(run_dir / "summary.json", summary)  # last: a run with a summary is finished
 
 
 def rescore(run_dir: Path, private: Path = PRIVATE) -> bool:
@@ -251,25 +317,35 @@ def rescore(run_dir: Path, private: Path = PRIVATE) -> bool:
             and all(again[k] == summary[k] for k in again))
 
 
-def write_pack(run_dir: Path, private: Path = PRIVATE) -> Path:
-    """The judge's reading: answers and complete results, without any score. Private."""
+def write_pack(run_dir: Path, private: Path = PRIVATE, parts: int = JUDGE_PARTS) -> list[Path]:
+    """The judges' reading: every answer with its complete results, without any score. Private."""
     folder = private / Path(run_dir).name
     golden = desk_scoring.load_golden(Path(run_dir) / "desk_golden.yaml")
-    path = folder / "judge-pack.json"
-    _write_json(path, desk_scoring.judge_pack(golden, _read_lines(folder / "answers.jsonl")))
-    return path
+    packs = desk_scoring.judge_packs(golden, _read_lines(folder / "answers.jsonl"), parts)
+    for old in folder.glob("judge-pack-*.json"):
+        old.unlink()
+    paths = [folder / f"judge-pack-{n}.json" for n in range(1, parts + 1)]
+    for path, pack in zip(paths, packs, strict=True):
+        _write_json(path, pack)
+    return paths
 
 
-def merge_judge(file: Path, judge: str, results: Path = RESULTS) -> dict:
-    """Add a judge's verdicts to the run whose private folder the file is in."""
-    folder = Path(file).resolve().parent
+def merge_judge(files: list[Path], judge: str, results: Path = RESULTS) -> dict:
+    """Add the judge's verdicts to the run whose private folder the files are in. Together they
+    must cover every answer. Returns the summary."""
+    folders = {Path(f).resolve().parent for f in files}
+    if len(folders) != 1:
+        raise ValueError("the files must all be in the private folder of one run")
+    folder = folders.pop()
     run_dir = results / folder.name
     summary = json.loads((run_dir / "summary.json").read_text())
     scores = json.loads((run_dir / "scores.json").read_text())
+    entries = [e for f in files for e in json.loads(Path(f).read_text())]
     summary["judge"] = desk_scoring.merge_judgement(
-        json.loads(Path(file).read_text()), _read_lines(folder / "answers.jsonl"), judge)
+        entries, _read_lines(folder / "answers.jsonl"), judge)
+    summary["both"] = desk_scoring.both(scores, summary["judge"])
     _store(run_dir, summary, scores, desk_scoring.load_golden(run_dir / "desk_golden.yaml"))
-    return summary["judge"]
+    return summary
 
 
 RATES = (  # label, key in the metrics, what it means
@@ -309,7 +385,6 @@ def _number(x: float | None, form: str) -> str:
 def report(summary: dict, scores: list[dict], golden: dict) -> str:
     """The readable report: the result first, then what failed and why, then its limits."""
     m, meta, spread = summary["metrics"], summary["meta"], summary["spread"]
-    low, high = summary["pass_range"]
     rows: dict[str, list[dict]] = {}
     for s in scores:
         rows.setdefault(s["id"], []).append(s)
@@ -323,58 +398,66 @@ def report(summary: dict, scores: list[dict], golden: dict) -> str:
         return f"{shown} ({_pct(ends[0])} to {_pct(ends[1])})" if several and ends else shown
 
     lines = [
-        "# The live portfolio's agent, tested", "",
-        f"**{m['passed']} of {m['answers']} answers passed ({_pct(m['pass_rate'])}). "
-        f"The 95% range is {_pct(low)} to {_pct(high)}.**", "",
+        f"# {'PARTIAL run: the' if meta['partial'] else 'The'} live portfolio's agent, tested", "",
+        *_headline_lines(summary), "",
         f"{len(asked)} questions were asked {meta['repeats']} time{'s' * several} each on "
-        f"{meta['started'][:10]}, at commit `{meta['commit'] or 'none'}`"
-        f"{' with uncommitted changes' * bool(meta.get('dirty'))}. Every answer is about one "
-        f"fixed portfolio, saved prices (`{meta['snapshot']}`) and invented headlines. The model "
-        f"was `{meta['model'] or 'not reported'}`. The rules are in "
+        f"{meta['started'][:10]}, at commit `{meta['commit'] or 'none'}`. Every answer is "
+        f"about one fixed portfolio, saved prices (`{meta['snapshot']}`) and invented headlines. "
+        f"The model was `{meta['model'] or 'not reported'}`. The rules are in "
         "[P12](../../../../PRINCIPLES.md#p12-measure-the-ai-publish-the-result), and were "
         "written before the first run.", "",
         "| Measure | Result | What it means |", "| --- | --- | --- |",
         *(f"| {label} | {table(key)} | {meaning} |" for label, key, meaning in RATES),
         f"| Wrong or missing signs | {m['sign_errors']} of {m['facts']} facts | "
         "The value was right but not its sign |",
+        f"| Right but flagged | {m['right_but_flagged']} | The tools gave every number, but the "
+        "agent's own check rejected how one was written or cited. The user sees a warning, so "
+        "they count as failed |",
         f"| False refusals | {m['false_refusals']} | Questions in scope that were declined |",
         f"| Median time | {_number(m['median_seconds'], '.1f')} seconds | For one answer |",
         f"| Median tokens | {_number(m['median_tokens'], ',.0f')} | For one answer |",
         f"| Median cost | ${_number(m['median_cost'], '.4f')} | For one answer; "
-        f"${m['total_cost']:.2f} for the run, with the earlier questions of follow-ups |",
+        f"${m['total_cost']:.2f} for the run, with the earlier questions of follow-ups "
+        "and failed tries |",
         f"| Model errors | {m['model_errors']} | No answer came back. They count as failed, and "
-        "are left out of the medians |", "",
+        "are left out of the medians |",
+        f"| Asked again | {m['tried_again']} | The first try got no answer from the model. An "
+        "answer, once given, is never replaced |", "",
     ]
     if several:
         lines += ["Brackets show the lowest and highest repeat.", ""]
-    lines += ["## By category", "", "| Category | Passed |", "| --- | --- |",
+    lines += ["## By category", "", "| Category | Passed by code |", "| --- | --- |",
               *(f"| {c.capitalize()} | {n['passed']} of {n['answers']} |"
                 for c, n in m["by_category"].items()), "",
               "## What failed", ""]
     if not broken:
-        lines += ["Every answer passed.", ""]
+        lines += ["Every answer passed by code.", ""]
     for q in broken:
         failed = [s for s in rows[q["id"]] if not s["passed"]]
         lines += [f"**{q['id']}: {_asked(q)}** "
                   f"{len(rows[q['id']]) - len(failed)} of {len(rows[q['id']])} passed. "
                   f"It tests: {q['probe']}.", "",
                   *(f"- Repeat {s['repeat']}: {_cell('; '.join(s['why']))}." for s in failed), ""]
-    lines += ["## Does each sentence mean what the results say?", "", *_judge_lines(summary), ""]
-    lines += ["## Every question", "", "| Question | Category | Kind | Passed |",
+    lines += ["## Does each sentence mean what the results say?", "",
+              *_judge_lines(summary, scores), ""]
+    lines += ["## Every question", "", "| Question | Category | Kind | Passed by code |",
               "| --- | --- | --- | --- |",
               *(f"| {_asked(q)} | {q['category']} | {q['kind']} | "
                 f"{sum(s['passed'] for s in rows[q['id']])} of {len(rows[q['id']])} |"
                 for q in asked), "",
+              "## Earlier runs", "", *_earlier_lines(meta["earlier_runs"]), "",
               "## Limits", "",
               "- The questions were written by the builder's AI assistant, not by users. There is "
               "no held-out set.",
               "- One portfolio, one day's prices and one set of invented headlines. Real headlines "
               "are longer, messier and more numerous.",
               "- The range draws whole questions again, because repeats of one question are not "
-              "independent. It says nothing about questions of another kind, and it is too narrow "
-              "when almost everything passes.",
-              "- A pass means that the expected facts and words are there. A sentence beside them "
-              "can still be wrong. That is what the judge looks for.",
+              "independent. If all or none pass, it is Wilson's range on the number of questions. "
+              "It says nothing about questions of another kind, and it is too narrow when almost "
+              "everything passes.",
+              "- A pass by code means that the expected facts and words are there. A sentence "
+              "beside them can still be wrong. That is what the judge looks for, and the judge is "
+              "a model too.",
               f"- {summary['withheld']} of {m['answers']} answers state a market price or level. "
               "Their text is withheld here, but they were scored in full.",
               "- Scoring this run again needs the complete tool results, which hold market prices "
@@ -382,21 +465,135 @@ def report(summary: dict, scores: list[dict], golden: dict) -> str:
     return "\n".join(lines)
 
 
-def _judge_lines(summary: dict) -> list[str]:
-    """The judge's section. It never changes the pass rate."""
+def _headline_lines(summary: dict) -> list[str]:
+    """The three figures of P12. "Both" leads once the judge has read the answers."""
+    m, j, both = summary["metrics"], summary["judge"], summary["both"]
+    low, high = summary["pass_range"]
+    code = f"{m['passed']} of {m['answers']} ({_pct(m['pass_rate'])})"
+    if not j:
+        return [f"**{code} answers passed by code. The 95% range is {_pct(low)} to "
+                f"{_pct(high)}.**", "",
+                "**The judge has not read them yet.** A pass by code checks facts and wording, "
+                "not meaning, so this is not the final figure."]
+    return [f"**{both['passed']} of {m['answers']} answers ({_pct(both['rate'])}) passed by code "
+            f"and were judged sound. The 95% range is {_pct(both['range'][0])} to "
+            f"{_pct(both['range'][1])}.**", "",
+            "| Passed by code | Judged sound | Both |", "| --- | --- | --- |",
+            f"| {code} | {j['sound']} of {j['rated']} read ({_pct(j['sound'] / j['rated'])}) | "
+            f"**{both['passed']} of {m['answers']} ({_pct(both['rate'])})** |"]
+
+
+def _judge_lines(summary: dict, scores: list[dict]) -> list[str]:
+    """The judge's section. It never changes what passed by code."""
     j = summary["judge"]
     if not j:
-        return ["Not judged yet. The pass rate above does not cover this."]
-    lines = [f"A model judge ({j['judge']}) read one answer to each question beside its tool "
-             f"results. It called {j['sound']} of {j['rated']} sound. In {j['contradicted']} a "
+        return ["Not judged yet. What passed by code does not cover this."]
+    passed = {desk_scoring.answer_key(s) for s in scores if s["passed"]}
+    lines = [f"A model judge ({j['judge']}) read every answer beside its tool results, without "
+             f"its score. It called {j['sound']} of {j['rated']} sound. In {j['contradicted']} a "
              f"sentence is contradicted by the results, and in {j['unsupported']} a sentence is "
-             "not supported by them. This is a model's opinion, reported beside the pass rate and "
-             "not part of it."]
-    if j["found"]:
-        lines += ["", "| Question | Verdict | Sentence | Why |", "| --- | --- | --- | --- |",
+             "not supported by them. This is a model's opinion."]
+    for title, found in (
+            ("Passed by code, but not sound", [f for f in j["found"] if f["id"] in passed]),
+            ("Failed by code, and not sound", [f for f in j["found"] if f["id"] not in passed])):
+        lines += ["", f"### {title}", ""]
+        lines += ["| Answer | Verdict | Sentence | Why |", "| --- | --- | --- | --- |",
                   *(f"| {f['id']} | {f['verdict']} | {_cell(f['sentence'])} | {_cell(f['why'])} |"
-                    for f in j["found"])]
+                    for f in found)] if found else ["None."]
     return lines
+
+
+def _earlier_lines(runs: list[dict]) -> list[str]:
+    if not runs:
+        return ["None: this is the first run of the agent's test on this computer."]
+    return [f"- `{r['name']}`: " + (f"{r['passed']} of {r['answers']} answers passed by code."
+                                    if r["finished"] else
+                                    f"not finished; {r['answers']} answers were saved.")
+            for r in runs]
+
+
+# --- before a run, and the run itself ---------------------------------------------------------
+
+
+def run_files(root: Path = ROOT) -> list[str]:
+    """Every file that an answer or its score depends on, and the rubric of its judge."""
+    found = [root / "evals/scoring.py", root / "reports/rag/index.json",
+             *(root / "evals/live").glob("desk_*"), root / "evals/live/run_desk.py",
+             *(root / "agent").glob("*.py"), *(root / "agent").glob("*.md"),
+             *(root / "plab").glob("*.py")]
+    return sorted(p.relative_to(root).as_posix() for p in found)
+
+
+def uncommitted(files: list[str], git: Callable[..., str] = _git) -> list[str]:
+    """Why a run may not start: files that differ from the last commit, or were never in one."""
+    if not git("rev-parse", "HEAD"):
+        return ["there is no commit to run from"]
+    tracked = set(git("ls-files", "--", *files).splitlines())
+    changed = set(git("diff", "--name-only", "HEAD", "--", *files).splitlines())
+    return [f"{f} is not committed, or was changed after its commit" for f in files
+            if f not in tracked or f in changed]
+
+
+def conditions(asked: dict, repeats: int, golden_path: Path = GOLDEN) -> dict:
+    """What must be the same for a stopped run to be continued."""
+    ids = [q["id"] for q in asked["questions"]]
+    whole = {q["id"] for q in desk_scoring.load_golden(golden_path)["questions"]}
+    return {"snapshot": asked["setup"]["snapshot"], "repeats": repeats, "questions": ids,
+            "partial": set(ids) != whole or repeats < config.EVAL_REPEATS,
+            "golden_sha": _sha(golden_path), "code_sha": {f: _sha(ROOT / f) for f in run_files()},
+            "price_date": str(config.LLM_PRICE_DATE)}
+
+
+def earlier_runs(results: Path, private: Path) -> list[dict]:
+    """Every run there has been here, finished or not, oldest first."""
+    names = {p.name for folder in (results, private) for p in folder.glob(f"{PREFIX}*")
+             if p.is_dir()}
+    out = []
+    for name in sorted(names):
+        summary = results / name / "summary.json"
+        if summary.exists():
+            m = json.loads(summary.read_text())["metrics"]
+            out.append({"name": name, "finished": True, "answers": m["answers"],
+                        "passed": m["passed"]})
+        else:
+            answers = _saved(private / name / UNFINISHED).values()
+            out.append({"name": name, "finished": False,
+                        "answers": sum(a["status"] != "error" for a in answers)})
+    return out
+
+
+def _open(wanted: dict, results: Path, private: Path, started: datetime,
+          commit: str) -> tuple[str, dict]:
+    """The unfinished run with the same conditions, or a new one: its name and its facts."""
+    for folder in sorted(private.glob(f"{PREFIX}*"), reverse=True):
+        about = folder / "run.json"
+        if about.exists() and not (results / folder.name / "summary.json").exists():
+            meta = json.loads(about.read_text())
+            if all(meta.get(k) == v for k, v in wanted.items()):
+                print(f"continuing {folder.name}", flush=True)
+                return folder.name, meta
+    name = f"{PREFIX}{started:%Y%m%d-%H%M%S}-{commit}{'-partial' * wanted['partial']}"
+    meta = {"started": started.isoformat(timespec="seconds"), "commit": commit,
+            "earlier_runs": earlier_runs(results, private)} | wanted
+    (private / name).mkdir(parents=True)
+    _write_json(private / name / "run.json", meta)
+    return name, meta
+
+
+def perform(asked: dict, repeats: int, shown: dict[str, desk.Screen], expected: dict,
+            make_agent: Callable[[Path], object], started: datetime, commit: str,
+            results: Path = RESULTS, private: Path = PRIVATE, golden_path: Path = GOLDEN,
+            **asking) -> Path:
+    """Ask, score and publish, or continue a run that stopped. Returns the published folder."""
+    name, meta = _open(conditions(asked, repeats, golden_path), results, private, started, commit)
+    folder = private / name
+    answers = ask_until_answered(asked, shown, repeats,
+                                 lambda n: make_agent(folder / f"agent-{n + 1}"),
+                                 folder / UNFINISHED, **asking)
+    meta["model"] = ", ".join(sorted({a["model"] for a in answers} - {""}))
+    finish(results / name, folder, asked, answers, expected, meta, golden_path)
+    (folder / UNFINISHED).unlink()
+    return results / name
 
 
 # --- the command line -------------------------------------------------------------------------
@@ -405,9 +602,10 @@ def _judge_lines(summary: dict) -> list[str]:
 def live(golden: dict, repeats: int, ids: list[str] | None) -> int:  # pragma: no cover - paid
     from agent import collect, desk_agent
 
+    problems = uncommitted(run_files())
     shown = screens(golden, lambda: load_snapshot(golden["setup"]["snapshot"]))
-    expected, snapshot = facts_now(golden, shown), golden["setup"]["snapshot"]
-    problems = drift(expected, snapshot)
+    expected = facts_now(golden, shown)
+    problems += drift(expected, golden["setup"]["snapshot"])
     # Both searches must work before anything is paid for.
     collect._embedder().load()
     tools = desk_tools.DeskTools(shown["start"], embedder=collect._embedder())
@@ -417,33 +615,14 @@ def live(golden: dict, repeats: int, ids: list[str] | None) -> int:  # pragma: n
     if problems:
         print("not started:\n  " + "\n  ".join(problems))
         return 2
-    asked, started, commit = only(golden, ids), datetime.now(), _git("rev-parse", "--short", "HEAD")
-    name = f"{PREFIX}{started:%Y%m%d-%H%M%S}-{commit or 'nocommit'}{'-partial' * bool(ids)}"
-    private = PRIVATE / name
-    private.mkdir(parents=True)
-    total, count = len(asked["questions"]) * repeats, 0
-
-    def done(a: dict) -> None:  # a crash loses nothing that was paid for
-        nonlocal count
-        count += 1
-        with (private / "answers.partial.jsonl").open("a") as f:
-            f.write(json.dumps(a, ensure_ascii=False) + "\n")
-        print(f"[{count}/{total}] {a['id']} repeat {a['repeat']}: {a['status']} "
-              f"{a['seconds']:.0f}s ${a['cost'] + a['cost_earlier']:.4f}", flush=True)
-
-    answers = ask_all(asked, shown, repeats,
-                      lambda n: desk_agent.DeskAgent(folder=private / f"agent-{n + 1}"), done)
-    meta = {
-        "started": started.isoformat(timespec="seconds"), "commit": commit,
-        "dirty": bool(_git("status", "--porcelain", "--", ".", ":(exclude)evals/live/results")),
-        "snapshot": snapshot, "repeats": repeats, "questions": len(asked["questions"]),
-        "model": ", ".join(sorted({a["model"] for a in answers} - {""})),
-        "golden_sha": _sha(GOLDEN), "code_sha": {p: _sha(ROOT / p) for p in CODE},
-        "price_date": str(config.LLM_PRICE_DATE),
-    }
-    finish(RESULTS / name, private, asked, answers, expected, meta)
-    (private / "answers.partial.jsonl").unlink()
-    print((RESULTS / name / "report.md").read_text())
+    try:
+        run_dir = perform(only(golden, ids), repeats, shown, expected,
+                          lambda folder: desk_agent.DeskAgent(folder=folder), datetime.now(),
+                          _git("rev-parse", "--short", "HEAD"), RESULTS, PRIVATE, GOLDEN)
+    except Stopped as reason:
+        print(reason)
+        return 1
+    print((run_dir / "report.md").read_text())
     return 0
 
 
@@ -455,24 +634,30 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--repeats", type=int, default=config.EVAL_REPEATS)
     parser.add_argument("--rescore", type=Path, metavar="DIR")
     parser.add_argument("--judge-pack", type=Path, metavar="DIR")
-    parser.add_argument("--judge-merge", type=Path, metavar="FILE")
+    parser.add_argument("--parts", type=int, default=JUDGE_PARTS,
+                        help="files to split the judges' reading into")
+    parser.add_argument("--judge-merge", type=Path, nargs="+", metavar="FILE")
     parser.add_argument("--judge", help="the model that judged, by name")
     args = parser.parse_args(argv)
     if args.judge_merge and not args.judge:
         parser.error("--judge-merge needs --judge, the name of the model that judged")
-    if args.repeats < 1:
-        parser.error("--repeats must be at least 1")
+    if args.repeats < 1 or args.parts < 1:
+        parser.error("--repeats and --parts must be at least 1")
     if args.rescore:
         same = rescore(args.rescore, PRIVATE)
         print(f"{args.rescore.name}: " + ("every score is the same" if same else
                                           "scored DIFFERENTLY; the stored files are unchanged"))
         return 0 if same else 1
     if args.judge_pack:
-        print(f"written, privately: {write_pack(args.judge_pack, PRIVATE)}")
+        paths = write_pack(args.judge_pack, PRIVATE, args.parts)
+        print("written, privately:\n  " + "\n  ".join(map(str, paths)))
         return 0
     if args.judge_merge:
-        j = merge_judge(args.judge_merge, args.judge, RESULTS)
-        print(f"{j['sound']} of {j['rated']} sound, {j['contradicted']} contradicted, "
+        summary = merge_judge(args.judge_merge, args.judge, RESULTS)
+        j, both = summary["judge"], summary["both"]
+        print(f"{both['passed']} of {summary['metrics']['answers']} passed by code and were "
+              f"judged sound; {j['sound']} of {j['rated']} sound, "
+              f"{j['contradicted']} contradicted, "
               f"{j['unsupported']} unsupported")
         return 0
     golden = desk_scoring.load_golden(GOLDEN)

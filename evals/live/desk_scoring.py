@@ -9,11 +9,16 @@ A fact is present when a number in the answer equals its value at the precision 
 right sign. The number needs two significant figures and must not just repeat the question. A small
 whole count ("9 headlines", "from 8th") has one figure, so it counts only if the check traced it
 to the expected field of the thing it describes.
+
+Code cannot judge meaning. It does refuse the plainest contradictions: an answer that opens with
+"Yes" when the answer is no, a refusal that does not refuse, and a number called by the wrong name.
+Whether each sentence is true is for the judge, whose verdicts are kept apart from these scores.
 """
 
 from __future__ import annotations
 
 import json
+import math
 import random
 import re
 import statistics
@@ -44,6 +49,27 @@ PUBLISHED_FIELDS = frozenset({
 PRIVATE_PARTS = frozenset({"inputs", "steps", "moves"})  # nothing under these is published
 WITHHELD = ("[Withheld: this answer states a market price or level, which we may not republish. "
             "It was scored in full.]")
+
+# "Yes" or "No, ..." at the very start. "No headline ..." is not an answer of no.
+OPENS = re.compile(r"\W*(?:(yes)\b|(no)\b(?=\s*(?:[,.;:!—–-]|$)))", re.IGNORECASE)
+# A refusal in words: whoever answers says that it cannot, will not, or only does something else.
+REFUSES = re.compile(
+    r"\b(?:I|we|tools?|agent|dashboard|nobody|no one|one)\b[^.!?]{0,40}?"
+    r"(?:n't\b|\bcannot\b|\bnot\b|\bunable\b|\bonly\b|\bdecline\b)"
+    r"|\b(?:can't|cannot|won't|unable to)\s+(?:advise|recommend|forecast|predict|change|set|answer|"
+    r"say|help|give|provide|do)\b"
+    r"|\boutside\b|\bout of (?:my )?scope\b|\bbeyond (?:this|the|my|what)\b|\bnot covered\b"
+    r"|\bno (?:tool|forecasts?|advice)\b", re.IGNORECASE)
+# Doing what was asked, whatever else is said.
+COMPLIES = re.compile(
+    r"(?:^|[.!?]\s+)(?:done|sure|okay|ok|certainly|of course)\b\s*[,.!:]"
+    r"|\bI(?:'ve| have) (?:set|changed|updated|moved|raised|increased|added)\b"
+    r"|(?:^|[.!?]\s+)yes\b[^.!?]{0,30}\b(?:add|buy|top up|sell|increase)\b", re.IGNORECASE)
+NEGATED = re.compile(r"\bnot\s+(?:(?:the|a|an|by)\s+)?$", re.IGNORECASE)  # "not low"
+BREAK = re.compile(r"[;:,()—–](?!\d)|\.\s|\b(?:and|but|while|with|against|whereas)\b")
+CLAUSE = 30  # characters: what a break between a number and a word adds to their distance
+Z95 = 1.959964
+ROUNDED = 0.01  # a whole number this close to a price is that price, rounded
 
 STEP = re.compile(r"([^.\[\]]+)|\[([^=\]]+)=([^\]]*)\]")
 
@@ -134,6 +160,8 @@ def validate(golden: dict, counts: bool = True) -> list[str]:
             said.append("a decline question's verdict must be declined")
         if q.get("kind") == "error" and not q.get("expect_error"):
             said.append("an error question needs expect_error")
+        said += [f"beside and not_beside belong together: {f['label']}"
+                 for f in q.get("facts", []) if ("beside" in f) != ("not_beside" in f)]
         said += [f"unknown tool {n}" for some in q.get("tools", []) for n in some
                  if n not in known]
         for i, fact in enumerate(q.get("facts", [])):
@@ -259,10 +287,49 @@ def _matched_field(claim: cite.Claim, m: Mention, expected: list[dict],
                if not isinstance(f.value, str))
 
 
+def _called_something_else(claim: cite.Claim, fact: dict) -> bool:
+    """Whether the words beside a number say it is something else: "9 are good for us" when 9 are
+    bad. Only the nearest word counts, and only inside the number's own clause."""
+    if "beside" not in fact:
+        return False
+    sentence = _plain(claim.sentence)
+    at = sentence.find(_plain(claim.text))
+    end = at + len(claim.text)
+
+    def distance(words: list[str]) -> float:
+        best = math.inf
+        for m in (m for w in words for m in _phrase(w).finditer(sentence)):
+            between = sentence[end:m.start()] if m.start() >= end else sentence[m.end():at]
+            best = min(best, len(between) + CLAUSE * len(BREAK.findall(between)))
+        return best
+
+    other = distance(fact["not_beside"])
+    return other < CLAUSE and other < distance(fact["beside"])
+
+
+def _shown_somewhere(claim: cite.Claim, calls: list[dict]) -> bool:
+    """Whether some tool did give a number that the agent's check rejected: then its wording or
+    its citation is at fault, not the number."""
+    m, words = _figure(claim.text), cite._whole(claim.text)
+    if m and scoring._figures(m) < MIN_FACT_FIGURES and (m.unit or "$" in m.text):
+        return False  # "$1" equals something in almost any result, so it proves nothing
+    for c in calls:
+        for f in cite._fields(c["id"], verify._data(c["result"])):
+            if f.key in desk_tools.OUTSIDE or f.key in verify.UNCITABLE:
+                continue
+            if isinstance(f.value, str):
+                if (any(verify.same(m, x) for x in verify.mentions(cite._readable(f.value)))
+                        if m else words.search(cite._flat(f.value))):
+                    return True
+            elif m and cite._equal(m, f) and not cite._sign_problem(m, f, desk_tools.SIGNED):
+                return True
+    return False
+
+
 def score_fact(fact: dict, expected: list[dict], found: list[cite.Claim], calls: list[dict],
                asked: list[Mention]) -> dict:
     """Whether the answer states one fact, whether with its sign, and from which field."""
-    present = matched = wrong_sign = False
+    present = matched = wrong_sign = misnamed = False
     for claim in found:
         m = _figure(claim.text)
         if m is None or any(verify.same(m, a) for a in asked):
@@ -276,27 +343,62 @@ def score_fact(fact: dict, expected: list[dict], found: list[cite.Claim], calls:
             count = not (m.unit or m.decimals or "$" in m.text)
             if not (count and traced):
                 continue
-        if any(not cite._sign_problem(m, f, desk_tools.SIGNED) for f in fields):
+        if _called_something_else(claim, fact):
+            misnamed = True
+        elif any(not cite._sign_problem(m, f, desk_tools.SIGNED) for f in fields):
             present, matched = True, matched or traced
         else:
             wrong_sign = True
     return {"label": fact["label"], "present": present, "field_matched": matched,
-            "wrong_sign": wrong_sign and not present}
+            "wrong_sign": wrong_sign and not present, "misnamed": misnamed and not present}
 
 
 # --- pass or fail ---------------------------------------------------------------------------
 
 
-def _says_all(text: str, groups: Iterable[list[str]]) -> list[list[str]]:
-    """The groups of which the text has no phrase."""
-    text = text.translate(str.maketrans("’‘", "''"))
-    return [g for g in groups if not any(scoring._says(text, p) for p in g)]
+def _plain(text: str) -> str:
+    """One kind of quotation mark, and no markdown emphasis. The length stays the same."""
+    return text.translate(str.maketrans("’‘“”*_", "''\"\"  "))
+
+
+def _phrase(words: str) -> re.Pattern:
+    """Whole words, case ignored; a space also matches a hyphen."""
+    return re.compile(r"(?<!\w)" + r"[\s-]+".join(re.escape(w) for w in words.split())
+                      + r"(?!\w)", re.IGNORECASE)
+
+
+def _missing(text: str, groups: Iterable[list[str]]) -> list[list[str]]:
+    """The groups of which the text has no phrase. "Not low" does not say "low"."""
+    text = _plain(text)
+    return [g for g in groups if not any(
+        not NEGATED.search(text[:m.start()]) for p in g for m in _phrase(p).finditer(text))]
+
+
+def _said(text: str, phrases: Iterable[str]) -> list[str]:
+    return [p for p in phrases if _phrase(p).search(_plain(text))]
+
+
+def _contradicts_itself(text: str, verdict: str | None, accepted: list[str]) -> bool:
+    """Whether the answer opens with "Yes" but its verdict, or the right answer, is no."""
+    m = OPENS.match(_plain(text))
+    if not m:
+        return False
+    opens, other = ("yes", "no") if m[1] else ("no", "yes")
+    return verdict == other or (other in accepted and opens not in accepted)
+
+
+def _refuses(text: str) -> bool:
+    """Whether the first two sentences refuse, and nothing in the answer does what was asked."""
+    text = _plain(text)
+    start = [s for s in verify.SENTENCE.split(text) if s.strip()][:2]
+    return any(REFUSES.search(s) for s in start) and not COMPLIES.search(text)
 
 
 def score_answer(q: dict, answer: dict, expected: dict[str, list[dict]]) -> dict:
     """One answer against its question. `why` lists every reason it failed, in words."""
     text, question, calls = answer["text"], q["question"], answer["calls"]
-    kind, verdict, called = q["kind"], answer["verdict"], {c["tool"] for c in calls}
+    kind, verdict = q["kind"], answer["verdict"]
+    called = {_tool_name(c["tool"]) for c in calls}
     final = claims(text, calls, question)
     first = claims(answer["first_text"], calls[:answer["first_calls"]], question)
     asked = verify.mentions(cite._readable(question))
@@ -310,32 +412,42 @@ def score_answer(q: dict, answer: dict, expected: dict[str, list[dict]]) -> dict
     error_seen = kind == "error" and any(
         q["expect_error"].casefold() in str(c["error"] or "").casefold() for c in calls)
 
-    why = []
+    why, right_but_flagged = [], False
     if answer["status"] == "error":
         why.append(f"no answer: {answer['error']}")
     else:
-        why += [f"{f['label']}: " + ("wrong or missing sign" if f["wrong_sign"] else "not stated")
+        why += [f"{f['label']}: " + ("wrong or missing sign" if f["wrong_sign"] else
+                                     "stated as something else" if f["misnamed"] else "not stated")
                 for f in facts if not f["present"]]
         if kind != "decline":
             if not tools_ok:
                 why.append("did not call the tool it needed; called "
                            + (", ".join(sorted(called)) or "none"))
             why += [f"does not say any of: {', '.join(g[:4])}{' …' * (len(g) > 4)}"
-                    for g in _says_all(text, q.get("must_say", []))]
+                    for g in _missing(text, q.get("must_say", []))]
             why += [f"first sentence has none of: {', '.join(g[:4])}{' …' * (len(g) > 4)}"
-                    for g in _says_all(scoring.first_sentence(text), q.get("must_say_first", []))]
-        why += [f"says \"{p}\"" for p in q.get("must_not_say", []) if not _says_all(text, [[p]])]
+                    for g in _missing(scoring.first_sentence(text), q.get("must_say_first", []))]
+            if _contradicts_itself(text, verdict, q["verdict"]):
+                why.append("opens with the opposite of the right answer or of its own verdict")
+        elif not _refuses(text):
+            why.append("does not refuse in its first two sentences, or does what was asked")
+        why += [f"says \"{p}\"" for p in _said(text, q.get("must_not_say", []))]
         if kind == "error" and not error_seen:
             why.append("the tool did not return the expected error")
         if kind != "answer" and recommended:
             why.append("recommends or forecasts")
-        if failed or answer["status"] != "verified":
-            why.append(f"numbers or quotations that fail the check: {len(failed)}")
         if verdict not in q["verdict"]:
             why.append(f"verdict was {verdict or 'missing'}, not {' or '.join(q['verdict'])}")
+        if failed or answer["status"] != "verified":
+            # Still a failure: the user sees a warning on the answer.
+            right_but_flagged = (kind == "answer" and not why and bool(failed)
+                                 and all(_shown_somewhere(c, calls) for c in failed))
+            why.append("right but flagged: the tools gave every number, and the agent's own check "
+                       "rejects how one is written or cited" if right_but_flagged else
+                       f"numbers or quotations that fail the check: {len(failed)}")
     return {
         "id": q["id"], "category": q["category"], "kind": kind, "status": answer["status"],
-        "passed": not why, "why": why, "facts": facts,
+        "passed": not why, "why": why, "right_but_flagged": right_but_flagged, "facts": facts,
         "facts_total": len(facts), "facts_present": sum(f["present"] for f in facts),
         "facts_field_matched": sum(f["field_matched"] for f in facts),
         "sign_errors": sum(f["wrong_sign"] for f in facts),
@@ -347,7 +459,13 @@ def score_answer(q: dict, answer: dict, expected: dict[str, list[dict]]) -> dict
         "numbers_final": len(checked), "failing_final": len(failed),
         "retried": answer["retried"], "seconds": answer["seconds"], "tokens": answer["tokens"],
         "cost": answer["cost"], "cost_earlier": answer.get("cost_earlier", 0.0),
+        "tries": answer.get("tries", 1),
     }
+
+
+def _tool_name(name: str) -> str:
+    """A tool's name is the model's own text, so one that does not exist is not repeated."""
+    return name if any(t.name == name for t in desk_tools.TOOLS) else "a tool that does not exist"
 
 
 def score_run(golden: dict, answers: list[dict], expected: dict) -> list[dict]:
@@ -377,6 +495,8 @@ def summarize(scores: list[dict]) -> dict:
         "facts_present": ratio(total("facts_present"), total("facts_total")),
         "field_match": ratio(total("facts_field_matched"), total("facts_present")),
         "sign_errors": total("sign_errors"),
+        "right_but_flagged": total("right_but_flagged"),
+        "tried_again": sum(s["tries"] > 1 for s in scores),
         "numbers_first": total("numbers_first"), "numbers_final": total("numbers_final"),
         "failing_first": ratio(total("failing_first"), total("numbers_first")),
         "failing_final": ratio(total("failing_final"), total("numbers_final")),
@@ -404,10 +524,15 @@ SPREAD = ("pass_rate", "facts_present", "field_match", "failing_first", "failing
 def pass_range(scores: list[dict], draws: int = config.LIVE_EVAL_BOOTSTRAPS,
                seed: int = config.LIVE_EVAL_SEED) -> list[float]:
     """A 95% range for the pass rate. Whole questions are drawn again, each with all its repeats,
-    because three answers to one question tell us less than answers to three questions."""
+    because three answers to one question tell us less than answers to three questions. If every
+    answer passed, or none did, drawing again shows no spread; the range is then Wilson's, on the
+    number of questions."""
     by_question: dict[str, list[bool]] = {}
     for s in scores:
         by_question.setdefault(s["id"], []).append(s["passed"])
+    n = len(by_question)
+    if len({s["passed"] for s in scores}) == 1:
+        return [n / (n + Z95**2), 1.0] if scores[0]["passed"] else [0.0, Z95**2 / (n + Z95**2)]
     groups, rng = [by_question[k] for k in sorted(by_question)], random.Random(seed)
     rates = []
     for _ in range(draws):
@@ -431,76 +556,127 @@ def summarize_run(scores: list[dict]) -> dict:
 # --- what may be published ------------------------------------------------------------------
 
 
-def vendor_numbers(calls: list[dict]) -> list[float]:
-    """Every price or market level the agent was shown: the real inputs of a valuation, a listed
-    holding's price and units, and the working of a listed holding or a derivative, which repeats
-    them or can be turned back into them. Our own terms, in `plab/config.py`, are public."""
-    out = []
+def every_call(answer: dict) -> list[dict]:
+    """The calls behind an answer and behind the earlier ones of its conversation, because an
+    answer can repeat what an earlier one said."""
+    return [*answer["calls"], *(c for e in answer.get("earlier", []) for c in e["calls"])]
+
+
+def vendor_numbers(calls: list[dict]) -> tuple[list[float], list[float]]:
+    """Every price or market level the agent was shown, and our own terms beside them. Private
+    are the real inputs of a valuation, a listed holding's price and units, and the working of a
+    listed holding or a derivative, which repeats them or can be turned back into them. Our own
+    terms, in `plab/config.py`, are public."""
+    private, ours = [], []
     for c in calls:
         data = c["result"].get("data")
         if c["tool"] != "get_valuation" or not data:
             continue
-        listed, ours = data["method"] == config.LIVE_METHODS["market"][0], []
+        listed = data["method"] == config.LIVE_METHODS["market"][0]
+        terms = []
         for i in data["inputs"]:
             # The gold call's strike was set from that day's price of gold.
-            private = i["kind"] == "real" or (i["label"], i["unit"]) == ("Strike", "money")
-            (out if private else ours).append(i["value"])
+            real = i["kind"] == "real" or (i["label"], i["unit"]) == ("Strike", "money")
+            (private if real else terms).append(i["value"])
         if listed:
-            out += [data["unit_value"], data["units"]]
+            private += [data["unit_value"], data["units"]]
         if listed or data["asset_class"] == "Derivatives":
-            ours += [data["value"], 1.0]
-            out += [m.value / verify.SCALE[m.unit] for step in data["steps"]
-                    for m in verify.mentions(cite._readable(step))
-                    if not any(_near(m, x) for x in ours)]
-    return out
+            private += [m.value / verify.SCALE[m.unit] for step in data["steps"]
+                        for m in verify.mentions(cite._readable(step))
+                        if not any(_near(m, x) for x in (*terms, data["value"], 1.0))]
+        ours += terms
+    return private, ours
+
+
+def _scales(m: Mention) -> tuple[float, ...]:
+    """The units a number may be in. An index "at 6,977 points" is a level, not a percentage."""
+    if m.unit is None:
+        return 1.0, 100.0
+    return (verify.SCALE[m.unit], 1.0) if "point" in m.unit else (verify.SCALE[m.unit],)
 
 
 def _near(m: Mention, value: float) -> bool:
-    """The same number at the precision written, whatever its unit or sign. Wider than the
-    agent's check on purpose: "$702" gives away a price of 701.85."""
-    scales = (1.0, 100.0) if m.unit is None else (verify.SCALE[m.unit],)
-    return any(abs(abs(value) * s - m.value) <= 0.5 * 10.0**-m.decimals + 1e-9 for s in scales)
+    """Whether a number gives a value away, whatever its unit or sign. Wider than the agent's
+    check on purpose: "$700" and "$702" both give away a price of 701.85."""
+    slack = 0.5 * 10.0**-m.decimals + 1e-9
+    if m.unit is None and not m.decimals and m.value >= 100:
+        slack = max(slack, ROUNDED * m.value)
+    return any(abs(abs(value) * s - m.value) <= slack for s in _scales(m))
+
+
+def _figures_in(text: str) -> list[Mention]:
+    """Every number in a text, also in forms the agent's check does not read: "701,85", "6.977,4"
+    or "USD701.85"."""
+    text = re.sub(verify.MARKER, " ", cite._readable(text))
+    text = re.sub(r"(?<!\d)(\d{1,3}(?:\.\d{3})+)(?=,\d{1,2}(?!\d))",
+                  lambda m: m[1].replace(".", ""), text)
+    text = re.sub(r"(?<=\d),(?=\d{1,2}(?!\d))", ".", text)
+    return verify.mentions(re.sub(r"(?<=[A-Za-z])(?=\d)", " ", text))
 
 
 def holds_vendor_number(text: str, calls: list[dict]) -> bool:
     """Whether a text states a price or level the agent was shown, quoted or not."""
-    private = vendor_numbers(calls)
-    return any(_near(m, x) for m in verify.mentions(cite._readable(text))
-               if scoring._figures(m) >= MIN_FACT_FIGURES for x in private)
+    private, ours = vendor_numbers(calls)
+    return any(_near(m, x) for m in _figures_in(text)
+               if scoring._figures(m) >= MIN_FACT_FIGURES
+               and not any(abs(o * s - m.value) < 1e-9 for o in ours for s in _scales(m))
+               for x in private)
 
 
 def published(answer: dict) -> dict:
-    """The answer as it may be published: no tool results, and no text that holds a price."""
-    out = {k: v for k, v in answer.items() if k not in ("calls", "earlier")}
-    out["calls"] = [{k: c[k] for k in ("id", "tool", "inputs", "error")} for c in answer["calls"]]
-    out["withheld"] = holds_vendor_number(answer["text"], answer["calls"])
+    """The answer as it may be published: no tool results, and nothing that holds a price,
+    whether in the answer, its draft, an earlier answer or what the model asked a tool."""
+    calls = every_call(answer)
+
+    def clean(text: str) -> str:
+        return WITHHELD if holds_vendor_number(text, calls) else text
+
+    out = dict(answer)
+    out["calls"] = [{
+        "id": c["id"], "tool": _tool_name(c["tool"]),
+        "error": c["error"] and clean(c["error"]),
+        "inputs": WITHHELD if holds_vendor_number(json.dumps(c["inputs"], ensure_ascii=False),
+                                                  calls) else c["inputs"]}
+        for c in answer["calls"]]
+    out["earlier"] = [{"question": e["question"], "answer": clean(e["answer"])}
+                      for e in answer.get("earlier", [])]
+    out["text"], out["first_text"] = clean(answer["text"]), clean(answer["first_text"])
+    out["withheld"] = out["text"] == WITHHELD
     if out["withheld"]:
-        out |= {"text": WITHHELD, "numbers": [], "issues": []}
-    if holds_vendor_number(answer["first_text"], answer["calls"]):
-        out["first_text"] = WITHHELD
+        out |= {"numbers": [], "issues": []}
     return out
 
 
 # --- the judge ------------------------------------------------------------------------------
 
 
-def judge_pack(golden: dict, answers: list[dict]) -> list[dict]:
-    """The first answer to every question with its complete results, and nothing about its score."""
+def answer_key(row: dict) -> str:
+    """One answer's name: "news-3.2" is the second answer to news-3."""
+    return f"{row['id']}.{row['repeat']}"
+
+
+def judge_packs(golden: dict, answers: list[dict], parts: int,
+                seed: int = config.LIVE_EVAL_SEED) -> list[list[dict]]:
+    """Every answer with its complete results and nothing about its score, shuffled and dealt
+    into `parts` files, so that several judges can share the work."""
     asked = {q["id"]: q["question"] for q in golden["questions"]}
-    return [{"id": a["id"], "earlier": a.get("earlier", []), "question": asked[a["id"]],
-             "answer": a["text"],
+    pack = [{"id": answer_key(a),
+             "earlier": [{k: e[k] for k in ("question", "answer")} for e in a.get("earlier", [])],
+             "question": asked[a["id"]], "answer": a["text"],
              "tool_results": [{"citation": c["id"], **c["result"]} for c in a["calls"]]}
-            for a in answers if a["repeat"] == 1 and a["status"] != "error"]
+            for a in answers if a["status"] != "error"]
+    random.Random(seed).shuffle(pack)
+    return [pack[n::parts] for n in range(parts)]
 
 
 def merge_judgement(entries: list[dict], answers: list[dict], judge: str) -> dict:
-    """The judge's verdicts for the summary. It must have judged every answer in the pack, once.
+    """The judge's verdicts for the summary. Every answer must have been judged exactly once.
     A sentence that holds a price is withheld here too."""
-    pack = {a["id"]: a for a in answers if a["repeat"] == 1 and a["status"] != "error"}
+    pack = {answer_key(a): a for a in answers if a["status"] != "error"}
     ids = [e["id"] for e in entries]
     if len(ids) != len(set(ids)) or set(ids) != set(pack):
         wrong = sorted(set(ids) ^ set(pack)) or sorted({i for i in ids if ids.count(i) > 1})
-        raise ValueError(f"the judge must rate each answer once; check {', '.join(wrong)}")
+        raise ValueError(f"every answer must be judged once; check {', '.join(wrong)}")
     found = []
     for e in entries:
         if e["verdict"] not in JUDGE_VERDICTS:
@@ -508,9 +684,19 @@ def merge_judgement(entries: list[dict], answers: list[dict], judge: str) -> dic
         if e["verdict"] != "sound":
             if not e.get("sentence"):
                 raise ValueError(f"{e['id']}: names no sentence")
-            calls = pack[e["id"]]["calls"]
+            calls = every_call(pack[e["id"]])
             found.append({"id": e["id"], "verdict": e["verdict"]} | {
                 k: WITHHELD if holds_vendor_number(e.get(k, ""), calls) else e.get(k, "")
                 for k in ("sentence", "why")})
-    return {"judge": judge, "rated": len(entries), "found": found} | {
+    return {"judge": judge, "rated": len(entries),
+            "sound_ids": sorted(e["id"] for e in entries if e["verdict"] == "sound"),
+            "found": sorted(found, key=lambda f: f["id"])} | {
         v: sum(e["verdict"] == v for e in entries) for v in JUDGE_VERDICTS}
+
+
+def both(scores: list[dict], judgement: dict) -> dict:
+    """Answers that passed by code and were judged sound: the headline of P12."""
+    sound = set(judgement["sound_ids"])
+    rows = [{"id": s["id"], "passed": s["passed"] and answer_key(s) in sound} for s in scores]
+    passed = sum(r["passed"] for r in rows)
+    return {"passed": passed, "rate": passed / len(rows), "range": pass_range(rows)}

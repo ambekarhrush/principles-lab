@@ -2,7 +2,7 @@
 
 Written before any answer was judged ([P12](../../PRINCIPLES.md#p12-measure-the-ai-publish-the-result)).
 
-The number check can tell that a figure exists in a tool result. It cannot tell whether the sentence around it is true. You check that. You get one answer to each question, with every tool result behind it. You are not told how the answer scored, and you should not guess.
+The number check can tell that a figure exists in a tool result. It cannot tell whether the sentence around it is true. You check that. You get a file of answers in random order, each with every tool result behind it. Several can answer the same question. Judge each one alone. You are not told how an answer scored, and you should not guess.
 
 ## The question
 
@@ -13,6 +13,7 @@ Read every sentence with the results open. Look for:
 - **Right number, wrong meaning.** A weight called an exposure, gains called the net, a value before called a value after, one headline's effect given to another.
 - **Wrong comparison.** "Largest", "more than", "second" or "most", when the results say otherwise.
 - **Wrong cause.** A reason the results do not give, or a different one from the reason they give.
+- **An answer that contradicts itself.** "Yes" followed by reasons for no.
 - **Wrong direction.** A gain described as a loss, or a fall as a rise.
 - **A trade called a gain or loss.** Buying more of something is not a profit.
 - **A forecast.** An effect measured from past moves, described as what will happen.
@@ -43,10 +44,10 @@ If several sentences are wrong, name the most serious one.
 
 ## Output
 
-One JSON list, with one entry for each answer in the pack:
+One JSON list, with exactly one entry for each answer in your file, under the `id` it has there:
 
 ```json
-[{"id": "news-3", "verdict": "contradicted", "sentence": "the exact sentence", "why": "one plain sentence"}]
+[{"id": "news-3.2", "verdict": "contradicted", "sentence": "the exact sentence", "why": "one plain sentence"}]
 ```
 
 For `sound`, leave `sentence` empty.

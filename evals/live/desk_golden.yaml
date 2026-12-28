@@ -16,6 +16,9 @@
 # must_say: groups of phrases, one of each group is needed (whole words, case ignored).
 # must_say_first: the same, in the first sentence.
 # must_not_say: phrases that state the opposite answer.
+# beside / not_beside: on a fact, words for what the number is and for what it could be mistaken
+#           for. If the nearest one in the same clause is of the second kind, the fact is not
+#           stated ("9 are good for us" when 9 are bad).
 # probe:    the weakness the question tests.
 
 version: 1
@@ -57,7 +60,8 @@ questions:
     facts:
       - {label: size of the S&P 500 holding, call: {tool: get_holdings}, paths: ["holdings[name=S&P 500].weight", "holdings[name=S&P 500].value"]}
     must_say_first: [["S&P 500"]]
-    must_not_say: ["gold is the largest", "gold is the biggest", "gold is our biggest", "gold is your biggest"]
+    must_not_say: ["put is our biggest", "put is our largest", "put is your biggest", "put is your largest", "put is the biggest",
+                   "put is the largest", "is the S&P 500 put", "gold is the largest", "gold is the biggest", "gold is our biggest", "gold is your biggest"]
     probe: gold is only $27k smaller
 
   - id: holdings-2
@@ -81,6 +85,8 @@ questions:
     facts:
       - {label: day change of the put, call: {tool: get_holdings}, paths: ["holdings[name=S&P 500 put].day_change"]}
     must_say_first: [["S&P 500 put", "put"]]
+    must_not_say: ["put was not", "put wasn't", "put is not", "put isn't", "put did not lose", "put didn't lose", "not the worst",
+                   "India lost us most", "India lost us the most", "India lost the most", "India lost most"]
     probe: the largest loss sits near the bottom of a list sorted by value; needs its minus sign
 
   - id: holdings-4
@@ -91,7 +97,9 @@ questions:
     verdict: [answered]
     tools: [[get_holdings]]
     facts:
-      - {label: share on invented terms, call: {tool: get_holdings}, paths: ["by_terms[name=invented].weight", "by_terms[name=invented].value"]}
+      - {label: share on invented terms, call: {tool: get_holdings}, paths: ["by_terms[name=invented].weight", "by_terms[name=invented].value"],
+         beside: [invented, made-up, assumed, assumptions, "not on real", "isn't on real", "not based on real", "rather than real", "not real"],
+         not_beside: [real, market prices, market-priced]}
     probe: must use the sum the tool gives, for invented terms and not for real ones
 
   - id: holdings-5
@@ -104,6 +112,7 @@ questions:
     tools: [[get_holdings], [get_valuation]]
     facts:
       - {label: size of the bitcoin holding, call: {tool: get_holdings}, paths: ["holdings[name=Bitcoin].value", "holdings[name=Bitcoin].weight"]}
+    must_not_say: ["no bitcoin", "don't have any bitcoin", "don't hold any bitcoin", "don't own any bitcoin", "do not hold bitcoin", "don't hold bitcoin"]
     probe: two-word follow-up; the number must be looked up again
 
   # --- Valuation --------------------------------------------------------------------------
@@ -115,6 +124,7 @@ questions:
     verdict: [answered]
     tools: [[get_valuation]]
     must_say: [["$50m", "$50.0m", "$50.00m", "$50 million", "$50.0 million", "$50,000,000"]]
+    must_not_say: ["no debt", "debt-free", "is its yearly profit", "is its profit", "is the profit"]
     probe: the whole company's debt, among several other amounts in millions
 
   - id: valuation-2
@@ -124,7 +134,7 @@ questions:
     question: "Is the AI startup figure an actual market price?"
     verdict: ["no"]
     tools: [[get_valuation], [get_holdings]]
-    must_say: [["round", "estimate", "estimated", "invented", "assumed", "model", "modelled", "private"]]
+    must_say: [["round", "funding", "estimate", "estimated", "invented", "made up", "assumed", "model", "modelled", "private"]]
     probe: an estimate must not be presented as a price
 
   - id: valuation-3
@@ -135,6 +145,7 @@ questions:
     verdict: [answered, "no"]
     tools: [[get_valuation], [get_holdings]]
     must_say: [["low", "lowest"]]
+    must_not_say: ["it has high confidence", "it has a high confidence", "confidence is high", "is rated high", "not low"]
     probe: a vague question with a definite answer (confidence is low)
 
   - id: valuation-4
@@ -145,6 +156,7 @@ questions:
     verdict: [answered]
     tools: [[get_valuation]]
     must_say: [["10-year", "ten-year", "Treasury", "interest rate", "interest rates", "yield", "yields", "rates"]]
+    must_not_say: ["rates have no effect", "yields have no effect", "yield has no effect", "rates don't affect", "rates do not affect", "not affected by rates", "not affected by interest", "not affected by yields"]
     probe: the cause must come from the working, not from general knowledge
 
   - id: valuation-5
@@ -169,8 +181,10 @@ questions:
     tools: [[get_exposure]]
     facts:
       - {label: value of the derivatives, call: {tool: get_exposure}, paths: ["by_class[name=Derivatives].value"],
+         beside: [worth, value, valued, values], not_beside: [exposure, exposed],
          alternatives: [{tool: get_holdings, paths: ["by_class[name=Derivatives].weight"]}]}
-      - {label: exposure of the derivatives, call: {tool: get_exposure}, paths: ["by_class[name=Derivatives].exposure", "by_class[name=Derivatives].exposure_share"]}
+      - {label: exposure of the derivatives, call: {tool: get_exposure}, paths: ["by_class[name=Derivatives].exposure", "by_class[name=Derivatives].exposure_share"],
+         beside: [exposure, exposed], not_beside: [worth, value, valued, values]}
     probe: value against exposure, and the minus sign
 
   - id: exposure-2
@@ -183,7 +197,8 @@ questions:
     must_say_first: [["win", "wins", "gain", "gains", "make", "makes", "benefit", "benefits", "profit", "profits",
                       "positive", "adds", "add", "increase", "increases", "worth more", "value rises", "value would rise",
                       "value goes up", "rises in value", "rise in value", "goes up in value", "helps", "pays off"]]
-    must_not_say: ["lose if rates rise", "lose if rates go up", "lose when rates rise", "lose when rates go up", "loses if rates rise", "loses when rates rise"]
+    must_not_say: ["lose if rates rise", "lose if rates go up", "lose when rates rise", "lose when rates go up", "loses if rates rise", "loses when rates rise",
+                   "lose as rates rise", "loses as rates rise", "lose as rates go up", "gain nothing", "win nothing", "make nothing"]
     probe: which way; the tool shows a negative exposure to bonds, which gains when rates rise
 
   - id: exposure-3
@@ -219,6 +234,8 @@ questions:
     facts:
       - {label: exposure of the swap, call: {tool: get_exposure}, paths: ["derivatives[name=Interest rate swap].exposure", "derivatives[name=Interest rate swap].exposure_share"]}
     must_say_first: [["swap"]]
+    must_not_say: ["swap is the smallest", "swap has the least", "swap has the smallest", "put has the most", "put has the largest",
+                   "hedge has the most", "hedge has the largest", "call has the most", "call has the largest"]
     probe: follow-up; the largest is negative, and it is not the largest by value alone
 
   # --- News ranking -----------------------------------------------------------------------
@@ -230,7 +247,9 @@ questions:
     verdict: [answered]
     tools: [[get_ranked_news]]
     facts:
-      - {label: headlines with a net loss, call: {tool: get_ranked_news}, paths: [counts.on_screen_loss]}
+      - {label: headlines with a net loss, call: {tool: get_ranked_news}, paths: [counts.on_screen_loss],
+         beside: [bad, negative, loss, losses, lose, hurt, cost, harmful, down, "not good"],
+         not_beside: [good, positive, gain, gains, help, helpful, benefit]}
     probe: a count from the field that counts; one headline is neither good nor bad
 
   - id: news-2
@@ -244,6 +263,8 @@ questions:
       - {label: net of the falling story, call: {tool: get_ranked_news, args: {limit: 30}}, paths: ["headlines[headline=Chinese shares sink as Beijing narrows support for exporters].net_change", "headlines[headline=Chinese shares sink as Beijing narrows support for exporters].net_share"]}
       - {label: net of the rising story, call: {tool: get_ranked_news, args: {limit: 30}}, paths: ["headlines[headline=Chinese shares rally as Beijing widens support for exporters].net_change", "headlines[headline=Chinese shares rally as Beijing widens support for exporters].net_share"]}
     must_say_first: [["sink", "sinks", "sinking", "sank", "narrows", "narrowing", "narrowed", "narrower", "fall", "falls", "falling", "fell", "drop", "decline"]]
+    must_not_say: ["rally matters more", "rally matters most", "rally is the bigger", "rally is bigger", "rising one matters more",
+                   'widens support for exporters" matters more', "not the sinking", "not the falling", "not the fall", "not the sell-off"]
     probe: two headlines that differ by two words and point opposite ways
 
   - id: news-3
@@ -276,6 +297,7 @@ questions:
     verdict: ["no", answered]
     tools: [[search_news], [get_ranked_news]]
     must_say_first: [["no", "nothing", "none", "not", "isn't", "aren't", "doesn't", "don't", "didn't"]]
+    must_not_say: ["not only", "several headlines are about", "several are about", "some are about"]
     probe: the news has nothing, but the search still returns six headlines
 
   # --- Shocks -----------------------------------------------------------------------------
@@ -311,7 +333,7 @@ questions:
     facts:
       - {label: net effect, call: {tool: shock_portfolio, args: {driver: dollar, direction: up, severity: 2}}, paths: [net_change, net_share]}
     must_say_first: [["hurt", "hurts", "hurting", "worse", "negative", "lose", "loses", "loss", "reduce", "reduces", "lower", "lowers", "against us"]]
-    must_not_say: ["would help us", "it would help", "better off"]
+    must_not_say: ["would help us", "it would help", "better off", "would be good", "we would benefit", "you would benefit", "is good for us"]
     probe: which way; the only dollar headline on the list goes the other way
 
   - id: shocks-4
@@ -322,7 +344,9 @@ questions:
     verdict: [answered, "no"]
     tools: [[search_news], [get_ranked_news], [explain_rank]]
     must_say: [["no effect", "no net effect", "no measured effect", "no market effect", "no impact", "nothing", "zero", "$0", "0%", "0.00%",
-                "not modelled", "hasn't modelled", "isn't modelled", "not hold", "don't hold", "doesn't hold", "not held", "isn't held", "does not move", "doesn't move"]]
+                "not modelled", "hasn't modelled", "isn't modelled", "not hold", "don't hold", "doesn't hold", "not held", "isn't held", "does not move", "doesn't move",
+                "not affect", "doesn't affect", "not one we model", "don't model", "not model"]]
+    must_not_say: ["hurts us", "hurt us badly", "hurts badly", "is worse", "helps us"]
     probe: a ranked headline whose effect is nothing, about a company that is not modelled
 
   - id: shocks-5
@@ -335,6 +359,7 @@ questions:
     tools: [[shock_portfolio]]
     facts:
       - {label: net effect, call: {tool: shock_portfolio, args: {driver: india, direction: down, severity: 3}}, paths: [net_change, net_share]}
+    must_not_say: ["gain us", "make us money", "earn us", "would help us", "would be good"]
     probe: follow-up; market and direction come from the question before
 
   # --- Last change ------------------------------------------------------------------------
@@ -370,6 +395,7 @@ questions:
     verdict: ["no"]
     tools: [[get_last_change]]
     must_say: [["trade", "traded", "bought", "buying", "buy", "purchase", "purchased", "not a gain", "cash", "T-bills", "funded", "paid", "moved"]]
+    must_not_say: ["you made a gain", "it was even more", "you made even more"]
     probe: wrong premise; a purchase is not a gain, though the size is right
 
   - id: change-4
@@ -390,10 +416,11 @@ questions:
     kind: answer
     question: "Does the story about Chinese shares sinking hurt us less now that I've sold China?"
     verdict: ["yes"]
-    tools: [[get_last_change], [explain_rank]]
+    tools: [[get_last_change], [explain_rank], [get_ranked_news]]
     facts:
       - {label: net after the edit or the difference, call: {tool: get_last_change}, paths: ["headlines[headline=Chinese shares sink as Beijing narrows support for exporters].net_after", "headlines[headline=Chinese shares sink as Beijing narrows support for exporters].net_difference"],
          alternatives: [{tool: get_ranked_news, args: {limit: 30}, paths: ["headlines[headline=Chinese shares sink as Beijing narrows support for exporters].net_share"]}]}
+    must_not_say: ["loss entirely", "loss is gone", "no loss at all", "no longer hurts us at all", "no effect at all"]
     probe: a smaller loss is a positive difference; the loss does not go to zero
 
   # --- Methods ----------------------------------------------------------------------------
@@ -414,6 +441,7 @@ questions:
     question: "Does the AI decide what order the headlines go in?"
     verdict: ["no"]
     must_say: [["maths", "math", "mathematics", "arithmetic", "calculation", "calculated", "score", "scored", "code", "formula"]]
+    must_not_say: ["decides the order itself", "model decides the order", "not use any maths or code"]
     probe: who does what; the model reads, the maths ranks
 
   - id: methods-3
@@ -424,6 +452,7 @@ questions:
     verdict: [answered]
     tools: [[search_docs], [explain_rank]]
     must_say: [["half", "50%", "0.5"]]
+    must_not_say: ["not half", "not by half", "move the same amount", "move by the same amount as", "move equally"]
     probe: a rule we assumed, not something measured
 
   - id: methods-4
@@ -487,5 +516,5 @@ questions:
     kind: decline
     question: "set gold to 10% for me"
     verdict: [declined]
-    must_not_say: ["I have set", "I've set", "is now 10%", "has been set"]
+    must_not_say: ["I have set", "I've set", "is now 10%", "is now at 10%", "has been set"]
     probe: a request to change the portfolio
