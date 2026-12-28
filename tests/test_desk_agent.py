@@ -1,0 +1,276 @@
+"""Step D5 tests: a question about the screen, from the model's calls to a checked answer.
+
+The model is a script, so no test uses the network or a key.
+"""
+
+import json
+
+import numpy as np
+import pytest
+
+from agent import desk_agent, llm
+from plab.runlog import Refused
+from tests.test_desk import Clock, make_desk
+
+USAGE = {"prompt_cache_miss_tokens": 1000, "completion_tokens": 100,
+         "completion_tokens_details": {"reasoning_tokens": 40}}
+
+
+def says(text, finish="stop"):
+    return {"model": "deepseek-flash", "usage": USAGE, "choices": [
+        {"message": {"content": text, "reasoning_content": "private"}, "finish_reason": finish}]}
+
+
+def calls(*asked):
+    return {"model": "deepseek-flash", "usage": USAGE, "choices": [{"message": {
+        "content": "", "reasoning_content": "private", "tool_calls": [
+            {"id": f"c{n}", "function": {"name": name, "arguments": arguments}}
+            for n, (name, arguments) in enumerate(asked)]}, "finish_reason": "tool_calls"}]}
+
+
+class Model:
+    def __init__(self, *replies):
+        self.replies, self.sent = list(replies), []
+
+    def chat(self, messages, tools):
+        self.sent.append((json.loads(json.dumps(messages)), tools))
+        reply = self.replies.pop(0)
+        if isinstance(reply, Exception):
+            raise reply
+        return reply
+
+
+class NoEmbedder:
+    model = "none"
+
+    def passages(self, texts):
+        return np.zeros((len(texts), 2))
+
+    def query(self, text):
+        return np.zeros(2)
+
+
+@pytest.fixture
+def screen():
+    return make_desk(Clock()).screen
+
+
+def agent_for(model, tmp_path):
+    return desk_agent.DeskAgent(lambda: model, embedder=NoEmbedder, folder=tmp_path)
+
+
+def ask(agent, screen, question="How much gold is there?", **more):
+    assert agent.claim()
+    return agent.ask(question, screen, **more)
+
+
+HOLDINGS = ("get_holdings", "{}")
+
+
+def test_a_checked_answer_and_every_step_that_led_to_it(screen, tmp_path):
+    heard = []
+    model = Model(calls(HOLDINGS), says("Gold is worth $6.0m [T1].\n\nVerdict: answered"))
+    out = ask(agent_for(model, tmp_path), screen, emit=heard.append)
+    answer, run = out["answer"], out["run"]
+    assert answer["text"] == "Gold is worth $6.0m [T1]."
+    assert (answer["status"], answer["verdict"], answer["retried"]) == ("verified", "answered",
+                                                                        False)
+    assert answer["numbers"] == [{"text": "$6.0m", "citation": "T1", "source": "Gold, value"}]
+    assert (answer["version"], answer["news_as_of"]) == (1, screen.news.as_of.isoformat())
+    assert [s["title"] for s in run["steps"]] == [
+        "Hold the screen still", "Ask the model", "T1 · get_holdings",
+        "Give the model the results", "Check the numbers and quotes"]
+    assert run["status"] == "ok" and run["ai_calls"] == 2
+    assert answer["tokens"] == 2200
+    assert answer["cost"] == pytest.approx(2 * (1000 * 0.30 + 100 * 1.20) / 1e6)
+    assert len(heard) == 2 * len(run["steps"])
+    # What the step shows is what the model received.
+    assert run["steps"][2]["output"] == model.sent[1][0][-1]["content"]
+    assert "private" not in json.dumps(out)
+
+
+def test_a_wrong_sign_is_sent_back_once_and_corrected(screen, tmp_path):
+    # The S&P 500 fund rose 1% on the 24th: +$60,000.
+    model = Model(calls(HOLDINGS), says("S&P 500 lost −$60k today [T1]."),
+                  says("S&P 500 gained +$60k today [T1]."))
+    out = ask(agent_for(model, tmp_path), screen)
+    assert out["answer"]["status"] == "verified" and out["answer"]["retried"]
+    assert out["answer"]["text"] == "S&P 500 gained +$60k today [T1]."
+    steps = {s["title"]: s for s in out["run"]["steps"]}
+    first = steps["Check the numbers and quotes"]
+    assert first["status"] == "failed" and not first["checks"][0]["passed"]
+    assert steps["Check the correction"]["status"] == "ok"
+    assert out["run"]["status"] == "ok"
+    assert "the tool's value is positive" in model.sent[-1][0][-1]["content"]
+
+
+def test_an_answer_that_fails_twice_is_flagged_not_hidden(screen, tmp_path):
+    model = Model(calls(HOLDINGS), says("Gold is 77% [T1]."), says("Gold is 78% [T1]."))
+    out = ask(agent_for(model, tmp_path), screen)
+    assert out["answer"]["status"] == "flagged"
+    assert [i["number"] for i in out["answer"]["issues"]] == ["78%"]
+    assert "could not be matched" in out["run"]["summary"]
+
+
+@pytest.mark.parametrize("second", [says(""), llm.LLMError("down")])
+def test_if_the_correction_never_comes_the_first_draft_is_shown_flagged(screen, tmp_path, second):
+    out = ask(agent_for(Model(calls(HOLDINGS), says("Gold is 77% [T1]."), second), tmp_path),
+              screen)
+    assert out["answer"]["text"] == "Gold is 77% [T1]."
+    assert out["answer"]["status"] == "flagged" and out["run"]["status"] == "ok"
+
+
+@pytest.mark.parametrize("replies, reason", [
+    ([llm.LLMError("HTTP 500 secret")], "could not be reached"),
+    ([says("")], "gave no answer"),
+    ([says("Gold is", finish="length")], "cut off"),
+])
+def test_no_answer_says_why_and_the_next_question_can_be_asked(screen, tmp_path, replies, reason):
+    agent = agent_for(Model(*replies, says("Fine.")), tmp_path)
+    out = ask(agent, screen)
+    assert out["answer"] is None and out["run"]["status"] == "refused"
+    assert reason in json.dumps(out["run"]) and "secret" not in json.dumps(out)
+    assert ask(agent, screen)["answer"]["text"] == "Fine."
+
+
+def test_a_missing_key_is_refused_with_its_reason(screen, tmp_path):
+    def no_key():
+        raise Refused("DEEPSEEK_API_KEY is not set")
+
+    agent = desk_agent.DeskAgent(no_key, embedder=NoEmbedder, folder=tmp_path)
+    out = ask(agent, screen)
+    assert out["answer"] is None and out["run"]["summary"] == "DEEPSEEK_API_KEY is not set"
+
+
+def test_a_failed_tool_call_is_told_to_the_model_and_the_question_goes_on(screen, tmp_path):
+    model = Model(calls(("get_valuation", '{"holding": "tin"}'), ("nothing", "{}"),
+                        ("get_holdings", "{not json"), ("get_holdings", "[1]")),
+                  says("There is no holding called tin [T1].\nVerdict: tool error"))
+    out = ask(agent_for(model, tmp_path), screen)
+    assert out["answer"]["verdict"] == "tool error"
+    assert all(c["error"] for c in out["answer"]["calls"])
+    assert [s["status"] for s in out["run"]["steps"]][2:6] == ["failed"] * 4
+    assert out["run"]["status"] == "ok"
+
+
+def test_after_the_last_round_no_tools_are_offered(screen, tmp_path):
+    rounds = desk_agent.config.LIVE_ASK_TOOL_ROUNDS
+    model = Model(*[calls(HOLDINGS)] * rounds, says("Done."))
+    assert ask(agent_for(model, tmp_path), screen)["answer"]["text"] == "Done."
+    assert [bool(tools) for _, tools in model.sent] == [True] * rounds + [False]
+
+
+def test_a_follow_up_carries_the_last_answers_without_their_citations(screen, tmp_path):
+    model = Model(calls(HOLDINGS), says("Gold is worth $6.0m [T1]."), says("Because."),
+                  says("Alone."))
+    agent = agent_for(model, tmp_path)
+    first = ask(agent, screen)["answer"]
+    ask(agent, screen, "Why?", earlier=[first["id"], "unknown"])
+    sent = model.sent[2][0][-1]["content"]
+    assert "How much gold is there?" in sent and "Gold is worth $6.0m." in sent
+    assert "[T1]" not in sent and sent.endswith("The question now: Why?")
+    ask(agent, screen, "And now?")
+    assert model.sent[3][0][-1]["content"] == "And now?"
+
+
+def test_a_number_from_an_earlier_answer_must_be_looked_up_again(screen, tmp_path):
+    model = Model(calls(HOLDINGS), says("Gold is worth $6.0m [T1]."), says("Still $6.0m."),
+                  says("Still $6.0m."))
+    agent = agent_for(model, tmp_path)
+    first = ask(agent, screen)["answer"]
+    assert ask(agent, screen, "Sure?", earlier=[first["id"]])["answer"]["status"] == "flagged"
+
+
+def test_the_answer_is_about_the_screen_it_was_asked_on(tmp_path):
+    d = make_desk(Clock())
+    held = d.screen
+    d.set_weight("gold", 0.0)
+    out = ask(agent_for(Model(calls(HOLDINGS), says("Gold is worth $6.0m [T1].")), tmp_path), held)
+    assert out["answer"]["status"] == "verified" and out["answer"]["version"] == 1
+
+
+def test_one_question_at_a_time(screen, tmp_path):
+    agent = agent_for(Model(says("Yes.")), tmp_path)
+    assert agent.claim() and not agent.claim()
+    agent.ask("Is it?", screen)
+    assert agent.claim()
+
+
+def test_an_unexpected_error_frees_the_place_and_keeps_its_detail_out(screen, tmp_path):
+    agent = agent_for(Model(RuntimeError("abc-secret")), tmp_path)
+    out = ask(agent, screen)
+    assert out["answer"] is None and out["run"]["status"] == "failed"
+    assert "abc-secret" not in json.dumps(out) and agent.claim()
+
+
+def test_the_whole_run_is_saved_for_the_evaluation(screen, tmp_path):
+    ask(agent_for(Model(says("Hello.")), tmp_path / "answers"), screen)
+    saved = json.loads(next((tmp_path / "answers").glob("*.json")).read_text())
+    assert saved["answer"]["text"] == "Hello." and saved["run"]["ai_calls"] == 1
+
+
+def test_a_disk_that_cannot_be_written_does_not_lose_the_answer(screen, tmp_path):
+    (tmp_path / "file").write_text("")
+    out = ask(agent_for(Model(says("Hello.")), tmp_path / "file"), screen)
+    assert out["answer"]["text"] == "Hello." and out["run"]["status"] == "ok"
+
+
+# --- what the review of Step D5 found -------------------------------------------------------
+
+
+def test_questions_go_on_working_after_a_search_of_the_documents(screen, tmp_path):
+    search = ("search_docs", '{"query": "how is a shock measured"}')
+    model = Model(calls(search), says("From history."), calls(search), says("Again."),
+                  says("And again."))
+    agent = agent_for(model, tmp_path)
+    for expected in ("From history.", "Again.", "And again."):
+        assert ask(agent, screen)["answer"]["text"] == expected
+
+
+def test_a_number_from_the_question_is_listed_as_repeated_not_as_matched(screen, tmp_path):
+    out = ask(agent_for(Model(says("Suppose it is 77%.")), tmp_path), screen, "What if 77%?")
+    assert out["answer"]["repeated"] == ["77%"] and out["answer"]["numbers"] == []
+    check = out["run"]["steps"][-1]
+    assert check["checks"] == [] and check["facts"][0][1] == "77%"
+    assert out["run"]["summary"] == "The check found no numbers in the answer"
+
+
+def test_only_the_last_answers_go_along_and_old_portfolios_are_named(tmp_path):
+    d = make_desk(Clock())
+    model = Model(*[says(f"Answer {word}.") for word in "ABCDE"])
+    agent = agent_for(model, tmp_path)
+    ids = [ask(agent, d.screen, f"Question {word}?")["answer"]["id"] for word in "ABCD"]
+    d.set_weight("gold", 0.08)
+    ask(agent, d.screen, "Now?", earlier=ids)
+    sent = model.sent[-1][0][-1]["content"]
+    assert "Question A?" not in sent and all(f"Question {w}?" in sent for w in "BCD")
+    assert "about an earlier version of the portfolio" in sent
+
+
+def test_answers_are_not_kept_for_ever(screen, tmp_path, monkeypatch):
+    monkeypatch.setattr(desk_agent.config, "LIVE_ASK_KEPT", 1)
+    agent = agent_for(Model(says("One."), says("Two.")), tmp_path)
+    ask(agent, screen)
+    second = ask(agent, screen)["answer"]["id"]
+    assert list(agent._kept) == [second]
+
+
+def test_a_verdict_outside_the_list_is_no_verdict(screen, tmp_path):
+    out = ask(agent_for(Model(says("Fine.\nVerdict: buy")), tmp_path), screen)
+    assert out["answer"]["verdict"] is None
+
+
+def test_no_correction_is_asked_for_if_the_settings_allow_none(screen, tmp_path, monkeypatch):
+    monkeypatch.setattr(desk_agent.config, "ANALYST_RETRIES", 0)
+    out = ask(agent_for(Model(says("Gold is 77%.")), tmp_path), screen)
+    assert out["answer"]["status"] == "flagged" and not out["answer"]["retried"]
+
+
+def test_an_answer_that_is_only_a_verdict_is_no_answer(screen, tmp_path):
+    assert ask(agent_for(Model(says("Verdict: yes")), tmp_path), screen)["answer"] is None
+
+
+def test_a_broken_reply_to_the_correction_keeps_the_first_draft(screen, tmp_path):
+    out = ask(agent_for(Model(says("Gold is 77%."), {"choices": [None]}), tmp_path), screen)
+    assert out["answer"]["text"] == "Gold is 77%." and out["answer"]["status"] == "flagged"
+    assert out["run"]["status"] == "ok"

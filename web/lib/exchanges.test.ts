@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isRetry, laidOut, onlyHeadlines, totals, type Exchange } from "./exchanges";
+import { asksForTools, isRetry, laidOut, onlyHeadlines, replyName, totals, type Exchange } from "./exchanges";
 
 const record = '{"severity": 2, "drivers": []}';
 const exchange = (over: Partial<Exchange> = {}): Exchange =>
@@ -47,5 +47,21 @@ describe("onlyHeadlines", () => {
     expect(onlyHeadlines([exchange(), exchange({ sent: "x".repeat(2000) })])).toBe(false);
     expect(onlyHeadlines([exchange({ received: '{"answer": "yes"}' })])).toBe(false);
     expect(onlyHeadlines([])).toBe(false);
+  });
+});
+
+describe("what came back", () => {
+  const calls = '{"tool_calls": [{"tool": "get_holdings", "arguments": "{}"}]}';
+  it("knows a list of tool calls from other JSON", () => {
+    expect(asksForTools(calls)).toBe(true);
+    for (const text of [record, '{"tool_calls": []}', "[]", "[1]", "null", "Gold is 5.96% [T1].", ""]) expect(asksForTools(text)).toBe(false);
+  });
+  it("is called unreadable only where a record was due", () => {
+    expect(replyName(exchange({ received: "Sorry", ok: false }), false)).toBe("Not a readable record");
+    expect(replyName(exchange({ received: "Gold is 5.96% [T1]." }), false)).toBe("A reply in words");
+    expect(replyName(exchange({ received: "Gold is 5.96% [T1]." }), true)).toBe("A reply in words");
+    expect(replyName(exchange({ received: calls }), true)).toBe("Tools it asked for");
+    expect(replyName(exchange(), false)).toBe("One record");
+    expect(replyName(exchange({ received: "" }), true)).toBe("No answer");
   });
 });

@@ -231,8 +231,9 @@ How the live portfolio's agent works (Step D5), written before its code. The rul
 - **One screen.** A question is answered about the portfolio, prices and headlines on screen when it was asked. They are held fixed until the answer is finished, so an edit made meanwhile cannot mix two portfolios. The answer keeps their version, and is marked out of date once either changes.
 - **Tools.** Nine, all read-only: holdings, valuation, exposure, ranked news, why a headline has its rank, a shock to the portfolio, news search, the last change, and `search_docs`. They return what the dashboard's own engines worked out. An outside program can use the same tools over MCP.
 - **News search.** It covers every headline that was read, including those with no market effect, by keyword and by meaning.
-- **Signs.** Every change is written with its sign (+$65k, −0.15%), and code compares it with the tool's sign. A gain reported as a loss, or a change with no sign, fails the number check.
+- **Signs.** Every change is written with its sign (+$65k, −0.15%), and code compares it with the tool's sign. A change with no sign, a wrong sign, or a verb right before it that says the opposite ("gained −$12k") fails. If the sentence names a holding that has the figure, only that holding's fields count.
 - **Quotes.** Words in quotation marks must be in a cited result word for word if there are four or more of them, or a number among them. A number that is only in a headline is never evidence: it can appear only inside such a quote (P16).
+- **Nothing is passed over.** A figure the check cannot read fails: a number in words, an unusual form, a count of headlines or holdings the tools did not give. A number that only repeats the question is listed as repeated, not as matched. An error message never repeats the model's own words, because errors can be cited.
 - **Source of each number.** The answer shows which holding or headline, and which field, each number matched. When several match, the one named in the sentence is shown.
 - **Follow-up questions.** The last three questions and answers go with a new one, without their citations. A number from them must be looked up again.
 - **On request only.** The agent explains a change when asked. An edit never calls a model by itself.
@@ -241,7 +242,7 @@ How the live portfolio's agent works (Step D5), written before its code. The rul
 
 **Because.** AI is useful as a partner that explains its reasoning and can be challenged, not as an oracle. Trust requires being able to check every claim.
 
-**Code.** `plab/tools.py`, `mcp_server/`, `agent/` (Step 8) · **Evidence.** Unit tests for every tool, the number check and the loop; a live check of eight questions ([reports/analyst/](reports/analyst/cf6160b6d859a91b/live-check.md)), 7 of 8 verified, both out-of-scope questions declined; the evaluation is Step 9 · **Status.** Coded
+**Code.** `plab/tools.py`, `mcp_server/`, `agent/` (Step 8); `plab/desk_tools.py`, `agent/desk_agent.py`, `agent/cite.py` (Step D5) · **Evidence.** `tests/test_cite.py`, `tests/test_desk_agent.py`, `tests/test_desk_tools.py` for the live agent, whose accuracy is measured in Step D6. For the first agent: unit tests for every tool, the number check and the loop; a live check of eight questions ([reports/analyst/](reports/analyst/cf6160b6d859a91b/live-check.md)), 7 of 8 verified, both out-of-scope questions declined; the evaluation is Step 9 · **Status.** Coded
 
 ## P12. Measure the AI, publish the result
 
@@ -356,7 +357,7 @@ How it is enforced (Step D4), written before its code:
 
 **Because.** A staged demonstration would undermine everything else here.
 
-**Code.** `plab/runlog.py`, `plab/desk.py`, `api/live.py` (Step D2: opening, editing, refreshing) · **Evidence.** `tests/test_desk.py`, `tests/test_live_api.py` · **Status.** Tested for the portfolio and the news; the agent follows in Step D5
+**Code.** `plab/runlog.py`, `plab/desk.py`, `api/live.py` (Step D2: opening, editing, refreshing); `agent/desk_agent.py` (Step D5: questions) · **Evidence.** `tests/test_desk.py`, `tests/test_live_api.py`, `tests/test_desk_agent.py` · **Status.** Tested
 
 ---
 
@@ -392,3 +393,4 @@ How it is enforced (Step D4), written before its code:
 | 0.26 | 2026-12-28 | P14: the rulebook for reading headlines now says that a move over a week, month or year is not a day's news, that advice and reviews have no effect even when they mention a move, and which country or group each driver covers. Reason: in the first full run (878 stories, 74 with an effect), a Qatari property report ranked first and full-year moves were read as 1-in-100 days. The rules were changed once, before any scoring. The headlines of 27 and 28 December are therefore development data and cannot be used to score the reader. |
 | 0.27 | 2026-12-28 | P14 and P16, after the review of Step D4: a company's words must appear in the headline whole and in order, and the page shows them as the headline wrote them; before, punctuation or half a word was enough. Saved records are checked again when loaded, and one that fails is set aside. Readings are saved every 160 stories. Ages are measured from when the headlines were loaded, and the page says that time. |
 | 0.28 | 2026-12-28 | P11: how the live portfolio's agent works, written with its settings before the code (Step D5). It adds a sign check and a quote check, which the first agent does not have; that agent and its published evaluation are unchanged. |
+| 0.29 | 2026-12-28 | P11, after the review of Step D5: figures the check cannot read now fail instead of being passed over; a headline can no longer hide a number; a number from the question is listed as repeated; the holding named in the sentence decides the sign; error messages no longer repeat the model's words. The prompt was also changed twice after looking at eight trial questions, before any scoring, so those questions cannot be used to score this agent. |

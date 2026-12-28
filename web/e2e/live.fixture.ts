@@ -1,5 +1,6 @@
 // TEST DATA for e2e/live.spec.ts. Round, made-up figures in the shape api/live.py sends; every name
 // says "Test". The real server is not needed, and nothing here is ever shown by the app itself.
+import type { Answer, AskLine } from "../lib/answer";
 import type { Item, News } from "../lib/news";
 import type { Exchange } from "../lib/exchanges";
 import type { Holding, Line, Payload, Portfolio, Run, Step } from "../lib/desk";
@@ -163,3 +164,71 @@ export const OLD_NEWS_STREAM = stream({
   ...LIVE, run: { ...LIVE.run, steps: LIVE.run.steps.map(old) },
   news: { ...LIVE.news!, counts: undefined, credit: undefined, items: LIVE.news!.items.map((i) => ({ ...i, url: undefined, also: undefined })) },
 });
+
+// --- questions to the agent. The steps, answers and tool results are invented, in the server's shape.
+const TOOL_RESULT = JSON.stringify({
+  tool: "get_holdings", as_of: "2000-01-03", snapshot_hash: "test-fixture", portfolio_version: 1, source: "Test source", inputs: { asset_class: "Test shares" },
+  data: {
+    total: 1000, note: "Test note <img src=x onerror=alert(1)>",
+    rows: [{ name: "Test alpha", weight: 0.5, value: 500, method: "Market price" }, { name: "Test beta", weight: 0.2, value: 200, method: "Market price" }],
+  },
+});
+const TOOL_CALLS = '{"tool_calls": [{"tool": "get_holdings", "arguments": "{\\"asset_class\\": \\"Test shares\\"}"}]}';
+export const TOOL_ERROR = "no test holding is called gamma";
+export const ANSWER_TEXT = "The largest holding is **Test alpha**, at 50.00% [T1].\n\n- Test beta is 20.00% [T1]\n- <img src=x onerror=alert(1)> [a link](javascript:alert(1))";
+
+const request = (title: string, sent: string, received: string): Step => step(0, "", {
+  kind: "ai", ms: 1200, prompt: "# Test instructions", exchanges: [exchange(title, { sent, received, tokens: 900, cost: 0.0004 })],
+});
+const passes = [{ name: "50.00% = Test alpha, weight [T1]", found: "the tool gave 0.5", passed: true },
+  { name: "20.00% = Test beta, weight [T1]", found: "the tool gave 0.2", passed: true }];
+const wrongOne = { name: "30.00%", found: "not in cited tools", passed: false };
+
+const askSteps = (question: string, more: Step[]): Step[] => [
+  step(0, "Hold the screen still", { kind: "data", facts: [["Portfolio version", "1"], ["Holdings", "4"]] }),
+  { ...request("Request 1", question, TOOL_CALLS), title: "Ask the model" },
+  step(0, "T1 · get_holdings", { kind: "data", ms: 3, facts: [["Asset class", "Test shares"]], output: TOOL_RESULT }),
+  step(0, "T2 · get_valuation", { kind: "data", ms: 1, status: "failed", detail: TOOL_ERROR, output: JSON.stringify({ tool: "get_valuation", error: TOOL_ERROR }) }),
+  { ...request("Request 2", "Result T1: 400 characters, shown in full in its own step", ANSWER_TEXT), title: "Give the model the results" },
+  ...more,
+].map((s, i) => ({ ...s, id: i + 1 }));
+
+const answered = (question: string, over: Partial<Answer>): Answer => ({
+  id: "a1", question, text: ANSWER_TEXT, status: "verified", verdict: "answered",
+  numbers: [{ text: "50.00%", citation: "T1", source: "Test alpha, weight" }, { text: "20.00%", citation: "T1", source: "Test beta, weight" }],
+  issues: [], calls: [{ id: "T1", tool: "get_holdings", inputs: { asset_class: "Test shares" }, error: null }, { id: "T2", tool: "get_valuation", inputs: {}, error: TOOL_ERROR }],
+  version: 1, news_as_of: "2000-01-03T12:00:00Z", as_of: "2000-01-03", model: "test-model", seconds: 2.4, tokens: 1800, cost: 0.0008, retried: false, ...over,
+});
+
+/** The lines of one question's stream, to be sent one by one or all at once. */
+function asking(steps: Step[], answer: (question: string) => Answer | null, over: Partial<Run> = {}) {
+  return (question: string): AskLine[] => {
+    const r = run(`Ask: ${question}`, steps, { summary: "2 of 2 test numbers match", ms: 2400, ai_calls: 2, ...over });
+    return [
+      ...steps.flatMap((s): AskLine[] => [
+        { type: "step", action: r.action, started: r.started, step: { ...s, status: "running", detail: "", ms: 0, facts: [], checks: [], exchanges: [], output: "" } },
+        { type: "step", action: r.action, started: r.started, step: s },
+      ]),
+      { type: "answer", run: r, answer: answer(question) },
+    ];
+  };
+}
+export const LIMIT = "the test model did not answer in time";
+const check = (title: string, checks: Step["checks"]) =>
+  step(0, title, { kind: "check", status: checks.every((c) => c.passed) ? "ok" : "failed", detail: checks.every((c) => c.passed) ? "" : "1 number was not matched", checks });
+const DRAFT = "Check the numbers and quotes";
+const WRONG = "Test alpha is 50.00% [T1]. Test beta is 30.00% [T1].";
+
+export const ASKED = {
+  verified: asking(askSteps("Test question", [check(DRAFT, passes)]), (q) => answered(q, {})),
+  corrected: asking(askSteps("Test question", [check(DRAFT, [passes[0], wrongOne]),
+    { ...request("Request 3", "1 number was wrong", ANSWER_TEXT), title: "Ask for a correction" }, check("Check the correction", passes)]),
+  (q) => answered(q, { retried: true })),
+  flagged: asking(askSteps("Test question", [check(DRAFT, [passes[0], wrongOne])]), (q) => answered(q, {
+    status: "flagged", text: WRONG, numbers: [{ text: "50.00%", citation: "T1", source: "Test alpha, weight" }],
+    issues: [{ number: "30.00%", sentence: "Test beta is 30.00% [T1].", reason: "not in cited tools" }],
+  })),
+  declined: asking(askSteps("Test question", [check(DRAFT, [])]), (q) => answered(q, { text: "I cannot answer that.", verdict: "declined", numbers: [], calls: [] })),
+  refused: asking([step(1, "Hold the screen still", { kind: "data" }), step(2, "Ask the model", { kind: "ai", status: "refused", detail: LIMIT })],
+    () => null, { status: "refused", summary: "" }),
+};

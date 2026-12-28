@@ -2,8 +2,8 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import {
-  BECAUSE, EDIT_NEWS_STREAM, EDIT_STREAM, HOSTILE, LIVE_NEWS_STREAM, NEWS_REASON, OLD_NEWS_STREAM, OPENED, OPENED_NEWS, REASON,
-  REFUSED_NEWS_STREAM, REFUSED_STREAM, RULES,
+  ANSWER_TEXT, ASKED, BECAUSE, EDIT_NEWS_STREAM, EDIT_STREAM, HOSTILE, LIMIT, LIVE_NEWS_STREAM, NEWS_REASON, OLD_NEWS_STREAM, OPENED, OPENED_NEWS, REASON,
+  REFUSED_NEWS_STREAM, REFUSED_STREAM, RULES, TOOL_ERROR,
 } from "./live.fixture";
 
 const isApi = (url: URL) => url.port !== "3100" && url.pathname.startsWith("/live");
@@ -94,6 +94,7 @@ test("opens a step to show what it found and checked", async ({ page }) => {
 
 test("the table keeps to six plain columns; the card says how good the estimate is", async ({ page }) => {
   await serve(page);
+  await page.getByRole("button", { name: "Hide this column" }).click(); // the questions take the room of two columns
   await expect(page.getByRole("columnheader")).toHaveText(
     ["Holding", "Class", "Weight", "Value", "Day change", "How it is valued", "Input and source", "Type", "Figure"]);
   await expect(page.locator(".trust")).toHaveText(/^(Market price|Good estimate|Rough estimate)\. /);
@@ -408,5 +409,312 @@ for (const width of [375, 1280, 1440, 1920]) {
     for (const part of [".requests", ".requests .one", ".requests .all ol"]) {
       expect(await page.locator(part).evaluate((e) => e.scrollWidth <= e.clientWidth), part).toBe(true);
     }
+  });
+}
+
+// --- questions to the agent -----------------------------------------------------------------------
+
+/** Streams the test sends line by line: `page.route` can only answer all at once. */
+async function serveAsk(page: Page, slow: string[] = []) {
+  await page.addInitScript((slow) => {
+    const real = window.fetch, held: Record<string, ReadableStreamDefaultController<Uint8Array>> = {};
+    window.fetch = async (input, init) => {
+      const path = new URL(String(input), location.href).pathname;
+      if (!slow.includes(path)) return real(input, init);
+      return new Response(new ReadableStream({ start: (c) => { held[path] = c; } }));
+    };
+    Object.assign(window, {
+      send: (path: string, text: string) => held[path].enqueue(new TextEncoder().encode(text)),
+      end: (path: string) => held[path].close(),
+    });
+  }, slow);
+  await serve(page, true);
+}
+const lines = (all: object[]) => all.map((l) => JSON.stringify(l) + "\n").join("");
+const send = (page: Page, path: string, text: string) =>
+  page.evaluate(([path, text]) => (window as unknown as { send: (p: string, t: string) => void }).send(path, text), [path, text]);
+const end = (page: Page, path: string) => page.evaluate((path) => (window as unknown as { end: (p: string) => void }).end(path), path);
+
+type Kind = keyof typeof ASKED;
+/** Answer each question at once, one kind after the other. Returns what the page posted. */
+async function answerWith(page: Page, ...kinds: Kind[]) {
+  const posted: { question: string; earlier: string[] }[] = [];
+  await page.route((url) => isApi(url) && url.pathname === "/live/ask", (route) => {
+    const body = route.request().postDataJSON();
+    const kind = kinds[Math.min(posted.length, kinds.length - 1)];
+    posted.push(body);
+    const all = ASKED[kind](body.question).map((l) => l.type === "answer" && l.answer ? { ...l, answer: { ...l.answer, id: `a${posted.length}` } } : l);
+    return route.fulfill({ contentType: "application/x-ndjson", headers: { "Access-Control-Allow-Origin": "*" }, body: lines(all) });
+  });
+  return posted;
+}
+const agent = (page: Page) => page.getByRole("region", { name: "Ask the portfolio" });
+const box = (page: Page) => page.getByRole("textbox", { name: "Your question" });
+const entries = (page: Page) => agent(page).locator(".entries > li");
+const record = (page: Page) => page.locator("#step-record");
+async function askFor(page: Page, question: string) {
+  await box(page).fill(question);
+  await box(page).press("Enter");
+}
+
+test("asks from the keyboard, answers as plain text, and says where each number came from", async ({ page }) => {
+  await serve(page, true);
+  const posted = await answerWith(page, "verified");
+  await box(page).pressSequentially("Line one");
+  await box(page).press("Shift+Enter");
+  await box(page).pressSequentially("line two");
+  expect(posted).toEqual([]);
+  await box(page).press("Enter");
+  await expect(entries(page).locator(".words")).toContainText("The largest holding is Test alpha, at 50.00%");
+  expect(posted).toEqual([{ question: "Line one\nline two", earlier: [] }]);
+  await expect(box(page)).toHaveValue("");
+  await expect(box(page)).toBeFocused();
+  await expect(entries(page).locator(".words")).toContainText("<img src=x onerror=alert(1)> [a link](javascript:alert(1))");
+  await expect(agent(page).locator("img, a")).toHaveCount(0);
+  await expect(agent(page).getByRole("status")).toContainText("Answer ready. The largest holding is Test alpha");
+
+  const sources = entries(page).locator(".sources");
+  await expect(sources.getByRole("listitem")).toHaveCount(0); // closed at first
+  await sources.getByText("2 of 2 numbers match their source").click();
+  await expect(sources.getByRole("listitem")).toHaveText([/50\.00%\s*Test alpha, weight\s*T1/, /20\.00%\s*Test beta, weight\s*T1/]);
+  await expect(agent(page)).not.toContainText(/\bcorrect\b/i);
+});
+
+test("shows the steps that are running, in both places, as they arrive", async ({ page }) => {
+  await serveAsk(page, ["/live/ask"]);
+  await askFor(page, "Test question");
+  await expect(entries(page)).toContainText("Sending the question");
+  await expect(mechanism(page)).toContainText("Open the test portfolio"); // nothing has begun yet
+  const all = ASKED.verified("Test question");
+  await send(page, "/live/ask", lines(all.slice(0, 3)));
+  const doing = entries(page).locator(".doing li");
+  await expect(doing).toHaveText([/Hold the screen still/, /Ask the model.*Running/]);
+  await expect(mechanism(page)).toContainText("Ask: Test question");
+  await expect(record(page)).toContainText("2. Ask the model");
+  await send(page, "/live/ask", lines(all.slice(3, 5)));
+  await expect(doing).toHaveCount(3);
+  await expect(record(page)).toContainText("3. T1 · get_holdings"); // follows the step that is running
+  // Another question can be typed but not sent; a second one would be refused by the server.
+  await askFor(page, "Next");
+  await expect(entries(page)).toHaveCount(1);
+  await expect(box(page)).toHaveValue("Next");
+  await send(page, "/live/ask", lines(all.slice(5)));
+  await expect(entries(page).locator(".words")).toBeVisible();
+  await expect(doing).toHaveCount(0);
+  await expect(record(page)).toContainText("Check the numbers and quotes");
+});
+
+test("a citation opens what the tool returned; Esc goes back to the answer", async ({ page }) => {
+  await serve(page, true);
+  await answerWith(page, "verified");
+  await askFor(page, "Test question");
+  const cite = entries(page).getByRole("button", { name: "T1: see what get_holdings returned" }).first();
+  await cite.focus();
+  await page.keyboard.press("Enter");
+  await expect(record(page)).toBeFocused();
+  await expect(record(page)).toContainText("3. T1 · get_holdings");
+  await expect(record(page).getByRole("row")).toHaveText([/Name.*Weight.*Value.*Method/, /Test alpha0\.5500Market price/, /Test beta0\.2200Market price/]);
+  await expect(record(page)).toContainText("<img src=x onerror=alert(1)>");
+  await expect(page.locator("img")).toHaveCount(0);
+  await record(page).getByRole("button", { name: "Show as the model received it" }).click();
+  await expect(record(page).locator("pre")).toContainText('"weight": 0.5,');
+  await page.keyboard.press("Escape");
+  await expect(cite).toBeFocused();
+  // A tool error did not end the run, so it does not say that it did.
+  await mechanism(page).getByRole("button", { name: /get_valuation/ }).click();
+  await expect(record(page)).toContainText(`Why it failed: ${TOOL_ERROR}`);
+});
+
+test("a flagged answer names and marks the number that could not be matched", async ({ page }) => {
+  await serve(page, true);
+  await answerWith(page, "flagged");
+  await askFor(page, "Test question");
+  await expect(entries(page).locator(".flagged")).toContainText("1 number could not be matched to a source:");
+  await expect(entries(page).locator(".flagged")).toContainText("30.00% is not in the source it names");
+  await expect(entries(page).locator(".unmatched")).toHaveText("30.00% (not matched to a source)");
+  await expect(entries(page)).toContainText("1 of 2 numbers matches its source");
+  await expect(record(page)).toContainText("What was wrong: 1 number was not matched");
+});
+
+test("a corrected answer says that its first draft was wrong", async ({ page }) => {
+  await serve(page, true);
+  await answerWith(page, "corrected");
+  await askFor(page, "Test question");
+  await expect(entries(page)).toContainText("The first draft had 1 number that did not match; corrected.");
+  await expect(entries(page).locator(".flagged, .unmatched")).toHaveCount(0);
+  await expect(record(page)).toContainText("Check the correction");
+});
+
+test("a declined answer says so, and claims no check", async ({ page }) => {
+  await serve(page, true);
+  await answerWith(page, "declined");
+  await askFor(page, "Test question");
+  await expect(entries(page)).toContainText("Declined: outside what the tools cover.");
+  await expect(entries(page)).toContainText("The check found no numbers in this answer.");
+});
+
+test("an edit marks the answer out of date and offers to ask again, and about the change", async ({ page }) => {
+  await serve(page, true);
+  const posted = await answerWith(page, "verified");
+  await expect(agent(page).getByRole("list", { name: "Questions to try" }).getByRole("button")).toHaveCount(4);
+  await agent(page).getByRole("button", { name: "What are the three largest holdings?" }).click();
+  await expect(entries(page).locator(".words")).toBeVisible();
+  await expect(box(page)).toBeFocused();
+  await expect(agent(page).getByText("Out of date.")).toHaveCount(0);
+  await setWeight(page, "Test alpha", "40");
+  await expect(mechanism(page)).toContainText("Set Test alpha to 40.00%");
+  await expect(entries(page)).toContainText("Out of date. This is about an earlier portfolio.");
+  await agent(page).getByRole("button", { name: "What did my last change do?" }).click();
+  await expect(entries(page)).toHaveCount(2);
+  await entries(page).first().getByRole("button", { name: "Ask again" }).click();
+  await expect(entries(page)).toHaveCount(3);
+  expect(posted.map((p) => p.earlier)).toEqual([[], ["a1"], ["a1", "a2"]]);
+
+  await setWeight(page, "Test beta", "10"); // its run takes the panel, and the answer can take it back
+  await expect(mechanism(page)).toContainText("Set Test alpha to 40.00%");
+  await entries(page).last().getByRole("button", { name: "How this was answered" }).click();
+  await expect(mechanism(page)).toContainText("Ask: What are the three largest holdings?");
+
+  await agent(page).getByRole("button", { name: "Clear" }).click();
+  await expect(entries(page)).toHaveCount(0);
+  await expect(box(page)).toBeFocused();
+});
+
+test("a question can be asked and answered while an edit is running", async ({ page }) => {
+  await serveAsk(page, ["/live/weight"]);
+  await answerWith(page, "verified");
+  await setWeight(page, "Test alpha", "40");
+  await expect(page.getByRole("button", { name: "Refresh prices" })).toHaveAttribute("aria-disabled", "true");
+  await askFor(page, "Test question");
+  await expect(entries(page).locator(".words")).toBeVisible();
+  await send(page, "/live/weight", EDIT_NEWS_STREAM);
+  await expect(row(page, "Test alpha")).toContainText("40.00%");
+  await expect(entries(page)).toContainText("Out of date.");
+});
+
+test("an edit can be made while a question is being answered; the panel shows what began last", async ({ page }) => {
+  await serveAsk(page, ["/live/ask"]);
+  await askFor(page, "Test question");
+  const all = ASKED.verified("Test question");
+  await send(page, "/live/ask", lines(all.slice(0, 3)));
+  await expect(mechanism(page)).toContainText("Ask: Test question");
+  await setWeight(page, "Test alpha", "40");
+  await expect(row(page, "Test alpha")).toContainText("40.00%");
+  await expect(mechanism(page)).toContainText("Set Test alpha to 40.00%");
+  await send(page, "/live/ask", lines(all.slice(3)));
+  await expect(entries(page).locator(".words")).toBeVisible();
+  await expect(mechanism(page)).toContainText("Set Test alpha to 40.00%"); // the question began first
+  await expect(entries(page)).toContainText("Out of date.");
+});
+
+test("says why there is no answer, and tries again in its place", async ({ page }) => {
+  await serve(page, true);
+  let status = 409;
+  await page.route((url) => isApi(url) && url.pathname === "/live/ask", (route) => status
+    ? route.fulfill({ status, json: { detail: "another test question is being answered" }, headers: { "Access-Control-Allow-Origin": "*" } })
+    : route.abort());
+  await askFor(page, "Test question");
+  await expect(entries(page)).toContainText("Not answered. Another test question is being answered.");
+  await expect(entries(page).getByRole("button", { name: "What happened" })).toHaveCount(0); // no run was made
+  status = 0;
+  await entries(page).getByRole("button", { name: "Try again" }).click();
+  await expect(entries(page)).toContainText("The server stopped answering. Start it again with make dashboard.");
+  await expect(page.locator(".notice")).toHaveCount(0); // the portfolio itself is still fine
+  await page.unrouteAll();
+  await answerWith(page, "refused", "verified");
+  await entries(page).getByRole("button", { name: "Try again" }).click();
+  await expect(entries(page)).toContainText(`Not answered. ${LIMIT.replace("the", "The")}.`);
+  await expect(mechanism(page)).toContainText("No answer");
+  await expect(record(page)).toContainText(`Why it stopped: ${LIMIT}`);
+  await entries(page).getByRole("button", { name: "Try again" }).click();
+  await expect(entries(page).locator(".words")).toBeVisible();
+  await expect(entries(page)).toHaveCount(1);
+});
+
+test("a stream that breaks off leaves nothing running", async ({ page }) => {
+  await serveAsk(page, ["/live/ask"]);
+  await askFor(page, "Test question");
+  await send(page, "/live/ask", lines(ASKED.verified("Test question").slice(0, 3)));
+  await expect(mechanism(page)).toContainText("Ask: Test question");
+  await end(page, "/live/ask");
+  await expect(entries(page)).toContainText("The server stopped answering.");
+  await expect(mechanism(page)).toContainText("Failed");
+  await expect(mechanism(page)).not.toContainText("Running");
+  await expect(record(page)).toContainText("the page lost contact with the server during this step");
+});
+
+test("the column folds to a bar and back, keeping the answers and the focus", async ({ page }) => {
+  await serve(page, true);
+  await answerWith(page, "verified");
+  await askFor(page, "Test question");
+  await expect(entries(page).locator(".words")).toBeVisible();
+  await box(page).fill("half a question");
+  await agent(page).getByRole("button", { name: "Hide this column" }).click();
+  await expect(box(page)).toBeHidden();
+  const bar = agent(page).getByRole("button", { name: "Ask the portfolio" });
+  await expect(bar).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(box(page)).toBeFocused();
+  await expect(box(page)).toHaveValue("half a question");
+  await expect(entries(page).locator(".words")).toBeVisible();
+});
+
+test("a request of a question is shown as words and tools, not as a failed record", async ({ page }) => {
+  await serve(page, true);
+  await answerWith(page, "verified");
+  await askFor(page, "Test question");
+  await expect(entries(page).locator(".words")).toBeVisible();
+  await mechanism(page).getByRole("button", { name: /Give the model the results/ }).click();
+  await expect(record(page)).toContainText("Each request repeats the conversation so far.");
+  await expect(record(page).locator(".heads")).toContainText("Request");
+  await expect(record(page)).toContainText("1 request, 900 tokens, $0.0004");
+  await record(page).getByRole("button", { name: "See it in full" }).click();
+  await expect(requests(page)).toContainText("A reply in words");
+  await expect(requests(page)).toContainText("Instructions and the list of tools");
+  await expect(requests(page)).toContainText("Code checked the numbers and quotes in this reply");
+  await expect(requests(page)).not.toContainText(/readable record|Headline|Accepted|every request/);
+  await expect(requests(page).locator("pre").last()).toHaveText(ANSWER_TEXT);
+  await page.keyboard.press("Escape");
+  await mechanism(page).getByRole("button", { name: /Ask the model/ }).click();
+  await record(page).getByRole("button", { name: "See it in full" }).click();
+  await expect(requests(page)).toContainText("Tools it asked for");
+});
+
+test("questions, answers and a tool's result pass an axe check", async ({ page }, info) => {
+  test.skip(info.project.name !== "desktop", "the dashboard is made for a laptop or a projector");
+  await serve(page, true);
+  await answerWith(page, "flagged", "corrected", "refused");
+  for (const n of [1, 2, 3]) {
+    await askFor(page, `Test question ${n}`);
+    await expect(entries(page).nth(n - 1).getByRole("button", { name: n === 3 ? "Try again" : "How this was answered" })).toBeVisible();
+  }
+  await setWeight(page, "Test alpha", "40");
+  await expect(entries(page).first()).toContainText("Out of date.");
+  await entries(page).nth(1).locator("summary").click();
+  await entries(page).first().getByRole("button", { name: /^T1/ }).first().click();
+  await expect(record(page).getByRole("table")).toBeVisible();
+  expect(await axe(page)).toEqual([]);
+  await agent(page).getByRole("button", { name: "Hide this column" }).click();
+  expect(await axe(page)).toEqual([]);
+});
+
+for (const width of [390, 1024, 1280, 1512, 1920]) {
+  test(`questions, portfolio and news fit side by side at ${width}`, async ({ page }, info) => {
+    test.skip(info.project.name !== "desktop", "sets its own width");
+    await page.setViewportSize({ width, height: 900 });
+    await serve(page, true);
+    await answerWith(page, "flagged");
+    await askFor(page, "x".repeat(300));
+    await entries(page).getByRole("button", { name: /^T1/ }).first().click();
+    await expect(record(page).getByRole("table")).toBeVisible();
+    await noSideways(page);
+    // Wide enough for its own content: nothing is cut off in the column or in the table.
+    for (const part of width > 1000 ? [".log", ".scroller", ".stories", ".agent form"] : [".log", ".stories", ".agent form"]) {
+      expect(await page.locator(part).evaluate((e) => e.scrollWidth <= e.clientWidth), part).toBe(true);
+    }
+    const left = async (part: string) => (await page.locator(part).boundingBox())!;
+    const [a, h, n] = [await left(".agent"), await left(".holdings"), await left(".side")];
+    if (width > 1000) expect([a.x < h.x, h.x < n.x]).toEqual([true, true]);
+    else expect([h.y < a.y, a.y < n.y]).toEqual([true, true]); // on a phone the portfolio comes first
   });
 }

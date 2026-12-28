@@ -89,12 +89,13 @@ def create_app(
     clock: Callable[[], float] = time.monotonic,
     log_dir: Path = analyst.ANSWERS_DIR,
     make_desk: Callable[[], live.desk.Desk] = live.with_news,
+    make_desk_agent: Callable[[], live.desk_agent.DeskAgent] = live.desk_agent.DeskAgent,
 ) -> FastAPI:
     app = FastAPI(title="Principles Lab: Ask the portfolio", docs_url=None, redoc_url=None)
     app.add_middleware(CORSMiddleware, allow_origins=list(config.ASK_ALLOWED_ORIGINS),
                        allow_methods=["GET", "POST"], allow_headers=["Content-Type"],
                        expose_headers=["Retry-After"])
-    app.include_router(live.create_router(make_desk))
+    app.include_router(live.create_router(make_desk, make_desk_agent))
     limiter = RateLimiter(config.ASK_RATE_LIMIT, config.ASK_RATE_WINDOW_SECONDS, clock)
     state: dict = {}
     loading = threading.Lock()

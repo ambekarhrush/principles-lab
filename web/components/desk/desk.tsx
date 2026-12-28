@@ -4,21 +4,26 @@
 import { useEffect, useRef, useState } from "react";
 import { reasonOf } from "@/lib/desk";
 import { affecting } from "@/lib/news";
+import { Agent } from "./agent";
 import { Holdings } from "./holdings";
-import { Mechanism } from "./mechanism";
+import { Mechanism, STEP_RECORD } from "./mechanism";
 import { headlineButton, NEWS_FILTER, NewsList } from "./news-list";
 import { NewsWhy } from "./news-why";
 import { NoServer } from "./no-server";
 import { TopStrip } from "./top-strip";
+import { useAsk } from "./use-ask";
 import { NEWS, TOOLBAR, useDesk } from "./use-desk";
+import { useRuns } from "./use-runs";
 import { ValuationCard } from "./valuation-card";
 
 /** What is open over the news: how a holding is valued, or why a headline has its rank. */
 type Open = { kind: "holding" | "headline"; id: string } | null;
 
 export function Desk() {
-  const desk = useDesk();
-  const { portfolio, news, run, trouble, refusal, busy } = desk;
+  const { runs, shown: onShow, begin, show } = useRuns();
+  const desk = useDesk(begin);
+  const agent = useAsk(begin);
+  const { portfolio, news, ended, trouble, refusal, busy } = desk;
   const [selectedId, setSelectedId] = useState("");
   const [filter, setFilter] = useState<string | null>(null);
   const [editing, setEditing] = useState<string | null>(null);
@@ -32,6 +37,9 @@ export function Desk() {
     focusNext.current?.()?.focus();
     focusNext.current = null;
   });
+
+  // Opening a step from an answer takes the focus to the mechanism panel; Esc there brings it back.
+  const cameFrom = useRef<Element | null>(null);
 
   if (!portfolio) {
     return trouble ? <NoServer trouble={trouble} retry={desk.load} />
@@ -69,6 +77,19 @@ export function Desk() {
     if (done) setOpen(null);
     return done;
   }
+  function openStep(run: number, step: number | null) {
+    cameFrom.current = document.activeElement;
+    show(run, step);
+    focusNext.current = () => document.getElementById(STEP_RECORD);
+  }
+  function escape(target: EventTarget) {
+    // In a text box, Esc belongs to the box.
+    if (target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement) return;
+    const back = cameFrom.current;
+    cameFrom.current = null;
+    if (back?.isConnected && (target as Element).closest(".mechanism")) (back as HTMLElement).focus();
+    else if (open && news) close();
+  }
   function edit(id: string) {
     desk.clearRefusal();
     setSelectedId(id);
@@ -98,12 +119,10 @@ export function Desk() {
         {portfolio.warnings.map((w) => <p className="notice" key={w}><b>Old data.</b> {w}</p>)}
       </div>
 
-      {/* A grid with named areas, so the agent can be added as a column on the left. The news takes the
-          full height on the right, and the mechanism sits under the table. */}
-      <main className="work" onKeyDown={(e) => {
-        // In a text box, Esc belongs to the box.
-        if (e.key === "Escape" && open && news && !(e.target instanceof HTMLInputElement)) close();
-      }}>
+      {/* A grid with named areas: questions, portfolio and news side by side. Questions and news take the
+          full height; the mechanism, which both write to, sits under the table. */}
+      <main className="work" onKeyDown={(e) => { if (e.key === "Escape") escape(e.target); }}>
+        <Agent agent={agent} runs={runs} version={portfolio.version} newsAsOf={news?.as_of} edited={desk.before !== null} open={openStep} />
         <Holdings portfolio={portfolio} before={desk.before} rows={rows} filter={shown} clearFilter={() => setFilter(null)}
           selected={selected} current={editing ?? card?.id ?? null} select={select} move={move}
           effects={story ? new Map(story.effects.map((e) => [e.id, e.change])) : null} editing={editing} edit={edit} stopEditing={stopEditing}
@@ -125,7 +144,7 @@ export function Desk() {
               }} />
           ) : null}
         </div>
-        {run ? <Mechanism key={desk.runNumber} run={run} /> : null}
+        {onShow ? <Mechanism key={`${onShow.key}-${onShow.visit}`} {...runs[onShow.key]} first={onShow.step} /> : null}
       </main>
 
       <footer className="foot">
@@ -133,9 +152,9 @@ export function Desk() {
         <span>Market data snapshot <code>{portfolio.snapshot}</code></span>
       </footer>
 
-      {/* Read out to screen readers when a run ends; sighted readers see it in the panels. */}
+      {/* Read out to screen readers when an action ends; sighted readers see it in the panels. */}
       <p className="sr" role="status">
-        {!run || run.status === "running" ? "" : reasonOf(run) ? `Nothing was changed: ${reasonOf(run)}` : run.summary}
+        {!ended ? "" : reasonOf(ended) ? `Nothing was changed: ${reasonOf(ended)}` : ended.summary}
       </p>
     </div>
   );

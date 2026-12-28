@@ -2,7 +2,7 @@
 // help to show them. What was sent and received is outside text: the page shows it, nothing more (P16).
 
 export interface Exchange {
-  /** For a news story, its headline. */
+  /** For a news story, its headline; for a question to the agent, "Request 1". */
   title: string;
   sent: string;
   received: string;
@@ -73,3 +73,17 @@ const WRAPPING = 600;
 export const onlyHeadlines = (exchanges: Exchange[]): boolean =>
   exchanges.some((e) => e.ok && "severity" in (parsed(e.received) ?? {}))
   && exchanges.every((e) => e.sent.length <= e.title.length + WRAPPING);
+
+/** Did the model answer with calls to tools? The server records them as {"tool_calls": [...]}. */
+export function asksForTools(received: string): boolean {
+  const reply = parsed(received) as { tool_calls?: unknown } | null;
+  return Array.isArray(reply?.tool_calls) && reply.tool_calls.length > 0;
+}
+
+/** What to call the thing that came back. "Not readable" is only for text where a record was due. */
+export function replyName(exchange: Exchange, question: boolean): string {
+  if (!exchange.received) return "No answer";
+  if (question && asksForTools(exchange.received)) return "Tools it asked for";
+  if (parsed(exchange.received)) return "One record";
+  return question || exchange.ok ? "A reply in words" : "Not a readable record";
+}

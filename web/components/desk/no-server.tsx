@@ -1,4 +1,4 @@
-import { API, type Trouble } from "./use-desk";
+import { API, type Trouble } from "./server";
 
 /** Shown instead of the dashboard when there is no portfolio to show: never sample figures. */
 export function NoServer({ trouble, retry }: { trouble: Trouble; retry: () => void }) {

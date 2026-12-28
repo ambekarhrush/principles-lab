@@ -13,7 +13,7 @@ import { WeightEditor } from "./weight-editor";
 
 const COLUMNS: [key: SortKey, name: string, className: string, help?: string][] = [
   ["name", "Holding", ""],
-  ["asset_class", "Class", ""],
+  ["asset_class", "Class", "class"],
   ["weight", "Weight", "num"],
   ["value", "Value", "num"],
   ["day_return", "Day change", "num", "Change since the previous close"],
@@ -131,7 +131,7 @@ export function Holdings(props: Props) {
                       {effect === undefined ? null : <span className="hit"><span className="sr">, this headline: </span><Change by={effect}>{shortDollars(effect)}</Change></span>}
                       {r.edited ? <span className="tag changed">{editNote(r, before)}</span> : null}
                     </th>
-                    <td>{r.asset_class}</td>
+                    <td className="class">{r.asset_class}</td>
                     <td className="num weight">
                       {editing === r.id ? (
                         <WeightEditor holding={r} apply={(w) => apply(r.id, w)} refused={refusal?.where === r.id}

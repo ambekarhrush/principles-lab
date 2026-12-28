@@ -1,4 +1,4 @@
-.PHONY: news dashboard desk-web rag-index rag-eval setup lint test check data cfnai-archive regimes construct backtest risk attribution quality ask mcp usage eval eval-score export live api app brief pdf web-test
+.PHONY: news dashboard desk-web rag-index rag-eval setup lint test check data cfnai-archive regimes construct backtest risk attribution quality ask mcp mcp-live usage eval eval-score export live api app brief pdf web-test
 
 PYTHON ?= $(if $(wildcard .venv/bin/python),.venv/bin/python,python)
 
@@ -50,6 +50,9 @@ rag-eval:         ## Step 12: retrieval recall and MRR for keyword, meaning and 
 
 mcp:              ## Step 8: serve the analyst's tools over MCP (stdio)
 	$(PYTHON) -m mcp_server.server
+
+mcp-live:         ## Step D5: serve the live portfolio's tools over MCP (run `make dashboard` first)
+	$(PYTHON) -m mcp_server.live
 
 eval:             ## Step 9: run the golden set live (needs the snapshot and DEEPSEEK_API_KEY)
 	$(PYTHON) -m evals.run_evals $(ARGS)

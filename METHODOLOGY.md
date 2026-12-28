@@ -368,6 +368,16 @@ Rules: P14 and P16. Code: `plab/news.py`, `agent/reader.py`, `agent/collect.py`.
 
 **Limits.** GDELT's time is when it first saw a story. The filter can lose real news, and the reader can misjudge a headline; neither rate is measured until Step D6.
 
+## Asking the live portfolio
+
+Rules: P11, "How the live portfolio's agent works". Code: `plab/desk_tools.py`, `agent/desk_agent.py`, `agent/cite.py`. Ask on the left of the dashboard; `make mcp-live` offers the same tools to other programs while it runs.
+
+**One question.** The screen is held as one unchanging object. DeepSeek `deepseek-flash`, with thinking on, gets the instructions, nine read-only tools and the question. Each tool result returns with a citation. Code checks the answer, asks for one correction if anything fails, and flags what still fails.
+
+**The check.** Each figure is compared with the fields of the results its sentence cites, at the precision written: $|\,|v| \times \text{scale} - x\,| \le$ half a unit of the last digit, with the sign compared separately. Whole counts must be exact. Dollars reach the model to the cent, so they match the screen.
+
+**Limits.** The check matches figures, not meaning. A right number in a wrong comparison passes, and so does a wrong conclusion with no number in it. The rate is not measured until Step D6.
+
 ## AI analyst and tools
 
 Rules in [P11](PRINCIPLES.md#p11-the-ai-explains-it-never-invents); code in `plab/tools.py`, `agent/` and `mcp_server/`; ask with `make ask Q="..."`, serve the tools with `make mcp`. Model: DeepSeek `deepseek-flash`, reasoning at high effort (settings in `plab/config.py`).

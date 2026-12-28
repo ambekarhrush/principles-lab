@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  mainStep, nextSort, parseWeight, reasonOf, sortRows, splitStep, withStep, type Holding, type Run, type Step,
+  cutOff, mainStep, nextSort, parseWeight, reasonOf, sortRows, splitStep, stoppedStep, withStep, type Holding, type Run, type Step,
 } from "./desk";
 
 const step = (id: number, over: Partial<Step> = {}): Step =>
@@ -35,6 +35,35 @@ describe("a run", () => {
     expect(mainStep(run({ steps: [read, step(2)] }))?.id).toBe(1);
     expect(mainStep(run({ steps: [step(1, { exchanges: [] }), step(2)] }))?.id).toBe(2);
     expect(mainStep(run({ status: "refused", steps: [read, step(2, { status: "refused" })] }))?.id).toBe(2);
+  });
+});
+
+describe("a question's run", () => {
+  const toolError = step(1, { status: "failed", detail: "no such holding" });
+
+  it("goes on after a failed step, so that step is not why it stopped", () => {
+    expect(reasonOf(run({ steps: [toolError, step(2)] }))).toBeNull();
+    const refused = run({ status: "refused", steps: [toolError, step(2, { status: "refused", detail: "no key" })] });
+    expect(reasonOf(refused)).toBe("no key");
+    expect(stoppedStep(refused)?.id).toBe(2);
+    const outside = run({ status: "refused", summary: "too many rounds", steps: [toolError] });
+    expect(reasonOf(outside)).toBe("too many rounds");
+    expect(stoppedStep(outside)).toBeUndefined();
+    const unknown = run({ status: "failed", steps: [toolError, step(2)] });
+    expect(reasonOf(unknown)).toContain("did not say why"); // and does not blame the tool
+  });
+
+  it("opens its latest step, not the first one that used a model", () => {
+    const asked = step(1, { exchanges: [{ title: "", sent: "", received: "", ok: true, note: "", ms: 1, tokens: 1, cost: 0 }] });
+    expect(mainStep(run({ status: "running", steps: [asked, step(2, { status: "running" })] }), true)?.id).toBe(2);
+    expect(mainStep(run({ steps: [asked, toolError, step(3)] }), true)?.id).toBe(3);
+  });
+
+  it("is not left running when its stream breaks off", () => {
+    const cut = cutOff(run({ status: "running", ms: null, steps: [step(1), step(2, { status: "running" })] }));
+    expect(cut.steps.map((s) => s.status)).toEqual(["ok", "failed"]);
+    expect(reasonOf(cut)).toContain("lost contact");
+    expect(reasonOf(cutOff(run({ status: "running", steps: [step(1)] })))).toContain("lost contact");
   });
 });
 

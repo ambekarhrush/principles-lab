@@ -22,6 +22,8 @@ export interface Step {
   prompt?: string;
   /** One for each request to a model. */
   exchanges?: Exchange[];
+  /** Only for a tool the model called: its whole result, as the model received it. */
+  output?: string;
 }
 
 /** One action, as the server recorded it. `ms` and `ai_calls` are null until the run has ended. */
@@ -104,17 +106,38 @@ export function withStep(run: Run | null, line: { action: string; started: strin
   };
 }
 
-/** Why a run did not go through, in the server's words; null if it did. */
-export function reasonOf(run: Run): string | null {
-  if (run.status !== "refused" && run.status !== "failed") return null;
-  const stopped = run.steps.find((s) => s.status === "refused" || s.status === "failed");
-  return stopped?.detail || run.summary || "the server did not say why; its log has the detail";
+const stopped = (thing: { status: Status }) => thing.status === "refused" || thing.status === "failed";
+
+/**
+ * The step that ended a run early, if one did. A failed step is not always the end: a question goes
+ * on after a tool error or a wrong first draft. What ends a run is its last step, or else a reason
+ * given outside every step, which the server puts in the summary.
+ */
+export function stoppedStep(run: Run): Step | undefined {
+  const last = run.steps.at(-1);
+  return stopped(run) && !run.summary && last && stopped(last) ? last : undefined;
 }
 
-/** The step to open first: what stopped the run, or else where a model was used, or else the last. */
-export const mainStep = (run: Run): Step | undefined =>
-  run.steps.find((s) => s.status === "refused" || s.status === "failed")
-  ?? run.steps.find((s) => s.exchanges?.length) ?? run.steps.at(-1);
+/** Why a run did not go through, in the server's words; null if it did. */
+export function reasonOf(run: Run): string | null {
+  if (!stopped(run)) return null;
+  return run.summary || stoppedStep(run)?.detail || "the server did not say why; its log has the detail";
+}
+
+/**
+ * The step to open first: what stopped the run, or else where a model was used, or else the last. A
+ * question uses a model in several steps, so there it is the last one: the step running now, and
+ * at the end the check of the answer.
+ */
+export const mainStep = (run: Run, question = false): Step | undefined =>
+  stoppedStep(run) ?? (question ? undefined : run.steps.find((s) => s.exchanges?.length)) ?? run.steps.at(-1);
+
+/** A run whose stream broke off: the page does not know how it ended, so nothing stays "running". */
+export const cutOff = (run: Run): Run => ({
+  ...run, status: "failed",
+  steps: run.steps.map((s) => s.status === "running" ? { ...s, status: "failed", detail: "the page lost contact with the server during this step" } : s),
+  summary: run.steps.some((s) => s.status === "running") ? "" : "the page lost contact with the server",
+});
 
 /**
  * A typed percentage as the share the server expects: "8.5%" -> 0.085. Null if it is not a number.

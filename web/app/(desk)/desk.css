@@ -28,7 +28,7 @@ ol, ul { list-style: none; }
 h1, h2, h3, b { font-weight: 600; }
 h2 { font-size: 1.08rem; }
 h2 small, h3 small { margin-left: 0.7em; font-size: 0.93rem; font-weight: 400; color: var(--mute); }
-button, input, select { font: inherit; color: inherit; }
+button, input, select, textarea { font: inherit; color: inherit; }
 button { background: none; border: 0; padding: 0; text-align: inherit; cursor: pointer; }
 code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.92em; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; border-radius: 2px; }
@@ -45,9 +45,12 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0
 
 /* --- the frame: strip, notices, work area, mechanism, foot. Only the panels scroll. */
 .desk { height: 100vh; height: 100dvh; display: grid; grid-template-rows: auto auto minmax(0, 1fr) auto; }
-.work { display: grid; grid-template: "holdings side" minmax(0, 1fr) "mechanism side" auto / minmax(0, 1fr) 30rem; gap: 1px; background: var(--line); border-block: 1px solid var(--line); }
+.work { --agent: 26rem; --side: 30rem; display: grid; grid-template: "agent holdings side" minmax(0, 1fr) "agent mechanism side" auto / var(--agent) minmax(0, 1fr) var(--side); gap: 1px; background: var(--line); border-block: 1px solid var(--line); }
 .holdings, .side > * { background: var(--panel); display: flex; flex-direction: column; min-height: 0; }
-.holdings { grid-area: holdings; }
+.work:has(> [data-folded]) { --agent: 2.6rem; }
+.agent { grid-area: agent; }
+.kept { white-space: nowrap; }
+.holdings { grid-area: holdings; container: holdings / inline-size; }
 .mechanism { grid-area: mechanism; }
 /* The news, and over it whatever is open. Covered, it keeps its layout, so its scroll position and
    the rows' old places survive; `visibility` also takes it from the Tab order and from screen readers. */
@@ -86,7 +89,60 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0
 .names button[data-lit] { background: var(--raised); }
 .names button[aria-pressed="true"] { background: var(--accent-fill); box-shadow: inset 0 -2px var(--accent); }
 
-/* --- holdings */
+/* --- questions: the column on the left */
+.agent, .column { display: flex; flex-direction: column; min-height: 0; background: var(--panel); }
+.column { flex: 1; }
+[hidden] { display: none !important; }
+.bar-open { flex: 1; writing-mode: vertical-rl; padding: 1rem 0; line-height: 2.6rem; font-weight: 600; color: var(--soft); }
+.bar-open:hover { background: var(--raised); color: var(--ink); }
+.bar-open small { margin-block-start: 1em; font-size: 1rem; font-weight: 400; color: var(--accent); }
+.bar-open:focus-visible, .log:focus-visible { outline-offset: -2px; }
+.agent header { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 3rem; padding: 0.55rem 1.2rem; }
+.log { position: relative; flex: 1; overflow: auto; padding: 0.8rem 1.2rem; border-block: 1px solid var(--line); overflow-wrap: anywhere; }
+.entries > li + li { margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--edge); }
+.entries h3 { margin-bottom: 0.45rem; font-size: 1rem; }
+.words { display: grid; gap: 0.5rem; }
+.words p { white-space: pre-line; }
+.words li { position: relative; padding-left: 1em; }
+.words li + li { margin-top: 0.2rem; }
+.words li::before { content: "–"; position: absolute; left: 0; color: var(--mute); }
+.words + *, .entries .quiet { margin-top: 0.5rem; }
+.says { margin-bottom: 0.3rem; font-weight: 600; }
+.cite { padding: 0 0.35em; border: 1px solid var(--edge); border-radius: 3px; color: var(--accent); font-size: 0.85em; font-weight: 500; line-height: 1.35; }
+.cite:hover { border-color: var(--accent); background: var(--accent-fill); }
+.unmatched { color: var(--down); text-decoration: underline; text-underline-offset: 0.2em; }
+.old, .flagged { padding: 0.4rem 0.7rem; border-left: 3px solid var(--warn); background: var(--raised); }
+.old { margin-bottom: 0.5rem; }
+.flagged { border-left-color: var(--down); }
+.flagged li { margin-top: 0.15rem; color: var(--soft); }
+.flagged li b { margin-right: 0.3em; color: var(--down); }
+.sources { margin-top: 0.5rem; }
+.sources summary { color: var(--soft); }
+.sources li { display: grid; grid-template-columns: minmax(4.6rem, auto) minmax(0, 1fr) auto; gap: 0.7rem; align-items: baseline; padding: 0.25rem 0; border-top: 1px solid var(--line); }
+.sources ul { margin-top: 0.3rem; }
+.sources li b { max-width: 11rem; font-weight: 500; }
+.sources li span { color: var(--soft); }
+.after { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 1rem; margin-top: 0.5rem; }
+.after .quiet { margin: 0; font-size: 0.92rem; }
+.doing li { display: grid; grid-template-columns: 1rem minmax(0, 1fr) auto; gap: 0.6rem; padding: 0.2rem 0; color: var(--soft); }
+.offers { margin-top: 0.9rem; }
+.offers button { display: block; width: 100%; padding: 0.45rem 0; border-top: 1px solid var(--line); color: var(--accent); }
+.offers button:hover { text-decoration: underline; }
+.agent form { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.4rem 1rem; padding: 0.7rem 1.2rem; }
+.agent textarea { display: block; flex: 1 0 100%; resize: none; padding: 0.4rem 0.6rem; background: var(--bg); border: 1px solid var(--edge); border-radius: 4px; line-height: 1.4; }
+.agent textarea::placeholder { color: var(--mute); }
+.agent form .quiet { font-size: 0.92rem; }
+
+/* --- holdings. With the questions open the table has less room, so it drops a column or two; the
+   method is always in the holding's card. */
+@media (min-width: 1001px) {
+  @container holdings (max-width: 66rem) {
+    .holdings .method { display: none; }
+    .holdings th:first-child { width: auto; }
+    .keys { display: none; }
+  }
+  @container holdings (max-width: 54rem) { .holdings .class { display: none; } }
+}
 .holdings > header, .card > header { padding: 0.55rem 1.2rem; }
 .holdings > header { display: flex; align-items: center; gap: 1rem; min-height: 3rem; }
 .keys { color: var(--mute); margin-left: auto; font-size: 0.92rem; white-space: nowrap; }
@@ -233,6 +289,10 @@ summary { color: var(--accent); cursor: pointer; }
 .action { flex: 1; display: flex; align-items: baseline; gap: 0.7rem; white-space: nowrap; }
 .action > :not(:last-child) { flex: none; } /* long text shortens the summary, not the action */
 .action > span:last-child { overflow: hidden; text-overflow: ellipsis; }
+/* A question can be 500 characters long, so there it is the action that gives way. */
+[data-question] .action > b { flex: 0 1 auto; overflow: hidden; text-overflow: ellipsis; }
+[data-question] .action > span:last-child { flex: none; max-width: 50%; }
+[data-question] h2 small { display: none; }
 .mechanism > header dl { display: flex; align-items: baseline; gap: 1.6rem; white-space: nowrap; }
 .mechanism > header dl div { display: flex; gap: 0.45em; }
 .mechanism dt { color: var(--mute); }
@@ -271,6 +331,20 @@ summary { color: var(--accent); cursor: pointer; }
 .found { color: var(--soft); text-align: right; }
 .mechanism > .quiet { padding: 0.8rem 1.2rem; border-top: 1px solid var(--line); }
 
+/* A question's steps say less in the list and more in the record, such as a tool's whole result. */
+[data-question] .record { grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); }
+.returned { margin-top: 0.6rem; }
+.returned .facts div[data-long] { column-span: all; display: block; }
+.returned .facts div[data-long] dd { text-align: left; color: var(--soft); }
+.returned .facts dt { flex: none; }
+.returned h4 { margin: 0.8rem 0 0.2rem; font-weight: 500; color: var(--soft); }
+.returned .wide { overflow-x: auto; border-block: 1px solid var(--line); }
+.returned th, .returned td { padding: 0.2rem 0.9rem 0.2rem 0; border-top: 1px solid #1b2129; text-align: left; vertical-align: top; font-weight: 400; }
+.returned th { border: 0; color: var(--mute); white-space: nowrap; }
+.returned td { min-width: 5rem; max-width: 24rem; overflow-wrap: break-word; }
+.returned td.num { text-align: right; white-space: nowrap; }
+.returned pre { margin: 0; font: 0.92rem/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
+
 /* --- requests to a model: a short list in the panel, and all of them in full over the page */
 .lead { color: var(--soft); }
 .sum { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 1rem; margin-top: 0.2rem; }
@@ -287,6 +361,7 @@ summary { color: var(--accent); cursor: pointer; }
 
 .requests { width: min(100rem, 100vw - 5rem); height: calc(100dvh - 4rem); max-width: none; max-height: none; padding: 0; border: 1px solid var(--edge); border-radius: 6px; background: var(--panel); color: var(--ink); overflow: hidden; }
 .requests[open] { display: grid; grid-template: auto minmax(0, 1fr) / minmax(0, 36rem) minmax(0, 1fr); }
+.requests[data-alone] { grid-template-columns: minmax(0, 1fr); }
 .requests::backdrop { background: rgb(4 6 9 / 0.75); }
 .requests > header { grid-column: 1 / -1; padding: 0.9rem 1.4rem; border-bottom: 1px solid var(--line); }
 .requests .top { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; }
@@ -326,7 +401,7 @@ summary { color: var(--accent); cursor: pointer; }
 .alone p { margin-top: 1rem; color: var(--soft); }
 .alone pre { margin: 0.6rem 0 1.4rem; padding: 0.8rem 1rem; background: var(--panel); border: 1px solid var(--line); border-radius: 4px; }
 
-@media (min-width: 1700px) { .work { grid-template-columns: minmax(0, 1fr) 32rem; } }
+@media (min-width: 1700px) { .work { --agent: 29rem; --side: 32rem; } }
 /* --- narrower laptops: give the table the room */
 @media (max-width: 1699px) { .mechanism h2 small { display: none; } } /* the run's own summary needs the room */
 @media (max-width: 1400px) {
@@ -335,10 +410,22 @@ summary { color: var(--accent); cursor: pointer; }
   .keys { display: none; }
   .add { margin-left: auto; }
   .holdings th, .holdings td { padding-inline: 0.4rem; }
-  .work { grid-template-columns: minmax(0, 1fr) 27rem; }
+  .work { --agent: 24rem; --side: 27rem; }
   td.method { max-width: 11rem; }
   .record > ol li button { grid-template-columns: 1.1rem 1rem 3.6rem 12.5rem minmax(0, 1fr) auto; }
 }
+/* The agent takes the full height, so an answer can be read without scrolling. Beside it the
+   mechanism is narrow: the open step already says in full what is left out of the list here. */
+@media (min-width: 1001px) {
+  .mechanism { container: mechanism / inline-size; }
+  @container mechanism (max-width: 70rem) {
+    .detail, .action > span:last-child, .mechanism dl > div:first-child { display: none; }
+    .record { grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); }
+    .record > ol li button { grid-template-columns: 1.1rem 1rem 3.6rem minmax(0, 1fr) auto; }
+    .checks li { grid-template-columns: 3.6rem minmax(0, 1.4fr) minmax(0, 1fr); }
+  }
+}
+@media (max-width: 1200px) { .work { --agent: 21rem; --side: 23rem; } }
 /* --- tablets and phones: one column, and the page itself scrolls */
 @media (max-width: 1000px) {
   html { font-size: 87.5%; }
@@ -348,22 +435,25 @@ summary { color: var(--accent); cursor: pointer; }
   .figures .lead { flex: 1 0 100%; }
   .figures .buttons { margin-left: auto; }
   .names { justify-content: flex-start; }
-  .work { display: block; }
-  .work > * + * { border-top: 1px solid var(--line); }
+  .work { display: flex; flex-direction: column; }
+  .holdings { order: -1; container: none; } /* the portfolio first, then the questions about it */
+  .bar-open { writing-mode: horizontal-tb; padding: 0 1.2rem; }
+  .log { overflow: visible; }
   .side { display: block; }
   [data-covered] { display: none; }
-  .record { grid-template-columns: minmax(0, 1fr); height: auto; }
+  .record, [data-question] .record { grid-template-columns: minmax(0, 1fr); height: auto; }
   .holdings > header { flex-wrap: wrap; }
   .holdings th:first-child { width: auto; }
   .add { margin-left: 0; }
   .scroller { max-height: 65vh; }
   .mechanism > header { flex-wrap: wrap; gap: 0.5rem 1.6rem; }
   .mechanism > header dl { flex-wrap: wrap; gap: 0.4rem 1.2rem; }
-  .action { flex: 1 0 100%; flex-wrap: wrap; white-space: normal; gap: 0 0.7rem; }
+  .action { flex: 1 0 100%; flex-wrap: wrap; white-space: normal; overflow-wrap: anywhere; gap: 0 0.7rem; }
   .record > ol { border-right: 0; border-bottom: 1px solid var(--line); }
   .record > ol li button { grid-template-columns: 1rem 1rem 3.6rem minmax(0, 1fr) auto; }
   .detail { grid-column: 4 / -1; white-space: normal; }
   .record > ol li .detail { order: 1; }
+  [data-question] .action > span:last-child { max-width: none; }
   .facts[data-many] { columns: 1; }
   .figures dd small { display: block; margin: 0; }
   .foot { flex-wrap: wrap; }
