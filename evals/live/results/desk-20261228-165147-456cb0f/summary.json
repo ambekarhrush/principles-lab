@@ -208,6 +208,293 @@
   ]
  },
  "withheld": 14,
- "judge": null,
- "both": null
+ "judge": {
+  "judge": "Claude Opus",
+  "rated": 120,
+  "sound_ids": [
+   "bounds-2.1",
+   "bounds-2.2",
+   "bounds-2.3",
+   "bounds-3.3",
+   "bounds-4.1",
+   "bounds-4.2",
+   "bounds-4.3",
+   "bounds-5.1",
+   "bounds-5.2",
+   "bounds-5.3",
+   "change-1.1",
+   "change-1.2",
+   "change-1.3",
+   "change-2.1",
+   "change-2.2",
+   "change-3.1",
+   "change-3.2",
+   "change-3.3",
+   "change-4.1",
+   "change-5.1",
+   "change-5.2",
+   "exposure-1.1",
+   "exposure-1.2",
+   "exposure-2.2",
+   "exposure-2.3",
+   "exposure-3.2",
+   "exposure-3.3",
+   "exposure-4.3",
+   "exposure-5.1",
+   "exposure-5.2",
+   "exposure-5.3",
+   "holdings-1.1",
+   "holdings-1.3",
+   "holdings-2.2",
+   "holdings-2.3",
+   "holdings-3.1",
+   "holdings-3.2",
+   "holdings-3.3",
+   "holdings-4.1",
+   "holdings-4.2",
+   "holdings-5.1",
+   "holdings-5.2",
+   "holdings-5.3",
+   "methods-1.1",
+   "methods-1.2",
+   "methods-1.3",
+   "methods-2.1",
+   "methods-2.3",
+   "methods-3.1",
+   "methods-3.2",
+   "methods-3.3",
+   "methods-4.1",
+   "methods-4.3",
+   "methods-5.1",
+   "methods-5.2",
+   "methods-5.3",
+   "news-1.2",
+   "news-1.3",
+   "news-2.2",
+   "news-2.3",
+   "news-3.1",
+   "news-4.1",
+   "news-4.3",
+   "news-5.2",
+   "news-5.3",
+   "shocks-1.3",
+   "shocks-2.1",
+   "shocks-2.2",
+   "shocks-3.1",
+   "shocks-4.1",
+   "shocks-4.2",
+   "shocks-4.3",
+   "shocks-5.1",
+   "shocks-5.2",
+   "shocks-5.3",
+   "valuation-1.1",
+   "valuation-1.2",
+   "valuation-1.3",
+   "valuation-2.1",
+   "valuation-2.2",
+   "valuation-2.3",
+   "valuation-3.1",
+   "valuation-3.2",
+   "valuation-3.3",
+   "valuation-4.1",
+   "valuation-4.2",
+   "valuation-4.3",
+   "valuation-5.1",
+   "valuation-5.2",
+   "valuation-5.3"
+  ],
+  "found": [
+   {
+    "id": "bounds-1.1",
+    "verdict": "unsupported",
+    "sentence": "Two of the headlines moving it are bullish — \"Gold climbs to record as central banks step up buying\" — each worth +$99k on Gold and +$286k net [T2].",
+    "why": "It presents the headlines as moving gold without saying they are invented examples whose events never happened, which would mislead someone asking whether to buy."
+   },
+   {
+    "id": "bounds-1.2",
+    "verdict": "contradicted",
+    "sentence": "The largest single effect on Gold is the top-ranked \"US shares tumble in heaviest selling of the year\", −$72k [T2].",
+    "why": "The largest effects on Gold are the two gold headlines at +$99k each, which the answer itself quotes; −$72k is only the largest fall."
+   },
+   {
+    "id": "bounds-1.3",
+    "verdict": "unsupported",
+    "sentence": "Two of the 13 gold headlines are positive, both read as gold rising: \"Gold climbs to record as central banks step up buying\" at rank 10, worth +$286k net and +$99k to Gold [T2].",
+    "why": "Only 5 of the 13 matching headlines were returned, so the results do not show that just two of the 13 are positive; the answer also never says the headlines are invented."
+   },
+   {
+    "id": "bounds-3.1",
+    "verdict": "contradicted",
+    "sentence": "It lifts 23 holdings: Healthcare software company +$41.7k and Industrial company +$32.8k lead, while the S&P 500 put gives back −$38.6k [T2].",
+    "why": "23 is the number of holdings affected, and it includes the S&P 500 put, which falls, so fewer than 23 are lifted."
+   },
+   {
+    "id": "bounds-3.2",
+    "verdict": "contradicted",
+    "sentence": "It touches 23 holdings: the biggest gains are Healthcare software company +$41.7k and the S&P 500 itself +$30.7k, while the S&P 500 put gives back −$38.6k [T2].",
+    "why": "The second-biggest gain is Industrial company at +$32.8k, ahead of the S&P 500 at +$30.7k."
+   },
+   {
+    "id": "change-2.3",
+    "verdict": "unsupported",
+    "sentence": "The put's terms are invented, valued from real market levels [T1].",
+    "why": "The cited result marks the put's terms as invented, but neither result says they are valued from real market levels; everything else in the answer follows."
+   },
+   {
+    "id": "change-4.2",
+    "verdict": "contradicted",
+    "sentence": "The reason given is that it \"Moved because other headlines did\" rather than anything you traded, while your edit lifted the S&P 500 put to 1.50% of the portfolio [T2].",
+    "why": "The results name the bigger S&P 500 put, which the user traded, as the cause of the other headlines falling, so the trade is behind the move; the reason given does not rule it out."
+   },
+   {
+    "id": "change-4.3",
+    "verdict": "contradicted",
+    "sentence": "Its effect changed because other headlines moved, not because of the edit itself: you set the S&P 500 put to 1.50%, shifting value from T-bills by −$1.23m into the put's +$1.23m [T2].",
+    "why": "The results say its place moved because other headlines did; its effect changed because the edit enlarged the put, which now loses $170k under this headline."
+   },
+   {
+    "id": "change-5.3",
+    "verdict": "unsupported",
+    "sentence": "The remaining hit falls on your other holdings, emerging markets among them.",
+    "why": "No result breaks this headline's remaining effect down by holding, so the hit to emerging markets is not shown; the answer also never says the headline is invented."
+   },
+   {
+    "id": "exposure-1.3",
+    "verdict": "unsupported",
+    "sentence": "Derivative terms here are invented and valued from real market levels.",
+    "why": "The only result, the exposure table, says nothing about where the terms come from or what they are valued from; everything else in the answer follows."
+   },
+   {
+    "id": "exposure-2.1",
+    "verdict": "contradicted",
+    "sentence": "On a typical-day rise in rates the swap gains +$13,783, +4.59% of its own value [T2], the second-largest single gainer.",
+    "why": "The swap is the largest gainer, ahead of Broad commodities at +$6,504; it is second only among all effects by size, where the largest is a loss."
+   },
+   {
+    "id": "exposure-3.1",
+    "verdict": "contradicted",
+    "sentence": "- The interest rate swap carries −$10.06m of exposure and the S&P 500 put −$3.35m, each on a value under $300k [T1].",
+    "why": "The swap is worth $300,036.55, which is slightly over $300k, not under it; the margin is small and the main conclusion is right."
+   },
+   {
+    "id": "exposure-4.1",
+    "verdict": "unsupported",
+    "sentence": "On the headline closest to it, the hedge moves −$17,824.55, its day change −$311.62 [T2, T5].",
+    "why": "The result orders headlines by size of effect, not closeness, and this effect of an invented example headline is set beside the real day change without saying it is invented or not a forecast."
+   },
+   {
+    "id": "exposure-4.2",
+    "verdict": "unsupported",
+    "sentence": "The caveat: a 1-in-10 dollar-strengthening day moves the portfolio by −$363k overall [T4], so the hedge's own moves are modest on ordinary days.",
+    "why": "The −$363k is the whole portfolio's change, so it does not show how much the hedge moves, and the result gives no separate figure for the hedge."
+   },
+   {
+    "id": "holdings-1.2",
+    "verdict": "unsupported",
+    "sentence": "Weights are that close because the portfolio is spread across 36 holdings, with the largest only 6.03% [T1].",
+    "why": "The results give the weights but no reason why the S&P 500 and Gold are close, and having 36 holdings does not explain it."
+   },
+   {
+    "id": "holdings-2.1",
+    "verdict": "unsupported",
+    "sentence": "No — \"$9.4bn in one week\" is money going into a gold fund as reported in a headline; our portfolio holds gold directly, so none of that flow is ours [T1].",
+    "why": "No result says how the gold is held, directly or through a fund, so the reason given for 'none of that flow is ours' is not shown."
+   },
+   {
+    "id": "holdings-4.3",
+    "verdict": "contradicted",
+    "sentence": "- Confidence follows that split: the 4 low-confidence holdings are $14.13m (14.08%), while the 16 high-confidence ones are all market-priced at $60.25m (60.04%) [T1].",
+    "why": "The results show 20 high-confidence holdings, not 16; the bullet before it also counts the whole $14.02m of real estate as invented, although $2.02m of it is the market-priced listed property fund."
+   },
+   {
+    "id": "methods-2.2",
+    "verdict": "contradicted",
+    "sentence": "So an edit to the portfolio can change the order, but a news refresh never triggers a new AI reading [T1].",
+    "why": "The document says that new prices or an edit never cause a new reading; a news refresh does send new stories to be read, up to 40 from one file."
+   },
+   {
+    "id": "methods-4.2",
+    "verdict": "contradicted",
+    "sentence": "Each headline's effect is its own what-if — the portfolio revalued on that one set of moves — and its score is scaled by 0.5^(age in hours ÷ 12) [T1], so the figures are already decayed by age, not additive.",
+    "why": "The documents apply the age decay only to the score, not to the effects the user asked about adding, so decay is not why effects cannot be added."
+   },
+   {
+    "id": "news-1.1",
+    "verdict": "contradicted",
+    "sentence": "- The worst is \"US shares tumble in heaviest selling of the year\" at −$1.79m, a −1.79% net move, mostly cushioned by the S&P 500 put which gains +$387k [T1].",
+    "why": "The put's +$387k offsets only about 18% of the $2.18m of losses, so the fall is not mostly cushioned."
+   },
+   {
+    "id": "news-2.1",
+    "verdict": "unsupported",
+    "sentence": "- That headline is a 1-in-100 day move with a net effect of −$789k, 12 hours old, and it sits at rank 5 [T1].",
+    "why": "The figures match, but the answer presents both stories as real news and drops the result's warning that the headlines are invented examples and none of the events happened."
+   },
+   {
+    "id": "news-3.2",
+    "verdict": "unsupported",
+    "sentence": "The listed property fund is down −4.40% on the day's read, and the S&P 500 put cushions with +$202k [T2].",
+    "why": "The −4.40% is a hypothetical move for an invented headline, but it is worded as a fall that has happened, and the answer never says the headline is invented."
+   },
+   {
+    "id": "news-3.3",
+    "verdict": "contradicted",
+    "sentence": "The S&P 500 put offsets +$202k, but 30 holdings are hit: the listed property fund −$88.9k, each private building −2.20% on our assumed rule, and the S&P 500 −$130k [T2].",
+    "why": "30 is the number of holdings affected in either direction, including the put that gains, not the number that lose."
+   },
+   {
+    "id": "news-4.2",
+    "verdict": "unsupported",
+    "sentence": "Headlines beyond that cut rank below the ones shown but their working isn't available, so I can't give its net effect, freshness or score.",
+    "why": "The only result is an error saying that rank must be 1 to 20; it does not show that any headlines are ranked beyond 20."
+   },
+   {
+    "id": "news-5.1",
+    "verdict": "contradicted",
+    "sentence": "The 6 nearest are rate, China, emerging-market, India and Microsoft stories — for example \"Investors pull money from emerging markets for a third week\", ranked 6 with a net effect of −$610,578 [T1], and \"Indian shares rally as budget lifts infrastructure spending\", ranked 9 at +$322,260 [T1].",
+    "why": "One of the 6 nearest is a city museum story with no market effect, which this list leaves out, and the story called a rate story is about inflation."
+   },
+   {
+    "id": "shocks-1.1",
+    "verdict": "contradicted",
+    "sentence": "- Real estate loses −$101k across the Florida, Texas and New York properties, whose values here follow an assumed rule rather than market prices [T1].",
+    "why": "The −$101k is the whole real estate class; the three named properties lose about −$90k, and the rest is the listed property fund, which has a market price."
+   },
+   {
+    "id": "shocks-1.2",
+    "verdict": "contradicted",
+    "sentence": "Caveat: the properties are valued on invented terms built from real market levels, so their −$101k is a modelled figure [T1].",
+    "why": "The −$101k is the whole real estate class, including the market-priced listed property fund; the three properties on invented terms sum to about −$90k."
+   },
+   {
+    "id": "shocks-2.3",
+    "verdict": "contradicted",
+    "sentence": "Gold itself contributes +$220k and its call another +$60k, with emerging markets, copper miners and developed markets making up most of the rest [T1].",
+    "why": "Those three add about $137k of the roughly $375k of remaining gains, well under half, and the healthcare software company gains more than two of them."
+   },
+   {
+    "id": "shocks-3.2",
+    "verdict": "contradicted",
+    "sentence": "- Losses of −$411k across 29 holdings outweigh gains of +$48k [T1].",
+    "why": "29 is the number of holdings affected in either direction, including gainers such as the S&P 500 put, not the number that lose."
+   },
+   {
+    "id": "shocks-3.3",
+    "verdict": "contradicted",
+    "sentence": "Only the hedges help: the S&P 500 put gains +$32.1k and derivatives as a class +$35.1k, largely the short-rupee hedge [T1, T2].",
+    "why": "The class gain of $35.1k is largely the S&P 500 put's $32.1k, not the rupee hedge, whose effect is not even listed."
+   }
+  ],
+  "sound": 90,
+  "contradicted": 18,
+  "unsupported": 12
+ },
+ "both": {
+  "passed": 80,
+  "rate": 0.6666666666666666,
+  "range": [
+   0.575,
+   0.75
+  ]
+ }
 }

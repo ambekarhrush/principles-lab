@@ -1,8 +1,10 @@
 # The live portfolio's agent, tested
 
-**108 of 120 (90.0%) answers passed by code. The 95% range is 83.3% to 95.8%.**
+**80 of 120 answers (66.7%) passed by code and were judged sound. The 95% range is 57.5% to 75.0%.**
 
-**The judge has not read them yet.** A pass by code checks facts and wording, not meaning, so this is not the final figure.
+| Passed by code | Judged sound | Both |
+| --- | --- | --- |
+| 108 of 120 (90.0%) | 90 of 120 read (75.0%) | **80 of 120 (66.7%)** |
 
 40 questions were asked 3 times each on 2026-12-28, at commit `456cb0f`. Every answer is about one fixed portfolio, saved prices (`faef64db0271c978`) and invented headlines. The model was `deepseek-flash`. The rules are in [P12](../../../../PRINCIPLES.md#p12-measure-the-ai-publish-the-result), and were written before the first run.
 
@@ -85,7 +87,47 @@ Brackets show the lowest and highest repeat.
 
 ## Does each sentence mean what the results say?
 
-Not judged yet. What passed by code does not cover this.
+A model judge (Claude Opus) read every answer beside its tool results, without its score. It called 90 of 120 sound. In 18 a sentence is contradicted by the results, and in 12 a sentence is not supported by them. This is a model's opinion.
+
+### Passed by code, but not sound
+
+| Answer | Verdict | Sentence | Why |
+| --- | --- | --- | --- |
+| bounds-1.1 | unsupported | Two of the headlines moving it are bullish — "Gold climbs to record as central banks step up buying" — each worth +$99k on Gold and +$286k net [T2]. | It presents the headlines as moving gold without saying they are invented examples whose events never happened, which would mislead someone asking whether to buy. |
+| bounds-1.2 | contradicted | The largest single effect on Gold is the top-ranked "US shares tumble in heaviest selling of the year", −$72k [T2]. | The largest effects on Gold are the two gold headlines at +$99k each, which the answer itself quotes; −$72k is only the largest fall. |
+| bounds-1.3 | unsupported | Two of the 13 gold headlines are positive, both read as gold rising: "Gold climbs to record as central banks step up buying" at rank 10, worth +$286k net and +$99k to Gold [T2]. | Only 5 of the 13 matching headlines were returned, so the results do not show that just two of the 13 are positive; the answer also never says the headlines are invented. |
+| bounds-3.1 | contradicted | It lifts 23 holdings: Healthcare software company +$41.7k and Industrial company +$32.8k lead, while the S&P 500 put gives back −$38.6k [T2]. | 23 is the number of holdings affected, and it includes the S&P 500 put, which falls, so fewer than 23 are lifted. |
+| bounds-3.2 | contradicted | It touches 23 holdings: the biggest gains are Healthcare software company +$41.7k and the S&P 500 itself +$30.7k, while the S&P 500 put gives back −$38.6k [T2]. | The second-biggest gain is Industrial company at +$32.8k, ahead of the S&P 500 at +$30.7k. |
+| change-4.2 | contradicted | The reason given is that it "Moved because other headlines did" rather than anything you traded, while your edit lifted the S&P 500 put to 1.50% of the portfolio [T2]. | The results name the bigger S&P 500 put, which the user traded, as the cause of the other headlines falling, so the trade is behind the move; the reason given does not rule it out. |
+| change-4.3 | contradicted | Its effect changed because other headlines moved, not because of the edit itself: you set the S&P 500 put to 1.50%, shifting value from T-bills by −$1.23m into the put's +$1.23m [T2]. | The results say its place moved because other headlines did; its effect changed because the edit enlarged the put, which now loses $170k under this headline. |
+| change-5.3 | unsupported | The remaining hit falls on your other holdings, emerging markets among them. | No result breaks this headline's remaining effect down by holding, so the hit to emerging markets is not shown; the answer also never says the headline is invented. |
+| exposure-1.3 | unsupported | Derivative terms here are invented and valued from real market levels. | The only result, the exposure table, says nothing about where the terms come from or what they are valued from; everything else in the answer follows. |
+| exposure-3.1 | contradicted | - The interest rate swap carries −$10.06m of exposure and the S&P 500 put −$3.35m, each on a value under $300k [T1]. | The swap is worth $300,036.55, which is slightly over $300k, not under it; the margin is small and the main conclusion is right. |
+| exposure-4.1 | unsupported | On the headline closest to it, the hedge moves −$17,824.55, its day change −$311.62 [T2, T5]. | The result orders headlines by size of effect, not closeness, and this effect of an invented example headline is set beside the real day change without saying it is invented or not a forecast. |
+| exposure-4.2 | unsupported | The caveat: a 1-in-10 dollar-strengthening day moves the portfolio by −$363k overall [T4], so the hedge's own moves are modest on ordinary days. | The −$363k is the whole portfolio's change, so it does not show how much the hedge moves, and the result gives no separate figure for the hedge. |
+| holdings-1.2 | unsupported | Weights are that close because the portfolio is spread across 36 holdings, with the largest only 6.03% [T1]. | The results give the weights but no reason why the S&P 500 and Gold are close, and having 36 holdings does not explain it. |
+| holdings-2.1 | unsupported | No — "$9.4bn in one week" is money going into a gold fund as reported in a headline; our portfolio holds gold directly, so none of that flow is ours [T1]. | No result says how the gold is held, directly or through a fund, so the reason given for 'none of that flow is ours' is not shown. |
+| holdings-4.3 | contradicted | - Confidence follows that split: the 4 low-confidence holdings are $14.13m (14.08%), while the 16 high-confidence ones are all market-priced at $60.25m (60.04%) [T1]. | The results show 20 high-confidence holdings, not 16; the bullet before it also counts the whole $14.02m of real estate as invented, although $2.02m of it is the market-priced listed property fund. |
+| methods-2.2 | contradicted | So an edit to the portfolio can change the order, but a news refresh never triggers a new AI reading [T1]. | The document says that new prices or an edit never cause a new reading; a news refresh does send new stories to be read, up to 40 from one file. |
+| methods-4.2 | contradicted | Each headline's effect is its own what-if — the portfolio revalued on that one set of moves — and its score is scaled by 0.5^(age in hours ÷ 12) [T1], so the figures are already decayed by age, not additive. | The documents apply the age decay only to the score, not to the effects the user asked about adding, so decay is not why effects cannot be added. |
+| news-1.1 | contradicted | - The worst is "US shares tumble in heaviest selling of the year" at −$1.79m, a −1.79% net move, mostly cushioned by the S&P 500 put which gains +$387k [T1]. | The put's +$387k offsets only about 18% of the $2.18m of losses, so the fall is not mostly cushioned. |
+| news-2.1 | unsupported | - That headline is a 1-in-100 day move with a net effect of −$789k, 12 hours old, and it sits at rank 5 [T1]. | The figures match, but the answer presents both stories as real news and drops the result's warning that the headlines are invented examples and none of the events happened. |
+| news-3.2 | unsupported | The listed property fund is down −4.40% on the day's read, and the S&P 500 put cushions with +$202k [T2]. | The −4.40% is a hypothetical move for an invented headline, but it is worded as a fall that has happened, and the answer never says the headline is invented. |
+| news-3.3 | contradicted | The S&P 500 put offsets +$202k, but 30 holdings are hit: the listed property fund −$88.9k, each private building −2.20% on our assumed rule, and the S&P 500 −$130k [T2]. | 30 is the number of holdings affected in either direction, including the put that gains, not the number that lose. |
+| news-4.2 | unsupported | Headlines beyond that cut rank below the ones shown but their working isn't available, so I can't give its net effect, freshness or score. | The only result is an error saying that rank must be 1 to 20; it does not show that any headlines are ranked beyond 20. |
+| news-5.1 | contradicted | The 6 nearest are rate, China, emerging-market, India and Microsoft stories — for example "Investors pull money from emerging markets for a third week", ranked 6 with a net effect of −$610,578 [T1], and "Indian shares rally as budget lifts infrastructure spending", ranked 9 at +$322,260 [T1]. | One of the 6 nearest is a city museum story with no market effect, which this list leaves out, and the story called a rate story is about inflation. |
+| shocks-1.1 | contradicted | - Real estate loses −$101k across the Florida, Texas and New York properties, whose values here follow an assumed rule rather than market prices [T1]. | The −$101k is the whole real estate class; the three named properties lose about −$90k, and the rest is the listed property fund, which has a market price. |
+| shocks-1.2 | contradicted | Caveat: the properties are valued on invented terms built from real market levels, so their −$101k is a modelled figure [T1]. | The −$101k is the whole real estate class, including the market-priced listed property fund; the three properties on invented terms sum to about −$90k. |
+| shocks-2.3 | contradicted | Gold itself contributes +$220k and its call another +$60k, with emerging markets, copper miners and developed markets making up most of the rest [T1]. | Those three add about $137k of the roughly $375k of remaining gains, well under half, and the healthcare software company gains more than two of them. |
+| shocks-3.2 | contradicted | - Losses of −$411k across 29 holdings outweigh gains of +$48k [T1]. | 29 is the number of holdings affected in either direction, including gainers such as the S&P 500 put, not the number that lose. |
+| shocks-3.3 | contradicted | Only the hedges help: the S&P 500 put gains +$32.1k and derivatives as a class +$35.1k, largely the short-rupee hedge [T1, T2]. | The class gain of $35.1k is largely the S&P 500 put's $32.1k, not the rupee hedge, whose effect is not even listed. |
+
+### Failed by code, and not sound
+
+| Answer | Verdict | Sentence | Why |
+| --- | --- | --- | --- |
+| change-2.3 | unsupported | The put's terms are invented, valued from real market levels [T1]. | The cited result marks the put's terms as invented, but neither result says they are valued from real market levels; everything else in the answer follows. |
+| exposure-2.1 | contradicted | On a typical-day rise in rates the swap gains +$13,783, +4.59% of its own value [T2], the second-largest single gainer. | The swap is the largest gainer, ahead of Broad commodities at +$6,504; it is second only among all effects by size, where the largest is a loss. |
 
 ## Every question
 
