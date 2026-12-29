@@ -1,5 +1,5 @@
 {
- "sources_hash": "bd4961912cb8ecef",
+ "sources_hash": "be9f12add85142c9",
  "model": "BAAI/bge-small-en-v1.5",
  "chunk_words": 220,
  "passages": [
@@ -283,7 +283,19 @@
    "id": "PRINCIPLES.md#47-p17-the-mechanism-on-screen-is-the-mechanism-tha",
    "file": "PRINCIPLES.md",
    "heading": "P17. The mechanism on screen is the mechanism that ran",
-   "text": "**Rule.** Every step, time, token count and check shown comes from the run's own record. A step that did not run is not shown; a saved result says so and gives its date.\n\n**Because.** A staged demonstration would undermine everything else here.\n\n**Code.** `plab/runlog.py`, `plab/desk.py`, `api/live.py` (Step D2: opening, editing, refreshing); `agent/desk_agent.py` (Step D5: questions) \u00b7 **Evidence.** `tests/test_desk.py`, `tests/test_live_api.py`, `tests/test_desk_agent.py` \u00b7 **Status.** Tested\n\n---"
+   "text": "**Rule.** Every step, time, token count and check shown comes from the run's own record. A step that did not run is not shown; a saved result says so and gives its date.\n\nThe demo without a connection (Step D7), written before its code:"
+  },
+  {
+   "id": "PRINCIPLES.md#48-p17-the-mechanism-on-screen-is-the-mechanism-tha",
+   "file": "PRINCIPLES.md",
+   "heading": "P17. The mechanism on screen is the mechanism that ran",
+   "text": "- **The pack.** `make demo-pack` saves one set of prices, one set of headlines, the built page and the agent's real answers to `DEMO_QUESTIONS`. Ages of headlines are measured from when they were saved, so the screen is the same each time it is opened, and the page says so.\n- **First answers only.** Each question is asked once, on each screen it is meant for. The first answer is kept, whatever its check found. It is not asked again for a better one. A new pack asks all of them again.\n- **When a recorded answer is offered.** Only if the model cannot be reached, returns an error or has not answered in time, and only if the question, the holdings, prices, headlines, their scores and the last change are all the same as when it was recorded. Otherwise there is no answer. The screen is compared, not the agent's code, so a change to the agent needs a new pack.\n- **What the reader sees.** First why there is no live answer, then a button for the recorded answer. The answer and its steps carry the date and time they were recorded.\n- **Checked before it is shown.** `make demo` compares every file with its hash and repeats the demo's edit. It does not start unless every recorded answer still fits its screen, the search model loads and its two ports are free. A new pack passes the same checks on its files and answers before it replaces the last one.\n- **Starting again.** In the demo, Reset returns to the screen as it opened, with no last change, so a rehearsal does not use the recorded answers up.\n- **Waiting.** No request to the model is sent, or waited for, once a question has taken `LIVE_ASK_SECONDS`. The slowest of the 312 answers in the evaluation took 8.5 seconds."
+  },
+  {
+   "id": "PRINCIPLES.md#49-p17-the-mechanism-on-screen-is-the-mechanism-tha",
+   "file": "PRINCIPLES.md",
+   "heading": "P17. The mechanism on screen is the mechanism that ran",
+   "text": "**Because.** A staged demonstration would undermine everything else here.\n\n**Code.** `plab/runlog.py`, `plab/desk.py`, `api/live.py` (Step D2: opening, editing, refreshing); `agent/desk_agent.py` (Step D5: questions); `agent/pack.py`, `api/demo.py` (Step D7: the demo pack) \u00b7 **Evidence.** `tests/test_desk.py`, `tests/test_live_api.py`, `tests/test_desk_agent.py`, `tests/test_pack.py` \u00b7 **Status.** Tested\n\n---"
   },
   {
    "id": "METHODOLOGY.md#1-methodology",

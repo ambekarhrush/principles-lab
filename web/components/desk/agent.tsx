@@ -9,8 +9,8 @@ import type { Asked, useAsk } from "./use-ask";
 import type { Runs } from "./use-runs";
 
 const LAST_CHANGE = "What did my last change do?";
-const STARTERS = ["What are the three largest holdings?", "How much of the portfolio has no market price?"];
-const ABOUT_NEWS = ["Why is the first headline ranked first?", "What would a sharp rise in interest rates do to the portfolio?"];
+const STARTERS = ["What are the three largest holdings?", "Which holdings are valued on invented terms?"];
+const ABOUT_NEWS = ["Why is the top story first?", "What would a sharp rise in interest rates do to the portfolio?"];
 
 interface Props {
   agent: ReturnType<typeof useAsk>;
@@ -78,7 +78,7 @@ export function Agent({ agent, runs, version, newsAsOf, edited, open }: Props) {
             <ol className="entries">
               {asked.map((a) => (
                 <Entry key={a.key} asked={a} run={runs[a.key]?.run} version={version} newsAsOf={newsAsOf} busy={busy}
-                  ask={ask} open={(step) => open(a.key, step)} />
+                  ask={ask} replay={agent.replay} open={(step) => open(a.key, step)} />
               ))}
             </ol>
           ) : (
@@ -111,9 +111,9 @@ export function Agent({ agent, runs, version, newsAsOf, edited, open }: Props) {
 }
 
 /** What a screen reader says when a question is settled: the outcome and the first lines. */
-function spoken({ answer, problem }: Asked): string {
-  if (problem) return problem.answered ? `Not answered: ${problem.detail}` : "Not answered: the server stopped answering.";
+function spoken({ answer, problem, saved, replayed }: Asked): string {
+  if (problem) return problem.answered ? `Not answered: ${problem.detail}${saved ? ". A recorded answer is available" : ""}` : "Not answered: the server stopped answering.";
   if (!answer) return "";
   const first = answerBlocks(answer.text, answer.calls.map((c) => c.id))[0]?.items[0] ?? [];
-  return `Answer ready. ${first.filter((p) => !p.cite).map((p) => p.text).join("")} ${checkWords(answer)}.`;
+  return `${replayed ? "Recorded answer" : "Answer ready"}. ${first.filter((p) => !p.cite).map((p) => p.text).join("")} ${checkWords(answer)}.`;
 }

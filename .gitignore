@@ -16,6 +16,7 @@ data/quality/
 !data/clean/.gitkeep
 data/answers/
 data/live/
+data/models/
 
 # Step 9: the run made before the review; its results were never read or published
 evals/results/*-prereview/

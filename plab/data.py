@@ -65,9 +65,10 @@ def read_key(name: str, env_file: Path = Path(".env")) -> str:
     return value
 
 
-def http_get(url: str, headers: dict[str, str]) -> object:
+def http_get(url: str, headers: dict[str, str],
+             timeout: float = config.HTTP_TIMEOUT_SECONDS) -> object:
     request = urllib.request.Request(url, headers={"User-Agent": "plab", **headers})
-    with urllib.request.urlopen(request, timeout=config.HTTP_TIMEOUT_SECONDS) as response:
+    with urllib.request.urlopen(request, timeout=timeout) as response:
         return json.load(response)
 
 

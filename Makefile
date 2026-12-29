@@ -1,4 +1,4 @@
-.PHONY: news dashboard desk-web rag-index rag-eval setup lint test check data cfnai-archive regimes construct backtest risk attribution quality ask mcp mcp-live usage eval eval-score export live api app brief pdf web-test
+.PHONY: news dashboard desk-web demo demo-pack demo-page demo-api demo-web rag-index rag-eval setup lint test check data cfnai-archive regimes construct backtest risk attribution quality ask mcp mcp-live usage eval eval-score export live api app brief pdf web-test
 
 PYTHON ?= $(if $(wildcard .venv/bin/python),.venv/bin/python,python)
 
@@ -74,6 +74,24 @@ news:             ## Step D4: fetch and read a day of headlines (needs DEEPSEEK_
 
 dashboard:        ## Step D2: the live portfolio on http://localhost:3000/live (run `make live` first)
 	$(MAKE) -j2 api desk-web
+
+demo-pack:        ## Step D7: save prices, headlines, the page and the agent's answers (needs the key)
+	cd web && npm run build
+	$(PYTHON) -m agent.pack build
+
+demo-page:        ## Step D7: put the page as it is now into the pack; asks nothing again
+	cd web && npm run build
+	$(PYTHON) -m agent.pack page
+
+demo:             ## Step D7: check the pack, then run the dashboard from it; works without a connection
+	$(PYTHON) -m agent.pack check
+	$(MAKE) -j2 demo-api demo-web
+
+demo-api:
+	$(PYTHON) -m uvicorn --factory api.demo:create --port 8000
+
+demo-web:
+	$(PYTHON) -m http.server 3000 --bind 127.0.0.1 --directory data/live/pack/site
 
 desk-web:
 	cd web && NEXT_PUBLIC_API_URL=http://localhost:8000 npm run dev

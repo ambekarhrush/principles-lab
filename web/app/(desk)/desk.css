@@ -419,7 +419,7 @@ summary { color: var(--accent); cursor: pointer; }
 @media (min-width: 1001px) {
   .mechanism { container: mechanism / inline-size; }
   @container mechanism (max-width: 70rem) {
-    .detail, .action > span:last-child, .mechanism dl > div:first-child { display: none; }
+    .detail, .action > span:last-child, .mechanism dl > div:first-child:not(.recorded) { display: none; }
     .record { grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); }
     .record > ol li button { grid-template-columns: 1.1rem 1rem 3.6rem minmax(0, 1fr) auto; }
     .checks li { grid-template-columns: 3.6rem minmax(0, 1.4fr) minmax(0, 1fr); }

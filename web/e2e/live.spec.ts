@@ -3,7 +3,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import {
   ANSWER_TEXT, ASKED, BECAUSE, EDIT_NEWS_STREAM, EDIT_STREAM, HOSTILE, LIMIT, LIVE_NEWS_STREAM, NEWS_REASON, OLD_NEWS_STREAM, OPENED, OPENED_NEWS, REASON,
-  REFUSED_NEWS_STREAM, REFUSED_STREAM, RULES, TOOL_ERROR,
+  REFUSED_NEWS_STREAM, REFUSED_STREAM, RULES, TOOL_ERROR, withRecording,
 } from "./live.fixture";
 
 const isApi = (url: URL) => url.port !== "3100" && url.pathname.startsWith("/live");
@@ -629,6 +629,35 @@ test("says why there is no answer, and tries again in its place", async ({ page 
   await entries(page).getByRole("button", { name: "Try again" }).click();
   await expect(entries(page).locator(".words")).toBeVisible();
   await expect(entries(page)).toHaveCount(1);
+});
+
+test("offers a recorded answer when the model cannot be reached, and dates it", async ({ page }) => {
+  await serve(page, true);
+  let recording = true;
+  await page.route((url) => isApi(url) && url.pathname === "/live/ask", (route) => route.fulfill({
+    contentType: "application/x-ndjson", headers: { "Access-Control-Allow-Origin": "*" },
+    body: lines(recording ? withRecording("Test question") : ASKED.verified("Test question")),
+  }));
+  await askFor(page, "Test question");
+  await expect(entries(page)).toContainText("Not answered."); // the reason comes before the offer
+  await expect(entries(page).locator(".words")).toHaveCount(0);
+  await expect(mechanism(page)).toContainText("No answer");
+  await entries(page).getByRole("button", { name: "Show the recorded answer from 2 January 2000, 10:05 UTC" }).click();
+  await expect(entries(page)).toContainText("Recorded 2 January 2000, 10:05 UTC. The model gave no answer this time.");
+  await expect(entries(page).locator(".words")).toBeVisible();
+  for (const width of [1920, 1440, 1100, 375]) { // seen, not only in the page: P17
+    await page.setViewportSize({ width, height: 900 });
+    await expect(mechanism(page).locator("header").getByText("2 January 2000, 10:05 UTC")).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  }
+  await expect(mechanism(page).locator("header")).not.toContainText("Started");
+  expect(await axe(page)).toEqual([]);
+
+  recording = false; // the connection is back
+  await entries(page).getByRole("button", { name: "Ask it now" }).click();
+  await expect(entries(page)).toHaveCount(1);
+  await expect(entries(page)).not.toContainText("Recorded");
+  await expect(mechanism(page).locator("header")).toContainText("Started");
 });
 
 test("a stream that breaks off leaves nothing running", async ({ page }) => {

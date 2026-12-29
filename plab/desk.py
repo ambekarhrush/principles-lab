@@ -79,9 +79,11 @@ class Desk:
         saved_news: Callable[[], ranking.Feed | None] = lambda: None,
         collect_news: Callable[[Run], ranking.Feed] | None = None,
         levels_in_use: Callable[[date], pd.DataFrame | None] = lambda day: None,
+        reset_reopens: bool = False,
     ):
         self._load, self._newest, self._fetch = load, newest, fetch_quotes
         self._clock, self._today, self._measure = clock, today, measure
+        self._reset_reopens = reset_reopens  # a demo starts again as if just opened (P17)
         self._levels_in_use = levels_in_use  # what was known at an earlier close, if saved
         self._levels_before: tuple[tuple[str, date], pd.DataFrame] | None = None  # last ones used
         self._collect = collect_news  # reading news needs a model, so `agent/collect.py` gives it
@@ -164,7 +166,8 @@ class Desk:
 
     def reset(self, emit: Emit | None = None) -> None:
         with self._run("Reset to the starting portfolio", emit) as run:
-            self._commit(run, dict(self.start), self.tables, self.market)
+            self._commit(run, dict(self.start), self.tables, self.market,
+                         reopen=self._reset_reopens)
             run.finish(f"Back to the starting units, on prices for {self.market.day}; "
                        f"{self._moved()}")
 
@@ -306,9 +309,10 @@ class Desk:
         return rows
 
     def _commit(self, run: Run, units: dict[str, float], tables: market.Tables, now: Market,
-                edit: tuple[str, float, float] | None = None) -> None:
+                edit: tuple[str, float, float] | None = None, reopen: bool = False) -> None:
         """Reprice, check, and only then replace the portfolio on screen. `edit` is the holding
-        changed, the value it should have, and the cash that should be left."""
+        changed, the value it should have, and the cash that should be left. `reopen` forgets what
+        was on screen before, so nothing is shown as changed."""
         with run.step("Reprice the portfolio", "maths") as step:
             earlier = tables.close.index[tables.close.index < str(now.day)]
             try:
@@ -326,8 +330,11 @@ class Desk:
         with run.step("Check the result", "check") as step:
             self._check(step, book, now, edit)
             self._all_passed(step)
-        measured, news = self._rank(run, tables, book, now, self.feed, self.news)
-        if self.news is not None:  # not when opening: there was nothing before
+        measured, news = self._rank(run, tables, book, now, self.feed,
+                                    None if reopen else self.news)
+        if reopen or self.news is None:  # when opening there was nothing before
+            self.change = None
+        else:
             self.change = Change(run.action, self.book, book, self.news, news)
         self.units, self.tables, self.market = units, tables, now
         self.book, self.before, self.compared_with = book, before, previous.day if before else None

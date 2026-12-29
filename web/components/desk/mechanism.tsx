@@ -3,7 +3,7 @@
 // that began last, or the one behind an answer the reader asked about.
 import { useEffect, useRef, useState } from "react";
 import { mainStep, reasonOf, stoppedStep, type Run, type Step } from "@/lib/desk";
-import { duration, plural } from "@/lib/format";
+import { duration, moment, plural } from "@/lib/format";
 import { ExchangeDialog, ExchangeSummary } from "./exchanges";
 import { KindTag, StatusMark } from "./parts";
 import { ToolOutput } from "./tool-output";
@@ -48,7 +48,7 @@ export function Mechanism({ run, question, first }: Props) {
           <span>{reason ? (question ? "No answer" : "Nothing was changed") : run.summary}</span>
         </p>
         <dl>
-          <div><dt>Started</dt><dd>{run.started.slice(11, 19)} UTC</dd></div>
+          <div className={run.recorded ? "recorded" : undefined}><dt>{run.recorded ? "Recorded" : "Started"}</dt><dd>{run.recorded ? moment(run.recorded) : `${run.started.slice(11, 19)} UTC`}</dd></div>
           <div><dt>Steps</dt><dd>{run.steps.length}</dd></div>
           <div><dt>Total time</dt><dd>{duration(run.ms)}</dd></div>
           <div className="ai"><dt>AI calls:</dt><dd>{run.ai_calls ?? "–"}</dd></div>

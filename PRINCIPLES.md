@@ -369,9 +369,19 @@ How it is enforced (Step D4), written before its code:
 
 **Rule.** Every step, time, token count and check shown comes from the run's own record. A step that did not run is not shown; a saved result says so and gives its date.
 
+The demo without a connection (Step D7), written before its code:
+
+- **The pack.** `make demo-pack` saves one set of prices, one set of headlines, the built page and the agent's real answers to `DEMO_QUESTIONS`. Ages of headlines are measured from when they were saved, so the screen is the same each time it is opened, and the page says so.
+- **First answers only.** Each question is asked once, on each screen it is meant for. The first answer is kept, whatever its check found. It is not asked again for a better one. A new pack asks all of them again.
+- **When a recorded answer is offered.** Only if the model cannot be reached, returns an error or has not answered in time, and only if the question, the holdings, prices, headlines, their scores and the last change are all the same as when it was recorded. Otherwise there is no answer. The screen is compared, not the agent's code, so a change to the agent needs a new pack.
+- **What the reader sees.** First why there is no live answer, then a button for the recorded answer. The answer and its steps carry the date and time they were recorded.
+- **Checked before it is shown.** `make demo` compares every file with its hash and repeats the demo's edit. It does not start unless every recorded answer still fits its screen, the search model loads and its two ports are free. A new pack passes the same checks on its files and answers before it replaces the last one.
+- **Starting again.** In the demo, Reset returns to the screen as it opened, with no last change, so a rehearsal does not use the recorded answers up.
+- **Waiting.** No request to the model is sent, or waited for, once a question has taken `LIVE_ASK_SECONDS`. The slowest of the 312 answers in the evaluation took 8.5 seconds.
+
 **Because.** A staged demonstration would undermine everything else here.
 
-**Code.** `plab/runlog.py`, `plab/desk.py`, `api/live.py` (Step D2: opening, editing, refreshing); `agent/desk_agent.py` (Step D5: questions) · **Evidence.** `tests/test_desk.py`, `tests/test_live_api.py`, `tests/test_desk_agent.py` · **Status.** Tested
+**Code.** `plab/runlog.py`, `plab/desk.py`, `api/live.py` (Step D2: opening, editing, refreshing); `agent/desk_agent.py` (Step D5: questions); `agent/pack.py`, `api/demo.py` (Step D7: the demo pack) · **Evidence.** `tests/test_desk.py`, `tests/test_live_api.py`, `tests/test_desk_agent.py`, `tests/test_pack.py` · **Status.** Tested
 
 ---
 
@@ -414,3 +424,4 @@ How it is enforced (Step D4), written before its code:
 | 0.33 | 2026-12-28 | P14: the headline reader now thinks before it answers, Hrush's decision after the development half was scored and before the held-out half was read. The held-out half scores this setting three times and the old one once. The rulebook is unchanged. |
 | 0.34 | 2026-12-28 | P11 and P12, after the agent's first run (80 of 120 answers passed by code and were judged sound) and a code review: the tools say what each total and count covers, the agent may compare or give a cause only if a result shows it, and when two holdings share an amount, the number check goes by the one named last before the figure. The set is asked again, with 24 new questions written blind. |
 | 0.35 | 2026-12-28 | P13, after a code review: dividends of listed holdings are put back into the holding, as the private holdings' index returns already assumed; the day change compares with the levels in use at the close before, so that a rate published late counts on the day it arrives and the daily changes add up to the change in the total. No figure on the prices of 2026-12-24 changes. |
+| 0.36 | 2026-12-29 | P17: how the dashboard works without a connection. A recorded answer is offered only for the same question about the same screen, and carries its date. The agent gives up after 20 seconds instead of 180, and a quote or headline download after 10 seconds without a reply instead of 60 (Step D7). |

@@ -13,6 +13,8 @@ from __future__ import annotations
 
 import json
 import logging
+import math
+import queue
 import re
 import threading
 import time
@@ -36,6 +38,10 @@ ANSWERS = data.DATA_DIR / config.LIVE_DIR / config.ANSWERS_DIR  # git-ignored: h
 SAME_LINE = re.compile(r"(?<=[.!?\])\"”*])[ \t]+(?=\**verdict\**:\**\s*(?:"
                        + "|".join(config.LIVE_ASK_VERDICTS) + r")[*.\s]*\Z)", re.IGNORECASE)
 log = logging.getLogger("principles_lab.desk_agent")
+
+
+class Unreachable(Refused):
+    """The model could not be reached, returned an error or did not answer in time."""
 
 
 class Client(Protocol):
@@ -75,6 +81,8 @@ class _Talk:
     results: dict[str, dict] = field(default_factory=dict)
     calls: list[dict] = field(default_factory=list)
     requests: int = 0
+    seconds: float = config.LIVE_ASK_SECONDS  # for the whole question
+    until: float = math.inf  # on the clock of time.monotonic
     rounds: int = 0
     model: str = ""
     tokens: int = 0
@@ -92,9 +100,13 @@ class DeskAgent:
     """Answers one question at a time, and remembers the last few for follow-up questions."""
 
     def __init__(self, client: Callable[[], Client] = _client, docs=None,
-                 embedder: Callable | None = None, folder: Path = ANSWERS):
+                 embedder: Callable | None = None, folder: Path = ANSWERS,
+                 seconds: float = config.LIVE_ASK_SECONDS,
+                 recorded: Callable[[str, Screen], dict | None] = lambda question, screen: None):
         self._client, self._docs, self._folder = client, docs, folder
         self._embedder = embedder or collect._embedder  # the one that also filters the news
+        self._seconds = seconds
+        self._recorded = recorded  # an answer kept for when the model cannot be reached (P17)
         self._kept: OrderedDict[str, Answer] = OrderedDict()
         self._busy = threading.Lock()
 
@@ -105,18 +117,24 @@ class DeskAgent:
 
     def ask(self, question: str, screen: Screen, emit: Emit | None = None,
             earlier: Sequence[str] = ()) -> dict:
-        """Answer one question. Returns the run's record and the answer, None if there is none."""
-        run, answer = Run(f"Ask: {question}", emit), None
+        """Answer one question. Returns the run's record and the answer, None if there is none.
+        If the model could not be reached, also the recorded answer that fits, if there is one."""
+        run, answer, recorded = Run(f"Ask: {question}", emit), None, None
         try:
             answer = self._answer(run, question, screen, earlier)
         except Refused as reason:
             run.refuse(str(reason))
+            if isinstance(reason, Unreachable):
+                recorded = self._recorded(question, screen)
+                if recorded:  # so that a follow-up question knows what was said
+                    self._keep(Answer(**recorded["answer"]))
         except Exception:
             log.exception("the question failed")  # the detail stays in the server's log
         finally:
             run.close()
             self._busy.release()
-        return {"run": run.record(), "answer": asdict(answer) if answer else None}
+        return {"run": run.record(), "answer": asdict(answer) if answer else None,
+                "recorded": recorded}
 
     def _answer(self, run: Run, question: str, screen: Screen, earlier: Sequence[str]) -> Answer:
         began = time.monotonic()
@@ -133,7 +151,8 @@ class DeskAgent:
         prompt = PROMPT.read_text()
         talk = _Talk(run, tools, [{"role": "system", "content": prompt},
                                   {"role": "user", "content": _asked(question, before, screen)}],
-                     f"{prompt}\n\n# Tools offered\n\n{json.dumps(tools.schemas(), indent=1)}", 1)
+                     f"{prompt}\n\n# Tools offered\n\n{json.dumps(tools.schemas(), indent=1)}", 1,
+                     seconds=self._seconds, until=began + self._seconds)
         client = self._client()
         first = self._talk(talk, client, "Ask the model")
         if not first or not _without_verdict(first):
@@ -161,12 +180,16 @@ class DeskAgent:
             calls=talk.calls, version=screen.version, news_as_of=screen.news.as_of.isoformat(),
             as_of=str(screen.market.day), model=talk.model, seconds=time.monotonic() - began,
             tokens=talk.tokens, cost=talk.cost, retried=retried)
-        self._kept[answer.id] = answer
-        while len(self._kept) > config.LIVE_ASK_KEPT:
-            self._kept.popitem(last=False)
+        self._keep(answer)
         run.finish(_outcome(claims, retried))
         self._save(answer, run)
         return answer
+
+    def _keep(self, answer: Answer) -> None:
+        """Remember it for follow-up questions, and forget the oldest."""
+        self._kept[answer.id] = answer
+        while len(self._kept) > config.LIVE_ASK_KEPT:
+            self._kept.popitem(last=False)
 
     def _second(self, talk: _Talk, client: Client) -> str | None:
         """The corrected answer; None if the model cannot be reached, and the first draft stands."""
@@ -218,20 +241,46 @@ def _asked(question: str, before: list[Answer], screen: Screen) -> str:
             + "\n\n".join(said) + f"\n\nThe question now: {question}")
 
 
+def _reply(talk: _Talk, client: Client, offered: list[dict]) -> dict:
+    """The model's reply, or `queue.Empty` once the question's time is up. The wait is timed here
+    because a slow connection can stay open, and then its own time limit starts again and again."""
+    got: queue.SimpleQueue = queue.SimpleQueue()
+    messages = list(talk.messages)
+
+    def send() -> None:
+        try:
+            got.put(client.chat(messages, offered))
+        except Exception as error:
+            got.put(error)
+
+    threading.Thread(target=send, daemon=True).start()
+    reply = got.get(timeout=max(talk.until - time.monotonic(), 0.0))
+    if isinstance(reply, Exception):
+        raise reply
+    return reply
+
+
 def _request(talk: _Talk, client: Client, title: str, offered: bool) -> dict:
     """One request to the model, recorded as it was sent and answered."""
     with talk.run.step(title, "ai") as step:
         step.prompt = talk.prompt
+        late = f"the model did not answer within {talk.seconds:g} seconds"
+        if time.monotonic() >= talk.until:  # the tools used up the time: do not pay for a reply
+            raise Unreachable(late)
         talk.requests += 1
         name, sent = f"Request {talk.requests}", _sent(talk.messages[talk.new:])
         began = time.perf_counter()
         try:
-            reply = client.chat(talk.messages, talk.tools.schemas() if offered else [])
+            reply = _reply(talk, client, talk.tools.schemas() if offered else [])
         except llm.LLMError as error:
             log.warning("model error: %s", error)  # the key is already removed from it
             step.exchange(name, sent, "", False, "the request failed; its cost is not known",
                           (time.perf_counter() - began) * 1000, 0, 0.0)
-            raise Refused("the model could not be reached; try again in a moment") from None
+            raise Unreachable("the model could not be reached; try again in a moment") from None
+        except queue.Empty:
+            step.exchange(name, sent, "", False, "no reply in time; its cost is not known",
+                          (time.perf_counter() - began) * 1000, 0, 0.0)
+            raise Unreachable(late) from None
         ms = (time.perf_counter() - began) * 1000
         choice, usage = reply["choices"][0], reply.get("usage") or {}
         message = choice.get("message") or {}

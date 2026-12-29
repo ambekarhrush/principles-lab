@@ -35,6 +35,8 @@ export interface Run {
   ms: number | null;
   ai_calls: number | null;
   steps: Step[];
+  /** When it ran, if this is a saved run shown because the model could not be reached (P17). */
+  recorded?: string;
 }
 
 export interface Input {

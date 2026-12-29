@@ -4,7 +4,7 @@
  "methods": {
   "keyword": {
    "recall": 0.8125,
-   "mrr": 0.69921875
+   "mrr": 0.7013020833333333
   },
   "meaning": {
    "recall": 0.875,
@@ -117,7 +117,7 @@
   {
    "id": "data-limits",
    "question": "What are the known weaknesses of the free data sources used?",
-   "keyword": 6,
+   "keyword": 5,
    "meaning": 4,
    "fused": 1
   },
@@ -141,11 +141,11 @@
    "tie": 11
   }
  },
- "verdict": "Fusion beat both rankings on recall@4. against meaning: recall 93.8% vs 87.5%, MRR 0.877 vs 0.806; better on 4, worse on 1, tied on 11 questions; against keyword: recall 93.8% vs 81.2%, MRR 0.877 vs 0.699; better on 6, worse on 0, tied on 10 questions. With 16 questions, one moves recall by 6.2%.",
+ "verdict": "Fusion beat both rankings on recall@4. against meaning: recall 93.8% vs 87.5%, MRR 0.877 vs 0.806; better on 4, worse on 1, tied on 11 questions; against keyword: recall 93.8% vs 81.2%, MRR 0.877 vs 0.701; better on 6, worse on 0, tied on 10 questions. With 16 questions, one moves recall by 6.2%.",
  "index": {
-  "sources_hash": "bd4961912cb8ecef",
+  "sources_hash": "be9f12add85142c9",
   "model": "BAAI/bge-small-en-v1.5",
-  "passages": 109,
+  "passages": 111,
   "chunk_words": 220
  },
  "set_sha": "e37b11ab6872"

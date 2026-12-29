@@ -4,7 +4,7 @@
 import { amount, checkWords, draftFaults, faultWords, outOfDate, sentence, stepOf, type Answer } from "@/lib/answer";
 import { answerBlocks, type Part } from "@/lib/answer-text";
 import type { Run } from "@/lib/desk";
-import { count, duration, smallCost } from "@/lib/format";
+import { count, duration, moment, smallCost } from "@/lib/format";
 import { StatusMark } from "./parts";
 import type { Asked } from "./use-ask";
 
@@ -16,6 +16,7 @@ interface Props {
   newsAsOf: string | undefined;
   busy: boolean;
   ask: (question: string, instead?: number) => void;
+  replay: (asked: Asked) => void;
   /** Bring this question's run into the mechanism panel, at a step or at its result. */
   open: (step: number | null) => void;
 }
@@ -31,6 +32,9 @@ export function Entry(props: Props) {
             <b>{asked.problem.answered ? "Not answered." : "The server stopped answering."}</b>{" "}
             {asked.problem.answered ? sentence(asked.problem.detail) : <>Start it again with <code>make dashboard</code>.</>}
           </p>
+          {asked.saved ? (
+            <p><button className="btn small" onClick={() => props.replay(asked)}>Show the recorded answer<span className="sr"> from {moment(asked.saved.recorded)}</span></button></p>
+          ) : null}
           <p className="after">
             <button className="link" aria-disabled={busy} onClick={() => ask(asked.question, asked.key)}>Try again</button>
             {run ? <button className="link" onClick={() => props.open(null)}>What happened</button> : null}
@@ -60,6 +64,10 @@ function Answered({ answer: a, asked, run, version, newsAsOf, busy, ask, open }:
   );
   return (
     <>
+      {asked.replayed && asked.saved ? (
+        <p className="old"><b>Recorded {moment(asked.saved.recorded)}.</b> The model gave no answer this time. This is its earlier answer to the same question about the same portfolio and headlines.{" "}
+          <button className="link" aria-disabled={busy} onClick={() => ask(asked.question, asked.key)}>Ask it now</button></p>
+      ) : null}
       {old ? (
         <p className="old"><b>Out of date.</b> This is about {old}.{" "}
           <button className="link" aria-disabled={busy} onClick={() => ask(asked.question)}>Ask again</button></p>

@@ -289,3 +289,16 @@ def test_a_damaged_download_is_passed_over(tmp_path, keys):
     (tmp_path / cut / "levels.parquet").write_bytes(b"PAR1")  # the write was cut short
     assert market.levels_in_use(date(2026, 12, 24), tmp_path).equals(tables.levels)
     assert market.levels_in_use(date(2026, 12, 24), tmp_path / "nowhere") is None
+
+
+def test_a_quote_request_does_not_wait_a_minute(monkeypatch, keys):
+    waited = []
+
+    def silent(request, timeout):
+        waited.append(timeout)
+        raise TimeoutError
+
+    monkeypatch.setattr("urllib.request.urlopen", silent)
+    with pytest.raises(data.DownloadError):
+        market.fetch_quotes()
+    assert waited == [config.LIVE_HTTP_SECONDS]

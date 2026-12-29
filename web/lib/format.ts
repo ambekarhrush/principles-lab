@@ -86,6 +86,13 @@ export function duration(ms: Num): string {
   return ms < 1000 ? `${ms.toFixed(0)} ms` : `${(ms / 1000).toFixed(2)} s`;
 }
 
+/** A moment on the server's clock: "2026-12-29T10:05:00+00:00" -> "29 December 2026, 10:05 UTC" */
+export function moment(iso: string): string {
+  const at = new Date(iso);
+  const day = at.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+  return `${day}, ${at.toISOString().slice(11, 16)} UTC`;
+}
+
 /** One input to a valuation, written by its unit: 0.0502, "percent" -> "5.02%" */
 export function inputValue(x: Num, unit: string): string {
   if (missing(x)) return DASH;

@@ -16,6 +16,7 @@ import math
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, replace
 from datetime import UTC, date, datetime
+from functools import partial
 from pathlib import Path
 
 import pandas as pd
@@ -25,6 +26,7 @@ from plab.findings import Finding
 from plab.valuation import Market
 
 LIVE_DIR = data.DATA_DIR / config.LIVE_DIR
+_get_soon = partial(data.http_get, timeout=config.LIVE_HTTP_SECONDS)  # someone is waiting
 TABLES = ("close", "adjusted", "levels", "splits")
 
 
@@ -159,7 +161,7 @@ def _open(folder: Path, snapshot: str) -> Tables:
     return Tables(snapshot, **tables)
 
 
-def fetch_quotes(get: data.Get = data.http_get) -> list[dict]:
+def fetch_quotes(get: data.Get = _get_soon) -> list[dict]:
     """The latest quote for every ticker, in one request (a full refresh takes one for each)."""
     key = data.read_key("PRICE_DATA_API_KEY")
     url = config.LIVE_QUOTES_URL.format(tickers=",".join(tickers()))
@@ -300,6 +302,12 @@ def levels_in_use(day: date, folder: Path = LIVE_DIR) -> pd.DataFrame | None:
     that ended on it, or None. Many levels are published late, so a later download knows more about
     that day than anyone did at the time. An older download is not used instead: every move since
     then would count as one day's change."""
+    snapshot = download_for(day, folder)
+    return _open(folder, snapshot).levels if snapshot else None
+
+
+def download_for(day: date, folder: Path = LIVE_DIR) -> str | None:
+    """The last undamaged download that ended on the close of `day`."""
     found = []
     for path in folder.glob("*/manifest.json"):
         try:
@@ -310,7 +318,8 @@ def levels_in_use(day: date, folder: Path = LIVE_DIR) -> pd.DataFrame | None:
             continue  # a damaged download is not used here either
     for _, snapshot in sorted(found, reverse=True):
         try:
-            return _open(folder, snapshot).levels
+            _open(folder, snapshot)
+            return snapshot
         except (data.ValidationError, OSError, ValueError):  # changed, unreadable or cut short
             continue
     return None

@@ -2,7 +2,7 @@
 // in a chart reads the same as the figure in its title.
 import { describe, expect, it } from "vitest";
 import {
-  bp, cost, count, dollars, duration, inputValue, label, money, plural, pct, points, ratio, signedDollars, signedPct,
+  bp, cost, count, dollars, duration, inputValue, label, moment, money, plural, pct, points, ratio, signedDollars, signedPct,
   signedPoints, smallCost,
 } from "./format";
 
@@ -82,5 +82,12 @@ describe("format", () => {
     expect(inputValue(0.5, "percent")).toBe("50%");
     expect(inputValue(9, "multiple")).toBe("9×");
     expect(inputValue(7436.608, "number")).toBe("7,436.61");
+  });
+});
+
+describe("moment", () => {
+  it("is on the server's clock, wherever the reader is", () => {
+    expect(moment("2026-12-29T23:05:59+00:00")).toBe("29 December 2026, 23:05 UTC");
+    expect(moment("2026-12-30T01:05:00+02:00")).toBe("29 December 2026, 23:05 UTC");
   });
 });

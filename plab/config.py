@@ -501,6 +501,7 @@ LIVE_METHODS: Final[dict[str, tuple[str, str]]] = {  # method: (name shown, conf
     "formula": ("Standard pricing formula", "medium"),
 }
 # The live portfolio's agent (P11, Step D5). It shares ASK_MAX_CHARS and ANALYST_RETRIES.
+LIVE_ASK_SECONDS: Final[float] = 20.0  # for the whole question, then it is given up
 LIVE_ASK_TOOL_ROUNDS: Final[int] = 6  # then it must answer from what it has
 LIVE_ASK_HISTORY: Final[int] = 3  # earlier questions and answers sent with a new one
 LIVE_ASK_KEPT: Final[int] = 20  # answers held in memory for follow-up questions
@@ -509,6 +510,18 @@ LIVE_ASK_VERDICTS: Final[tuple[str, ...]] = ("yes", "no", "answered", "declined"
 LIVE_TOOL_EFFECTS: Final[int] = 10  # holdings listed for one headline or shock; the rest are summed
 LIVE_SEARCH_TOP_K: Final[int] = 6  # headlines returned by one search
 LIVE_TOOLS_URL: Final[str] = "http://localhost:8000/live/tools"  # where the MCP server finds them
+# The demo that also works without a connection (P17, Step D7).
+LIVE_HTTP_SECONDS: Final[float] = 10.0  # a price or news server silent this long is given up
+MODEL_DIR: Final[str] = "models"  # under data/, git-ignored: the default is a folder macOS clears
+DEMO_DIR: Final[str] = "pack"  # under data/live/, git-ignored: it holds prices and headlines
+DEMO_PORTS: Final[tuple[int, ...]] = (8000, 3000)  # the server and the page
+DEMO_EDIT: Final[tuple[str, float]] = ("sp500_put", 0.015)  # the change the demo makes
+# Asked once each when the pack is made: on the opening screen, and after the edit.
+DEMO_QUESTIONS: Final[dict[str, tuple[str, ...]]] = {
+    "opening": ("Why is the top story first?", "Which holdings are valued on invented terms?"),
+    "edited": ("What did my last change do?", "Why is the top story first?",
+               "Which holdings are valued on invented terms?"),
+}
 # Evaluating the live portfolio's two models (P12, Step D6). Set before any scoring.
 LIVE_EVAL_DAYS: Final[dict[str, tuple[date, ...]]] = {  # trading days not used in development
     "development": tuple(date(2026, 12, d) for d in range(7, 12)),

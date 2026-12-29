@@ -232,3 +232,10 @@ export const ASKED = {
   refused: asking([step(1, "Hold the screen still", { kind: "data" }), step(2, "Ask the model", { kind: "ai", status: "refused", detail: LIMIT })],
     () => null, { status: "refused", summary: "" }),
 };
+
+/** The same refusal, from a server that has a recorded answer for this screen (`make demo`). */
+export function withRecording(question: string): AskLine[] {
+  const at = "2000-01-02T10:05:00+00:00", made = ASKED.verified(question).at(-1)!;
+  return ASKED.refused(question).map((l) => l.type === "answer" && made.type === "answer"
+    ? { ...l, recorded: { recorded: at, answer: made.answer!, run: { ...made.run, recorded: at } } } : l);
+}

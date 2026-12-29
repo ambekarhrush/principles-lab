@@ -4,6 +4,9 @@ The model is a script, so no test uses the network or a key.
 """
 
 import json
+import threading
+import time
+from dataclasses import asdict
 
 import numpy as np
 import pytest
@@ -291,3 +294,95 @@ def test_a_verdict_is_split_off_after_a_citation_or_a_quote(last):
 def test_a_sentence_about_a_verdict_is_left_alone(screen, tmp_path):
     said = "The court gave its verdict: guilty on all counts, and shares fell."
     assert ask(agent_for(Model(says(said)), tmp_path), screen)["answer"]["text"] == said
+
+
+# --- without a connection (P17, Step D7) ----------------------------------------------------
+
+
+class Stuck:
+    """A model behind a connection that stays open and sends nothing."""
+
+    def __init__(self, *first):
+        self.replies, self.let_go, self.daemon = list(first), threading.Event(), None
+
+    def chat(self, messages, tools):
+        if self.replies:
+            return self.replies.pop(0)
+        self.daemon = threading.current_thread().daemon
+        self.let_go.wait(5)
+        raise llm.LLMError("too late")
+
+
+def saved(question, screen):
+    answer = desk_agent.Answer(
+        "r1", question, "Gold is $6.0m [T1].", "verified", "answered", [], [], [], [],
+        screen.version, "", "", "deepseek-flash", 1.0, 100, 0.001, False)
+    return {"recorded": "2026-12-29T10:00:00+00:00", "answer": asdict(answer)}
+
+
+def test_a_question_is_given_up_in_time(screen, tmp_path):
+    model = Stuck(calls(HOLDINGS))  # the first request is answered; the limit covers them all
+    agent = desk_agent.DeskAgent(lambda: model, embedder=NoEmbedder, folder=tmp_path, seconds=0.3)
+    began = time.monotonic()
+    out = ask(agent, screen)
+    model.let_go.set()
+    assert time.monotonic() - began < 2
+    assert out["answer"] is None and out["run"]["status"] == "refused"
+    assert "did not answer within" in out["run"]["steps"][-1]["detail"]
+    assert agent.claim()  # the next question can be asked
+    assert model.daemon  # the request left behind does not keep the server from closing
+
+
+def test_the_time_limit_is_for_the_whole_question(screen, tmp_path):
+    class Slow(Model):
+        def chat(self, messages, tools):
+            time.sleep(0.2)
+            return super().chat(messages, tools)
+
+    model = Slow(calls(HOLDINGS), calls(HOLDINGS), says("Fine."))  # done after 0.6 seconds
+    agent = desk_agent.DeskAgent(lambda: model, embedder=NoEmbedder, folder=tmp_path, seconds=0.5)
+    assert ask(agent, screen)["answer"] is None
+
+
+def test_nothing_is_sent_once_the_tools_have_used_up_the_time(screen, tmp_path, monkeypatch):
+    use = desk_agent._use
+    monkeypatch.setattr(desk_agent, "_use", lambda talk, call: (time.sleep(0.4), use(talk, call)))
+    model = Model(calls(HOLDINGS), says("Fine."))
+    agent = desk_agent.DeskAgent(lambda: model, embedder=NoEmbedder, folder=tmp_path, seconds=0.3)
+    out = ask(agent, screen)
+    assert out["answer"] is None and len(model.sent) == 1 and out["run"]["ai_calls"] == 1
+
+
+def test_a_follow_up_knows_what_a_recorded_answer_said(screen, tmp_path):
+    model = Model(llm.LLMError("no route"), says("Fine."))
+    agent = desk_agent.DeskAgent(lambda: model, embedder=NoEmbedder, folder=tmp_path,
+                                 recorded=saved)
+    shown = ask(agent, screen)["recorded"]["answer"]["id"]
+    ask(agent, screen, "And silver?", earlier=[shown])
+    assert "Gold is $6.0m" in model.sent[-1][0][-1]["content"]
+
+
+def test_a_correction_that_takes_too_long_leaves_the_flagged_draft(screen, tmp_path):
+    model = Stuck(calls(HOLDINGS), says("Gold is worth $7.7m [T1].\n\nVerdict: answered"))
+    agent = desk_agent.DeskAgent(lambda: model, embedder=NoEmbedder, folder=tmp_path, seconds=0.3,
+                                 recorded=saved)
+    out = ask(agent, screen)
+    model.let_go.set()
+    assert out["answer"]["status"] == "flagged" and out["recorded"] is None
+
+
+def test_a_recorded_answer_is_offered_only_when_the_model_cannot_be_reached(screen, tmp_path):
+    def offered(*replies):
+        agent = desk_agent.DeskAgent(lambda: Model(*replies), embedder=NoEmbedder,
+                                     folder=tmp_path, recorded=saved)
+        out = ask(agent, screen)
+        return out["answer"], out["recorded"]
+
+    assert offered(llm.LLMError("no route")) == (None, saved("How much gold is there?", screen))
+    assert offered(says("")) == (None, None)  # it answered, badly: that is not hidden
+    answer, recorded = offered(says("Fine."))
+    assert answer["text"] == "Fine." and recorded is None
+
+
+def test_without_a_pack_nothing_is_offered(screen, tmp_path):
+    assert ask(agent_for(Model(llm.LLMError("no route")), tmp_path), screen)["recorded"] is None

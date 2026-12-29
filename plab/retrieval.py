@@ -29,9 +29,10 @@ from typing import Protocol
 
 import numpy as np
 
-from plab import config
+from plab import config, data
 
 ROOT = Path(__file__).resolve().parents[1]
+MODELS = data.DATA_DIR / config.MODEL_DIR  # git-ignored
 
 STOPWORDS = frozenset(
     "a an and are as at be by can do does for from has have how i if in into is it its of on "
@@ -171,7 +172,8 @@ class LocalEmbedder:
         if self._m is None:
             from fastembed import TextEmbedding
 
-            self._m = TextEmbedding(self.model)
+            # The library's own folder is a temporary one, which the system may clear.
+            self._m = TextEmbedding(self.model, cache_dir=str(MODELS))
         return self._m
 
     @staticmethod

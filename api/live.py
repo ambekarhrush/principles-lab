@@ -63,9 +63,12 @@ def _own_page_only(origin: str | None = Header(None)) -> None:
 
 def with_news() -> desk.Desk:
     """The dashboard as it runs: it opens on the last headlines read, and can read new ones."""
-    opened = desk.Desk(saved_news=collect.saved_feed, collect_news=collect.refresh,
-                       levels_in_use=market.levels_in_use)
-    # The news search needs a day of titles read first. That takes seconds, so it starts now.
+    return warm(desk.Desk(saved_news=collect.saved_feed, collect_news=collect.refresh,
+                          levels_in_use=market.levels_in_use))
+
+
+def warm(opened: desk.Desk) -> desk.Desk:
+    """The news search needs a day of titles read first. That takes seconds, so it starts now."""
     titles = [h.headline for h in (*opened.feed.headlines, *opened.feed.no_effect)]
     threading.Thread(target=desk_tools.title_vectors, args=(titles, collect._embedder()),
                      daemon=True).start()

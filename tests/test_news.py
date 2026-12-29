@@ -180,7 +180,7 @@ def test_http_bytes_sends_no_personal_details(monkeypatch):
         return Response(b"body", request.full_url)
     monkeypatch.setattr(news.urllib.request, "urlopen", urlopen)
     assert news.http_bytes("https://x.org/f") == b"body"
-    assert sent == [("https://x.org/f", {"User-agent": "plab"}, config.HTTP_TIMEOUT_SECONDS)]
+    assert sent == [("https://x.org/f", {"User-agent": "plab"}, config.LIVE_HTTP_SECONDS)]
 
 
 def test_http_bytes_refuses_plain_http_and_huge_files(monkeypatch):

@@ -27,10 +27,13 @@ export interface Answer {
   retried: boolean;
 }
 
+/** An answer kept for when the model cannot be reached, given only if it fits this screen (P17). */
+export interface Saved { recorded: string; run: Run; answer: Answer }
+
 /** The lines of a question's stream. The answer is null if the run was refused or failed. */
 export type AskLine =
   | { type: "step"; action: string; started: string; step: Run["steps"][number] }
-  | { type: "answer"; run: Run; answer: Answer | null };
+  | { type: "answer"; run: Run; answer: Answer | null; recorded?: Saved | null };
 
 export const MAX_QUESTION = 500;
 /** The tools whose results change with the headlines (NEWS_TOOLS in plab/desk_tools.py). */

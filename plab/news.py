@@ -106,7 +106,7 @@ class Saved:
 def http_bytes(url: str) -> bytes:
     """The body of a web address, refused if it is too large or did not arrive over HTTPS."""
     request = urllib.request.Request(url, headers={"User-Agent": "plab"})
-    with urllib.request.urlopen(request, timeout=config.HTTP_TIMEOUT_SECONDS) as response:
+    with urllib.request.urlopen(request, timeout=config.LIVE_HTTP_SECONDS) as response:
         if not response.geturl().startswith("https://"):  # a redirect can leave HTTPS
             raise data.DownloadError("The reply did not come over HTTPS")
         body = response.read(config.NEWS_MAX_BYTES + 1)
