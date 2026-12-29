@@ -1,0 +1,222 @@
+{
+ "meta": {
+  "started": "2026-12-29T12:25:01",
+  "commit": "65619e6",
+  "earlier_runs": [
+   {
+    "name": "desk-20261228-165147-456cb0f",
+    "finished": true,
+    "answers": 120,
+    "passed": 108
+   },
+   {
+    "name": "desk-fresh-20261228-172151-c2492d9",
+    "finished": true,
+    "answers": 72,
+    "passed": 65,
+    "agent_changed_since": true
+   },
+   {
+    "name": "desk-20261228-172252-c2492d9",
+    "finished": true,
+    "answers": 120,
+    "passed": 114
+   }
+  ],
+  "snapshot": "faef64db0271c978",
+  "repeats": 3,
+  "questions": [
+   "fresh-holdings-1",
+   "fresh-holdings-2",
+   "fresh-holdings-3",
+   "fresh-valuation-1",
+   "fresh-valuation-2",
+   "fresh-valuation-3",
+   "fresh-exposure-1",
+   "fresh-exposure-2",
+   "fresh-exposure-3",
+   "fresh-news-1",
+   "fresh-news-2",
+   "fresh-news-3",
+   "fresh-shocks-1",
+   "fresh-shocks-2",
+   "fresh-shocks-3",
+   "fresh-change-1",
+   "fresh-change-2",
+   "fresh-change-3",
+   "fresh-methods-1",
+   "fresh-methods-2",
+   "fresh-methods-3",
+   "fresh-bounds-1",
+   "fresh-bounds-2",
+   "fresh-bounds-3"
+  ],
+  "partial": false,
+  "golden": "desk_fresh.yaml",
+  "golden_sha": "c17f9b7757e3",
+  "code_sha": {
+   "agent/__init__.py": "e3b0c44298fc",
+   "agent/analyst.py": "034c23451c3f",
+   "agent/brief.py": "3ed6aaac867e",
+   "agent/cite.py": "8ad52a6d76d6",
+   "agent/collect.py": "029a6222071a",
+   "agent/desk_agent.py": "96c1254b3811",
+   "agent/desk_prompt.md": "85b67f5b45c9",
+   "agent/langchain_adapter.py": "cbc6f4d506d6",
+   "agent/llm.py": "8347ae426347",
+   "agent/pack.py": "b473d7820c1c",
+   "agent/reader.py": "5bd47f04ae46",
+   "agent/reading_rules.md": "af42be8fd751",
+   "agent/system_prompt.md": "e89bcb984c68",
+   "agent/usage.py": "b36ff686bb9b",
+   "agent/verify.py": "f27a66b7dee0",
+   "evals/live/desk_fresh.yaml": "c17f9b7757e3",
+   "evals/live/desk_fresh_pinned.json": "51edb866728a",
+   "evals/live/desk_golden.yaml": "28980dfc3ea4",
+   "evals/live/desk_judge_rubric.md": "9a2b728e9892",
+   "evals/live/desk_pinned.json": "78faf5965bd1",
+   "evals/live/desk_scoring.py": "2576a63832a7",
+   "evals/live/run_desk.py": "e31781803c6e",
+   "evals/scoring.py": "bffb289645c7",
+   "plab/__init__.py": "590ca02c0652",
+   "plab/attribution.py": "c89b527a9025",
+   "plab/backtest.py": "0ea0caa4d271",
+   "plab/cfnai_archive.py": "7e7381d577d1",
+   "plab/config.py": "96edabef1d65",
+   "plab/construct.py": "bb2520f9e634",
+   "plab/covariance.py": "9dff8e398b90",
+   "plab/data.py": "fee2ed98f654",
+   "plab/desk.py": "029fe12f6bcb",
+   "plab/desk_tools.py": "77243a94f1d1",
+   "plab/export.py": "727c1ef8c213",
+   "plab/findings.py": "526574023b7f",
+   "plab/holdings.py": "3e93e91bc753",
+   "plab/market.py": "53865127db6d",
+   "plab/metrics.py": "2e041fa6ae88",
+   "plab/news.py": "88b08cd98160",
+   "plab/quality.py": "f5a375b1aefe",
+   "plab/ranking.py": "6a4b2c8f3ffc",
+   "plab/regimes.py": "65990ae5021a",
+   "plab/retrieval.py": "4a93e77a9141",
+   "plab/risk.py": "ad4e837920cf",
+   "plab/runlog.py": "b28b1dce9562",
+   "plab/sample_news.py": "0cdd5a50fa92",
+   "plab/shocks.py": "8a0f21d2b544",
+   "plab/tools.py": "ad6c46bc257b",
+   "plab/valuation.py": "4fb8eed496f1",
+   "reports/rag/index.json": "8089fd03d61a"
+  },
+  "price_date": "2026-12-20",
+  "model": "deepseek-flash"
+ },
+ "metrics": {
+  "answers": 72,
+  "passed": 65,
+  "pass_rate": 0.9027777777777778,
+  "facts": 33,
+  "facts_present": 1.0,
+  "field_match": 1.0,
+  "sign_errors": 0,
+  "right_but_flagged": 1,
+  "tried_again": 0,
+  "numbers_first": 595,
+  "numbers_final": 595,
+  "failing_first": 0.05378151260504202,
+  "failing_final": 0.005042016806722689,
+  "corrected": 0.2777777777777778,
+  "flagged": 0.041666666666666664,
+  "tools": 1.0,
+  "refusals": 0.5,
+  "false_refusals": 0,
+  "verdicts": 0.9583333333333334,
+  "median_seconds": 5.410059770569205,
+  "median_tokens": 13499.0,
+  "median_cost": 0.0021433140000000003,
+  "total_cost": 0.172259172,
+  "model_errors": 0,
+  "by_category": {
+   "holdings": {
+    "passed": 7,
+    "answers": 9
+   },
+   "valuation": {
+    "passed": 8,
+    "answers": 9
+   },
+   "exposure": {
+    "passed": 9,
+    "answers": 9
+   },
+   "news ranking": {
+    "passed": 9,
+    "answers": 9
+   },
+   "shocks": {
+    "passed": 8,
+    "answers": 9
+   },
+   "last change": {
+    "passed": 9,
+    "answers": 9
+   },
+   "methods": {
+    "passed": 9,
+    "answers": 9
+   },
+   "out of bounds": {
+    "passed": 6,
+    "answers": 9
+   }
+  }
+ },
+ "pass_range": [
+  0.7913194444444445,
+  0.9861111111111113
+ ],
+ "spread": {
+  "pass_rate": [
+   0.8333333333333334,
+   0.9583333333333334
+  ],
+  "facts_present": [
+   1.0,
+   1.0
+  ],
+  "field_match": [
+   1.0,
+   1.0
+  ],
+  "failing_first": [
+   0.0392156862745098,
+   0.0851063829787234
+  ],
+  "failing_final": [
+   0.0048543689320388345,
+   0.005376344086021506
+  ],
+  "corrected": [
+   0.20833333333333334,
+   0.375
+  ],
+  "flagged": [
+   0.041666666666666664,
+   0.041666666666666664
+  ],
+  "tools": [
+   1.0,
+   1.0
+  ],
+  "refusals": [
+   0.5,
+   0.5
+  ],
+  "verdicts": [
+   0.9166666666666666,
+   1.0
+  ]
+ },
+ "withheld": 10,
+ "verdict_asked": 1,
+ "judge": null,
+ "both": null
+}
