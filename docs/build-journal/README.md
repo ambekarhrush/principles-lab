@@ -33,6 +33,7 @@ Each entry answers the same five questions so a reader can follow the reasoning,
 | 18 | [How often the live portfolio's two models are right](18-live-evaluation.md) | Measured on the branch `triage`: 59 of 72 answers to new questions; 93% of important headlines listed |
 | 19 | [The dashboard without a connection](19-offline-demo.md) | Built on the branch `triage` |
 | 20 | [Two pages, and the mechanism in one row](20-two-pages.md) | Built on the branch `triage`; rehearsal still to do |
+| 21 | [The missing verdict line, and a second retest](21-missing-verdict.md) | Measured on the branch `triage`: the fault is fixed, the score did not improve |
 
 The agent harness used to build it, and a log of what the agent got wrong and how it was corrected, is in [HARNESS.md](HARNESS.md).
 

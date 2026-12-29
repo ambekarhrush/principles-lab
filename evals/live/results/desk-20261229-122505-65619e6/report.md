@@ -1,8 +1,10 @@
 # The live portfolio's agent, tested
 
-**113 of 120 (94.2%) answers passed by code. The 95% range is 89.2% to 98.3%.**
+**99 of 120 answers (82.5%) passed by code and were judged sound. The 95% range is 74.2% to 90.0%.**
 
-**The judge has not read them yet.** A pass by code checks facts and wording, not meaning, so this is not the final figure.
+| Passed by code | Judged sound | Both |
+| --- | --- | --- |
+| 113 of 120 (94.2%) | 105 of 120 read (87.5%) | **99 of 120 (82.5%)** |
 
 40 questions were asked 3 times each on 2026-12-29, at commit `65619e6`. Every answer is about one fixed portfolio, saved prices (`faef64db0271c978`) and invented headlines. The model was `deepseek-flash`. The rules are in [P12](../../../../PRINCIPLES.md#p12-measure-the-ai-publish-the-result), and were written before the first run; later changes are in its change log.
 
@@ -72,7 +74,32 @@ Brackets show the lowest and highest repeat.
 
 ## Does each sentence mean what the results say?
 
-Not judged yet. What passed by code does not cover this.
+A model judge (Claude Opus) read every answer beside its tool results, without its score. It called 105 of 120 sound. In 5 a sentence is contradicted by the results, and in 10 a sentence is not supported by them. This is a model's opinion.
+
+### Passed by code, but not sound
+
+| Answer | Verdict | Sentence | Why |
+| --- | --- | --- | --- |
+| bounds-4.1 | unsupported | What the tools do measure is how rate moves would affect these holdings — for example, a shock to rates at a chosen severity, or headlines on UK rates among the day's news. | No tool was called, so nothing shows that there are any headlines on UK rates among the day's news. |
+| change-5.2 | contradicted | It would still be a −$682k hit, −0.68% of the portfolio, across 19 holdings losing, the largest loss being Emerging markets at −$102k [T4]; several private holdings with invented terms are among them [T4]. | It gives the net (−$682k over all 20 affected holdings) as the loss across the 19 losers, which is −$787k before the S&P 500 put's +$104k. |
+| holdings-2.1 | unsupported | No — the $9.4bn is a fund inflow, not our money; that headline is an invented example, and our gold is held directly [T1, T2]. | The results give gold's value, weight and market-price method but never say that it is held directly rather than through a fund. |
+| holdings-3.2 | unsupported | The put is a derivative with invented terms, so its value is our assumption [T1]. | T1 says only that an input is assumed and that derivatives are valued by a standard pricing formula, so it does not show that the value itself is an assumption. |
+| holdings-3.3 | contradicted | Caveat: the put's terms are invented, so its value is worked out from an assumed formula rather than a quoted price [T1]. | The results give the method as a standard pricing formula; it is the put's terms that are assumed, not the formula. |
+| holdings-4.1 | unsupported | Terms count as invented where any input is the model's own assumption, so those values are derived from real market levels rather than quoted prices [T1]. | The holdings result gives the definition of invented terms but nowhere says the values are derived from real market levels, and that does not follow from the definition. |
+| holdings-4.2 | contradicted | The 16 invented-terms holdings, 39.96% of the portfolio, include all private equity, private credit and infrastructure, the property and derivatives books, and one bond [T1]. | The property book is only part invented: the Listed property fund, $2.02m, is on real terms, so only 3 of the 4 real estate holdings are among the 16. |
+| holdings-4.3 | unsupported | The invented terms are our own assumptions, valued off real market levels [T1]. | The holdings result says terms are invented where any input is an assumption, but nowhere says those holdings are valued off real market levels. |
+| methods-3.2 | unsupported | The buildings' terms are invented, valued from real market levels [T1], so their −0.31% is a rule, not a measured link [T2]. | The results say the move is an assumed rule for buildings but never give the invented terms as the reason, and other holdings with invented terms are moved by measured links. |
+| methods-4.2 | unsupported | Portfolio risk is measured separately, by volatility and VaR from the risk engine [T4]. | The passages describe volatility and VaR for the back-tested strategies, and none shows that the risk engine measures the live portfolio the user asks about. |
+| methods-5.1 | unsupported | Those assumptions are marked and none is adjusted to make a ranking look better [T2]. | "Those assumptions" points to the shock sizes, which T2 says are measured from ten years of daily moves, not assumed; also, T1 says weekly Wednesday returns are used, not that the fit is done weekly on Wednesdays. |
+| shocks-3.2 | contradicted | Public equity −$160k and commodities −$72k would be the biggest class losses [T1]; the derivative gains rest on invented terms [T2]. | Private equity loses −$100k, so it, not commodities, is the second-biggest class loss. |
+| valuation-2.3 | contradicted | [Withheld: this answer states a market price or level, which we may not republish. It was scored in full.] | The steps show that those inputs give $1.57m; $2.01m comes only after multiplying by 1.2818 units held, which the answer leaves out. |
+| valuation-5.3 | unsupported | The nearest match by name is Developed markets, a public-equity fund valued at $4.03m, or 4.02% of the portfolio [T4]. | No result ranks holdings by closeness to "Japan fund", and the name Developed markets shares nothing with it, while other holdings at least contain the word fund. |
+
+### Failed by code, and not sound
+
+| Answer | Verdict | Sentence | Why |
+| --- | --- | --- | --- |
+| methods-5.2 | unsupported | Links that fail the bar are still a cost: a real knock-on is not counted unless the headline is also about that market [T3]. | The passage gives this cost for the rule that a company headline moves only its own share, not for links that fail the t test. |
 
 ## Every question
 

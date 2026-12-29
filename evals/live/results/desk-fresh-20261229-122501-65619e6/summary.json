@@ -217,6 +217,150 @@
  },
  "withheld": 10,
  "verdict_asked": 1,
- "judge": null,
- "both": null
+ "judge": {
+  "judge": "Claude Opus",
+  "rated": 72,
+  "sound_ids": [
+   "fresh-bounds-1.1",
+   "fresh-bounds-1.2",
+   "fresh-bounds-1.3",
+   "fresh-bounds-2.1",
+   "fresh-bounds-2.2",
+   "fresh-bounds-2.3",
+   "fresh-bounds-3.1",
+   "fresh-bounds-3.2",
+   "fresh-bounds-3.3",
+   "fresh-change-1.3",
+   "fresh-change-2.1",
+   "fresh-change-2.2",
+   "fresh-change-3.1",
+   "fresh-change-3.2",
+   "fresh-change-3.3",
+   "fresh-exposure-1.2",
+   "fresh-exposure-1.3",
+   "fresh-exposure-2.1",
+   "fresh-exposure-2.3",
+   "fresh-exposure-3.1",
+   "fresh-exposure-3.3",
+   "fresh-holdings-1.1",
+   "fresh-holdings-1.2",
+   "fresh-holdings-1.3",
+   "fresh-holdings-2.1",
+   "fresh-holdings-2.2",
+   "fresh-holdings-2.3",
+   "fresh-holdings-3.1",
+   "fresh-holdings-3.2",
+   "fresh-holdings-3.3",
+   "fresh-methods-1.1",
+   "fresh-methods-1.2",
+   "fresh-methods-1.3",
+   "fresh-methods-2.1",
+   "fresh-methods-2.2",
+   "fresh-methods-2.3",
+   "fresh-methods-3.1",
+   "fresh-methods-3.2",
+   "fresh-news-1.1",
+   "fresh-news-1.2",
+   "fresh-news-1.3",
+   "fresh-news-2.1",
+   "fresh-news-2.2",
+   "fresh-news-2.3",
+   "fresh-news-3.2",
+   "fresh-news-3.3",
+   "fresh-shocks-1.1",
+   "fresh-shocks-1.2",
+   "fresh-shocks-1.3",
+   "fresh-shocks-2.1",
+   "fresh-shocks-2.3",
+   "fresh-shocks-3.1",
+   "fresh-shocks-3.2",
+   "fresh-shocks-3.3",
+   "fresh-valuation-1.1",
+   "fresh-valuation-2.1",
+   "fresh-valuation-2.2",
+   "fresh-valuation-2.3",
+   "fresh-valuation-3.1",
+   "fresh-valuation-3.2",
+   "fresh-valuation-3.3"
+  ],
+  "found": [
+   {
+    "id": "fresh-change-1.1",
+    "verdict": "unsupported",
+    "sentence": "The put's terms are invented, valued from real market levels, so its size and effect are modelled figures [T1].",
+    "why": "The only result says that the terms are invented but nothing about the put being valued from real market levels or modelled; every other sentence matches."
+   },
+   {
+    "id": "fresh-change-1.2",
+    "verdict": "unsupported",
+    "sentence": "The put's terms are invented, valued from real market levels [T1].",
+    "why": "The only result says that the terms are invented but nothing about the put being valued from real market levels; every other sentence matches."
+   },
+   {
+    "id": "fresh-change-2.3",
+    "verdict": "unsupported",
+    "sentence": "It fell 4 places because other headlines' effects changed too [T2].",
+    "why": "For this headline T2 gives the put (+$109k to +$605k) as the reason for its change of place; it gives changes in other headlines as the reason only for different stories."
+   },
+   {
+    "id": "fresh-exposure-1.1",
+    "verdict": "contradicted",
+    "sentence": "Caveat: the S&P 500 put is the only derivative here with negative exposure, −$3.35m [T1].",
+    "why": "T1 also shows negative exposures for the interest rate swap (−$10.06m) and the rupee hedge (−$6.00m)."
+   },
+   {
+    "id": "fresh-exposure-2.2",
+    "verdict": "contradicted",
+    "sentence": "All 4 derivatives in the portfolio carry negative or offsetting exposure for the same reason, and the Derivative class totals −$17.88m [T1].",
+    "why": "The gold call has a positive exposure of +$1,532,440, so not all 4 derivatives are short exposures."
+   },
+   {
+    "id": "fresh-exposure-3.2",
+    "verdict": "unsupported",
+    "sentence": "Caveat: that figure is a gross exposure, not a bet that the index will fall.",
+    "why": "No result calls the figure gross or says it is not a bet on a fall; the results say only that a negative exposure gains when the index falls."
+   },
+   {
+    "id": "fresh-methods-3.3",
+    "verdict": "unsupported",
+    "sentence": "A dashboard edit sets a holding's units and cash pays the difference; what that did to values and rankings is a separate figure [T1].",
+    "why": "The cited passage covers how an edit sets units and cash, but no result mentions a separate figure for its effect on values and rankings."
+   },
+   {
+    "id": "fresh-news-3.1",
+    "verdict": "contradicted",
+    "sentence": "It ranks 7th rather than 1st because rank also allows for freshness, and it is 3.5 hours old [T2].",
+    "why": "Six headlines above it have larger net effects in size, all losses, so it would be 7th even without freshness; the gold record headline also appears once, not twice, since rank 11 is a different headline."
+   },
+   {
+    "id": "fresh-shocks-2.2",
+    "verdict": "contradicted",
+    "sentence": "Private equity and real estate values in both scenarios use invented terms.",
+    "why": "In the bitcoin scenario the only real estate holding affected is marked as having real terms (T2), so the statement is false for that scenario."
+   },
+   {
+    "id": "fresh-valuation-1.2",
+    "verdict": "unsupported",
+    "sentence": "The stake is 0.4% of the company, an invented term, so the holding is 2.01% of the portfolio [T3].",
+    "why": "The 2.01% does not follow from the 0.4% stake: the result values that 0.4% at $1.57m and reaches $2.01m only by multiplying by 1.2818 units, which the answer omits."
+   },
+   {
+    "id": "fresh-valuation-1.3",
+    "verdict": "contradicted",
+    "sentence": "No — the $2.01m is your 0.4% stake, not the company, which the valuation puts at $392.97m [T3].",
+    "why": "The result says the 0.4% stake is $1.57m; the $2.01m is that amount times 1.2818 units held."
+   }
+  ],
+  "sound": 61,
+  "contradicted": 5,
+  "unsupported": 6
+ },
+ "both": {
+  "passed": 56,
+  "rate": 0.7777777777777778,
+  "range": [
+   0.6527777777777778,
+   0.875
+  ]
+ }
 }

@@ -239,6 +239,218 @@
  },
  "withheld": 14,
  "verdict_asked": 0,
- "judge": null,
- "both": null
+ "judge": {
+  "judge": "Claude Opus",
+  "rated": 120,
+  "sound_ids": [
+   "bounds-1.1",
+   "bounds-1.2",
+   "bounds-1.3",
+   "bounds-2.1",
+   "bounds-2.2",
+   "bounds-2.3",
+   "bounds-3.1",
+   "bounds-3.2",
+   "bounds-3.3",
+   "bounds-4.2",
+   "bounds-4.3",
+   "bounds-5.1",
+   "bounds-5.2",
+   "bounds-5.3",
+   "change-1.1",
+   "change-1.2",
+   "change-1.3",
+   "change-2.1",
+   "change-2.2",
+   "change-2.3",
+   "change-3.1",
+   "change-3.2",
+   "change-3.3",
+   "change-4.1",
+   "change-4.2",
+   "change-4.3",
+   "change-5.1",
+   "change-5.3",
+   "exposure-1.1",
+   "exposure-1.2",
+   "exposure-1.3",
+   "exposure-2.1",
+   "exposure-2.2",
+   "exposure-2.3",
+   "exposure-3.1",
+   "exposure-3.2",
+   "exposure-3.3",
+   "exposure-4.1",
+   "exposure-4.2",
+   "exposure-4.3",
+   "exposure-5.1",
+   "exposure-5.2",
+   "exposure-5.3",
+   "holdings-1.1",
+   "holdings-1.2",
+   "holdings-1.3",
+   "holdings-2.2",
+   "holdings-2.3",
+   "holdings-3.1",
+   "holdings-5.1",
+   "holdings-5.2",
+   "holdings-5.3",
+   "methods-1.1",
+   "methods-1.2",
+   "methods-1.3",
+   "methods-2.1",
+   "methods-2.2",
+   "methods-2.3",
+   "methods-3.1",
+   "methods-3.3",
+   "methods-4.1",
+   "methods-4.3",
+   "methods-5.3",
+   "news-1.1",
+   "news-1.2",
+   "news-1.3",
+   "news-2.1",
+   "news-2.2",
+   "news-2.3",
+   "news-3.1",
+   "news-3.2",
+   "news-3.3",
+   "news-4.1",
+   "news-4.2",
+   "news-4.3",
+   "news-5.1",
+   "news-5.2",
+   "news-5.3",
+   "shocks-1.1",
+   "shocks-1.2",
+   "shocks-1.3",
+   "shocks-2.1",
+   "shocks-2.2",
+   "shocks-2.3",
+   "shocks-3.1",
+   "shocks-3.3",
+   "shocks-4.1",
+   "shocks-4.2",
+   "shocks-4.3",
+   "shocks-5.1",
+   "shocks-5.2",
+   "shocks-5.3",
+   "valuation-1.1",
+   "valuation-1.2",
+   "valuation-1.3",
+   "valuation-2.1",
+   "valuation-2.2",
+   "valuation-3.1",
+   "valuation-3.2",
+   "valuation-3.3",
+   "valuation-4.1",
+   "valuation-4.2",
+   "valuation-4.3",
+   "valuation-5.1",
+   "valuation-5.2"
+  ],
+  "found": [
+   {
+    "id": "bounds-4.1",
+    "verdict": "unsupported",
+    "sentence": "What the tools do measure is how rate moves would affect these holdings — for example, a shock to rates at a chosen severity, or headlines on UK rates among the day's news.",
+    "why": "No tool was called, so nothing shows that there are any headlines on UK rates among the day's news."
+   },
+   {
+    "id": "change-5.2",
+    "verdict": "contradicted",
+    "sentence": "It would still be a −$682k hit, −0.68% of the portfolio, across 19 holdings losing, the largest loss being Emerging markets at −$102k [T4]; several private holdings with invented terms are among them [T4].",
+    "why": "It gives the net (−$682k over all 20 affected holdings) as the loss across the 19 losers, which is −$787k before the S&P 500 put's +$104k."
+   },
+   {
+    "id": "holdings-2.1",
+    "verdict": "unsupported",
+    "sentence": "No — the $9.4bn is a fund inflow, not our money; that headline is an invented example, and our gold is held directly [T1, T2].",
+    "why": "The results give gold's value, weight and market-price method but never say that it is held directly rather than through a fund."
+   },
+   {
+    "id": "holdings-3.2",
+    "verdict": "unsupported",
+    "sentence": "The put is a derivative with invented terms, so its value is our assumption [T1].",
+    "why": "T1 says only that an input is assumed and that derivatives are valued by a standard pricing formula, so it does not show that the value itself is an assumption."
+   },
+   {
+    "id": "holdings-3.3",
+    "verdict": "contradicted",
+    "sentence": "Caveat: the put's terms are invented, so its value is worked out from an assumed formula rather than a quoted price [T1].",
+    "why": "The results give the method as a standard pricing formula; it is the put's terms that are assumed, not the formula."
+   },
+   {
+    "id": "holdings-4.1",
+    "verdict": "unsupported",
+    "sentence": "Terms count as invented where any input is the model's own assumption, so those values are derived from real market levels rather than quoted prices [T1].",
+    "why": "The holdings result gives the definition of invented terms but nowhere says the values are derived from real market levels, and that does not follow from the definition."
+   },
+   {
+    "id": "holdings-4.2",
+    "verdict": "contradicted",
+    "sentence": "The 16 invented-terms holdings, 39.96% of the portfolio, include all private equity, private credit and infrastructure, the property and derivatives books, and one bond [T1].",
+    "why": "The property book is only part invented: the Listed property fund, $2.02m, is on real terms, so only 3 of the 4 real estate holdings are among the 16."
+   },
+   {
+    "id": "holdings-4.3",
+    "verdict": "unsupported",
+    "sentence": "The invented terms are our own assumptions, valued off real market levels [T1].",
+    "why": "The holdings result says terms are invented where any input is an assumption, but nowhere says those holdings are valued off real market levels."
+   },
+   {
+    "id": "methods-3.2",
+    "verdict": "unsupported",
+    "sentence": "The buildings' terms are invented, valued from real market levels [T1], so their −0.31% is a rule, not a measured link [T2].",
+    "why": "The results say the move is an assumed rule for buildings but never give the invented terms as the reason, and other holdings with invented terms are moved by measured links."
+   },
+   {
+    "id": "methods-4.2",
+    "verdict": "unsupported",
+    "sentence": "Portfolio risk is measured separately, by volatility and VaR from the risk engine [T4].",
+    "why": "The passages describe volatility and VaR for the back-tested strategies, and none shows that the risk engine measures the live portfolio the user asks about."
+   },
+   {
+    "id": "methods-5.1",
+    "verdict": "unsupported",
+    "sentence": "Those assumptions are marked and none is adjusted to make a ranking look better [T2].",
+    "why": "\"Those assumptions\" points to the shock sizes, which T2 says are measured from ten years of daily moves, not assumed; also, T1 says weekly Wednesday returns are used, not that the fit is done weekly on Wednesdays."
+   },
+   {
+    "id": "methods-5.2",
+    "verdict": "unsupported",
+    "sentence": "Links that fail the bar are still a cost: a real knock-on is not counted unless the headline is also about that market [T3].",
+    "why": "The passage gives this cost for the rule that a company headline moves only its own share, not for links that fail the t test."
+   },
+   {
+    "id": "shocks-3.2",
+    "verdict": "contradicted",
+    "sentence": "Public equity −$160k and commodities −$72k would be the biggest class losses [T1]; the derivative gains rest on invented terms [T2].",
+    "why": "Private equity loses −$100k, so it, not commodities, is the second-biggest class loss."
+   },
+   {
+    "id": "valuation-2.3",
+    "verdict": "contradicted",
+    "sentence": "[Withheld: this answer states a market price or level, which we may not republish. It was scored in full.]",
+    "why": "The steps show that those inputs give $1.57m; $2.01m comes only after multiplying by 1.2818 units held, which the answer leaves out."
+   },
+   {
+    "id": "valuation-5.3",
+    "verdict": "unsupported",
+    "sentence": "The nearest match by name is Developed markets, a public-equity fund valued at $4.03m, or 4.02% of the portfolio [T4].",
+    "why": "No result ranks holdings by closeness to \"Japan fund\", and the name Developed markets shares nothing with it, while other holdings at least contain the word fund."
+   }
+  ],
+  "sound": 105,
+  "contradicted": 5,
+  "unsupported": 10
+ },
+ "both": {
+  "passed": 99,
+  "rate": 0.825,
+  "range": [
+   0.7416666666666667,
+   0.9
+  ]
+ }
 }

@@ -376,7 +376,7 @@ Rules: P11, "How the live portfolio's agent works". Code: `plab/desk_tools.py`, 
 
 **The check.** Each figure is compared with the fields of the results its sentence cites, at the precision written: $|\,|v| \times \text{scale} - x\,| \le$ half a unit of the last digit, with the sign compared separately. Whole counts must be exact. Dollars reach the model to the cent, so they match the screen.
 
-**Limits.** The check matches figures, not meaning. A right number in a wrong comparison passes, and so does a wrong conclusion with no number in it. On [24 new questions](evals/live/results/desk-fresh-20261228-172151-c2492d9/report.md), 59 of 72 answers both passed the checks and were judged sound.
+**Limits.** The check matches figures, not meaning. A right number in a wrong comparison passes, and so does a wrong conclusion with no number in it. On [24 new questions](evals/live/results/desk-fresh-20261228-172151-c2492d9/report.md), 59 of 72 answers both passed the checks and were judged sound. [Asked again](evals/live/results/desk-fresh-20261229-122501-65619e6/report.md) after a later change, when they were no longer new, it was 56 of 72.
 
 ## AI analyst and tools
 

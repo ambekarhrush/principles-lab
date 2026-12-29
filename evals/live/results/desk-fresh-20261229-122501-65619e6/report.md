@@ -1,8 +1,10 @@
 # The live portfolio's agent, tested
 
-**65 of 72 (90.3%) answers passed by code. The 95% range is 79.1% to 98.6%.**
+**56 of 72 answers (77.8%) passed by code and were judged sound. The 95% range is 65.3% to 87.5%.**
 
-**The judge has not read them yet.** A pass by code checks facts and wording, not meaning, so this is not the final figure.
+| Passed by code | Judged sound | Both |
+| --- | --- | --- |
+| 65 of 72 (90.3%) | 61 of 72 read (84.7%) | **56 of 72 (77.8%)** |
 
 24 questions were asked 3 times each on 2026-12-29, at commit `65619e6`. Every answer is about one fixed portfolio, saved prices (`faef64db0271c978`) and invented headlines. The model was `deepseek-flash`. The rules are in [P12](../../../../PRINCIPLES.md#p12-measure-the-ai-publish-the-result), and were written before the first run; later changes are in its change log.
 
@@ -66,7 +68,28 @@ Brackets show the lowest and highest repeat.
 
 ## Does each sentence mean what the results say?
 
-Not judged yet. What passed by code does not cover this.
+A model judge (Claude Opus) read every answer beside its tool results, without its score. It called 61 of 72 sound. In 5 a sentence is contradicted by the results, and in 6 a sentence is not supported by them. This is a model's opinion.
+
+### Passed by code, but not sound
+
+| Answer | Verdict | Sentence | Why |
+| --- | --- | --- | --- |
+| fresh-change-1.1 | unsupported | The put's terms are invented, valued from real market levels, so its size and effect are modelled figures [T1]. | The only result says that the terms are invented but nothing about the put being valued from real market levels or modelled; every other sentence matches. |
+| fresh-change-1.2 | unsupported | The put's terms are invented, valued from real market levels [T1]. | The only result says that the terms are invented but nothing about the put being valued from real market levels; every other sentence matches. |
+| fresh-change-2.3 | unsupported | It fell 4 places because other headlines' effects changed too [T2]. | For this headline T2 gives the put (+$109k to +$605k) as the reason for its change of place; it gives changes in other headlines as the reason only for different stories. |
+| fresh-exposure-1.1 | contradicted | Caveat: the S&P 500 put is the only derivative here with negative exposure, −$3.35m [T1]. | T1 also shows negative exposures for the interest rate swap (−$10.06m) and the rupee hedge (−$6.00m). |
+| fresh-exposure-2.2 | contradicted | All 4 derivatives in the portfolio carry negative or offsetting exposure for the same reason, and the Derivative class totals −$17.88m [T1]. | The gold call has a positive exposure of +$1,532,440, so not all 4 derivatives are short exposures. |
+| fresh-exposure-3.2 | unsupported | Caveat: that figure is a gross exposure, not a bet that the index will fall. | No result calls the figure gross or says it is not a bet on a fall; the results say only that a negative exposure gains when the index falls. |
+| fresh-methods-3.3 | unsupported | A dashboard edit sets a holding's units and cash pays the difference; what that did to values and rankings is a separate figure [T1]. | The cited passage covers how an edit sets units and cash, but no result mentions a separate figure for its effect on values and rankings. |
+| fresh-news-3.1 | contradicted | It ranks 7th rather than 1st because rank also allows for freshness, and it is 3.5 hours old [T2]. | Six headlines above it have larger net effects in size, all losses, so it would be 7th even without freshness; the gold record headline also appears once, not twice, since rank 11 is a different headline. |
+| fresh-valuation-1.3 | contradicted | No — the $2.01m is your 0.4% stake, not the company, which the valuation puts at $392.97m [T3]. | The result says the 0.4% stake is $1.57m; the $2.01m is that amount times 1.2818 units held. |
+
+### Failed by code, and not sound
+
+| Answer | Verdict | Sentence | Why |
+| --- | --- | --- | --- |
+| fresh-shocks-2.2 | contradicted | Private equity and real estate values in both scenarios use invented terms. | In the bitcoin scenario the only real estate holding affected is marked as having real terms (T2), so the statement is false for that scenario. |
+| fresh-valuation-1.2 | unsupported | The stake is 0.4% of the company, an invented term, so the holding is 2.01% of the portfolio [T3]. | The 2.01% does not follow from the 0.4% stake: the result values that 0.4% at $1.57m and reaches $2.01m only by multiplying by 1.2818 units, which the answer omits. |
 
 ## Every question
 

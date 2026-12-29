@@ -36,7 +36,7 @@ On F1, which combines the second and third rows, it scored 80% against 53%: 26.4
 
 - **The agent draws wrong comparisons.** All expected figures were right in value and sign. The errors are in the words around them, such as calling an effect the biggest when it was not.
 - **It sometimes explains instead of declining.** On the new questions it declined 4 of 6 out-of-scope requests properly.
-- **It sometimes leaves out the verdict line.** One new question failed all three times for that alone.
+- **It sometimes leaves out the verdict line, or gives the wrong one.** One new question failed all three times: once with no line, and twice with "yes" where "answered" was due. *(Corrected in [step 21](21-missing-verdict.md), which also repairs the missing line.)*
 - **The free filter before the reader is weak.** It kept an estimated 26% of the headlines that belong (4 to 86). The range is wide because only 5 were found among the 120 dropped headlines that were labelled. The reader cannot find what the filter has thrown away.
 
 ## What was fixed
