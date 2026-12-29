@@ -518,3 +518,21 @@ def test_a_run_with_no_note_on_what_came_before_it_stops_the_export(monkeypatch)
     monkeypatch.setattr(config, "DASHBOARD_RUNS", {})
     with pytest.raises(SystemExit, match="DASHBOARD_RUNS"):
         export.dashboard(ROOT)
+
+
+def test_the_summary_quotes_the_reading_run_as_the_journal_records_it(pages):
+    news = pages["summary"]["news"]
+    journal = (ROOT / "docs" / "build-journal" / "16-real-headlines.md").read_text()
+    row = next(x for x in journal.splitlines() if x.startswith("| The same stories"))
+    assert f"| {news['read']} | {news['could_move']} | ${news['cost']:.4f} |" in row
+    assert f"{news['seconds']} s of reading" in row
+    assert f"| {news['found']:,} | {news['read']} |" in journal
+    assert news["date"] in journal and news["workers"] == config.READ_WORKERS
+
+
+def test_the_summary_counts_every_scored_run_of_both_agents(pages):
+    s = pages["summary"]
+    assert s["agent_runs"] == (len(pages["evaluation"]["history"])
+                               + len(pages["dashboard"]["runs"]))
+    assert s["desk"] == {"tool_rounds": config.LIVE_ASK_TOOL_ROUNDS,
+                         "seconds": config.LIVE_ASK_SECONDS, "retries": config.ANALYST_RETRIES}

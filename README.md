@@ -6,6 +6,7 @@ Built by Hrush Ambekar as a public demonstration of investment analytics, system
 
 | Read | What it is |
 | --- | --- |
+| [Project summary (PDF, 4 pages)](docs/principles-lab-summary.pdf) | Both tools in diagrams: the agent harness, guardrails, document search, the news workflow, evaluation and cost |
 | [Research note (PDF, 5 pages)](docs/principles-lab-research-note.pdf) | The portfolio, what the back-test found, risk, data integrity and the research agent's evaluation |
 | [Engineering note (PDF, 3 pages)](docs/principles-lab-agent-harness.pdf) | The system end to end: data and model APIs, the agent harness, retrieval, evaluation, cost, and how it was built |
 
@@ -69,7 +70,7 @@ make app     # the web app on http://localhost:3000, built from the committed re
 make api     # in a second terminal: the live "Ask the portfolio" endpoint on :8000
 make web-test   # unit tests, production build and browser tests (Playwright)
 make brief      # refresh data, rerun the engines and write the morning brief (needs all three keys)
-make pdf        # print both PDF notes from the site
+make pdf        # print the three PDFs from the site
 
 # the live portfolio dashboard, on http://localhost:3000/live
 make live        # download prices and value the portfolio

@@ -13,6 +13,7 @@ const arg = (flag) => (process.argv.includes(flag) ? process.argv[process.argv.i
 const NOTES = {
   report: { file: "principles-lab-research-note.pdf", pages: [4, 5] },
   engineering: { file: "principles-lab-agent-harness.pdf", pages: [2, 3] },
+  summary: { file: "principles-lab-summary.pdf", pages: [3, 4] },
 };
 const NOTE = arg("--note") ?? "report";
 if (!NOTES[NOTE]) { console.error(`Unknown note ${NOTE}; one of ${Object.keys(NOTES).join(", ")}.`); process.exit(1); }
@@ -42,6 +43,7 @@ try {
   await page.goto(url, { waitUntil: "networkidle" });
   await page.evaluate(() => document.fonts.ready);
   if (PNG) {
+    await page.emulateMedia({ media: "print" }); // the site's sticky header is not printed
     const sheets = await page.$$(".sheet");
     for (let i = 0; i < sheets.length; i++) await sheets[i].screenshot({ path: join(PNG, `sheet-${i + 1}.png`) });
   }

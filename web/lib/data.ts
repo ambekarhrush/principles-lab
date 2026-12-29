@@ -174,7 +174,7 @@ export type Report = {
 type Pages = {
   overview: Overview; construction: Construction; risk: Risk; regimes: Regimes;
   attribution: Attribution; quality: Quality; evaluation: Evaluation; principles: Principles;
-  ask: Ask; brief: Brief; report: Report; engineering: Engineering; home: Home; dashboard: Dashboard;
+  ask: Ask; brief: Brief; report: Report; engineering: Engineering; home: Home; dashboard: Dashboard; summary: Summary;
 };
 
 /** The home page: one real retried answer to replay, and where to read more. */
@@ -199,6 +199,13 @@ export type Dashboard = {
   reader: { id: string; headlines: number; important: number; model: Rate; keyword: Rate; kept: Rate };
   mistake: { run: string; id: string; question: string; verdict: string; sentence: string; why: string };
   holdings: number; classes: number; invented: number; tools: number; shock_years: number;
+};
+
+export type Summary = {
+  meta: Meta;
+  news: { date: string; found: number; read: number; could_move: number; seconds: number; cost: number; workers: number };
+  desk: { tool_rounds: number; seconds: number; retries: number };
+  agent_runs: number;
 };
 
 type Ranking = { recall: number; mrr: number };

@@ -1,0 +1,59 @@
+/* The project summary (Step 23): the notes' sheets and type, with larger diagrams and little
+   text. Diagrams use a 520-unit width, so one unit prints at about one point. */
+.sum .sheet { padding: 13mm 15mm 9mm; }
+.report.eng.sum h1 { font-size: 27pt; margin: 0 0 1.5mm; }
+.report.eng.sum h2 { font-size: 18pt; margin: 0 0 1mm; max-width: none; }
+.report.eng.sum .lead { font: 400 10.6pt/1.42 var(--sans); color: var(--r-muted); margin: 0 0 3mm; max-width: none; }
+.report.eng.sum h3 { font: 600 10.6pt/1.3 var(--sans); margin: 6.5mm 0 1.2mm; }
+.report.eng.sum .cap { font: 400 8.6pt/1.4 var(--sans); color: var(--r-muted); margin: 0 0 2mm; }
+.sum .top { display: flex; justify-content: space-between; align-items: baseline; font: 500 8.6pt var(--sans); color: var(--r-muted); margin-bottom: 3mm; }
+.sum .top a, .sum .links a { color: var(--r-erp); text-decoration: none; font-weight: 600; }
+.sum .top b { color: var(--r-ink); }
+.sum svg { overflow: visible; }
+.sum figure { margin: 0 0 1mm; }
+.eng.sum svg .panelbox { fill: #f8f9fb; stroke: var(--r-line); }
+.eng.sum svg .ptitle { font: 600 12px var(--sans); fill: var(--r-ink); }
+.eng.sum svg .psub { font: 400 8.6px var(--sans); fill: var(--r-muted); }
+.eng.sum svg .nt { font-size: 9.6px; }
+.eng.sum svg .nl { font-size: 8.2px; }
+.eng.sum svg .al { font-size: 8px; }
+.eng.sum svg .tick { font-size: 8.4px; }
+.eng.sum svg .val { font-size: 9px; }
+.eng.sum svg .big { font: 700 21px var(--serif); fill: var(--r-ink); }
+.eng.sum svg .whisker { stroke: var(--r-erp); stroke-width: 5; opacity: 0.22; stroke-linecap: round; }
+.eng.sum svg .whisker.b { stroke: var(--r-muted); }
+.eng.sum svg .dot.b { fill: var(--r-muted); }
+
+/* a sheet with room to spare spreads its blocks out */
+.report.eng.sum .airy .lead { margin-bottom: 7mm; }
+.report.eng.sum .airy .limits-line { margin-top: 7mm; }
+.report.eng.sum .airy .links { margin-top: 6mm !important; }
+
+/* legend: what each colour of box means, on every page's diagrams */
+.roles { display: flex; gap: 5mm; font: 500 8pt var(--sans); color: var(--r-muted); margin: 1mm 0 0; }
+.roles i { display: inline-block; width: 3.2mm; height: 3.2mm; border-radius: 0.8mm; margin-right: 1.4mm; vertical-align: -0.5mm; border: 0.8pt solid #b9c0c8; background: #fff; }
+.roles i.model { background: var(--r-ink); border-color: var(--r-ink); }
+.roles i.warn { background: var(--e-warn); border-color: var(--r-infl); }
+.roles i.pass { background: var(--e-pass); border-color: var(--r-grow); }
+
+/* the skills, each with its result */
+.skills { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4mm 6mm; margin-top: 1mm; }
+.skill { border-top: 1.2pt solid var(--r-ink); padding-top: 1.6mm; display: flex; flex-direction: column; }
+.skill h4 { font: 600 10pt/1.2 var(--sans); margin: 0 0 0.8mm; }
+.report.eng.sum .skill p { font: 400 8.6pt/1.38 var(--sans); color: var(--r-muted); margin: 0 0 1mm; }
+.report.eng.sum .skill .got { color: var(--r-ink); margin: auto 0 0; }
+.skill .got b { font: 700 12.4pt/1.1 var(--serif); color: var(--r-erp); margin-right: 1mm; }
+
+/* one real answer, in four stages */
+.stages { display: grid; grid-template-columns: 1fr 1fr 1.35fr 1.35fr; gap: 3mm; }
+.stage { border: 0.8pt solid var(--r-line); border-radius: 1.5mm; padding: 2.4mm 2.8mm; font: 400 8.6pt/1.4 var(--sans); }
+.stage h4 { font: 600 8.8pt/1.3 var(--sans); margin: 0 0 1mm; }
+.stage.bad { background: var(--e-warn); border-color: var(--r-infl); }
+.stage.good { background: var(--e-pass); border-color: var(--r-grow); }
+.report.eng.sum .stage p { font: inherit; margin: 0 0 1mm; }
+.stage p:last-child { margin-bottom: 0 !important; }
+
+.sum .shot { width: 100%; height: auto; display: block; border-radius: 1.5mm; }
+.half { display: grid; grid-template-columns: 1fr 1fr; gap: 8mm; }
+.report.eng.sum .half h3 { margin-top: 0; }
+.report.eng.sum .limits-line { font: 400 8.4pt/1.45 var(--sans); color: var(--r-muted); border-top: 0.6pt solid var(--r-line); padding-top: 2.4mm; margin: 4mm 0 0; }

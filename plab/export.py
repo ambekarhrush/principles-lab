@@ -28,7 +28,7 @@ ROOT = Path(__file__).resolve().parents[1]
 PAGES = (
     "overview", "construction", "risk", "regimes", "attribution",
     "quality", "evaluation", "principles", "ask", "brief", "report", "engineering", "home",
-    "dashboard",
+    "dashboard", "summary",
 )
 ERP, BENCH = "environment_risk_parity", "sixty_forty"
 NAMES = {  # display names, not parameters
@@ -883,6 +883,18 @@ def dashboard(root: Path) -> dict:
     }
 
 
+def summary(root: Path) -> dict:
+    """What the project summary (Step 23) adds to the other pages' figures: the dated reading
+    run in config, the live tools' limits, and every scored run counted for both agents."""
+    return {
+        "news": {**config.SUMMARY_NEWS_RUN, "workers": config.READ_WORKERS},
+        "desk": {"tool_rounds": config.LIVE_ASK_TOOL_ROUNDS, "seconds": config.LIVE_ASK_SECONDS,
+                 "retries": config.ANALYST_RETRIES},
+        "agent_runs": len(_runs(root / "evals" / "results"))
+        + sum(p.name.startswith("desk-") for p in _runs(root / "evals" / "live" / "results")),
+    }
+
+
 def _mistake(results: Path, yaml) -> dict:
     name, answer = config.DASHBOARD_MISTAKE
     folder = results / name
@@ -915,6 +927,7 @@ def build(root: Path = ROOT, snapshot: str | None = None) -> dict[str, dict]:
     pages["home"] = {**home(root), "headline": pages["evaluation"]["headline"],
                      "refusal_accuracy": pages["evaluation"]["metrics"]["refusal_accuracy"]}
     pages["dashboard"] = dashboard(root)
+    pages["summary"] = summary(root)
     meta = {"snapshot": snapshot, "as_of": as_of, "names": NAMES, "scenarios": SCENARIOS,
             "methodology": "METHODOLOGY.md"}
     out = {name: {"meta": meta, **page} for name, page in pages.items()}

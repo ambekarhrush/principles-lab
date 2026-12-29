@@ -265,6 +265,11 @@ DASHBOARD_RUNS: Final[dict[str, str]] = {
     "desk-fresh-20261228-172151-c2492d9": _AFTER_FIRST + "; questions new to the agent",
     "desk-fresh-20261229-122501-65619e6": _AFTER_VERDICT,
 }
+# The reading run the project summary quotes (P10, Step 23), from build journal 16: headlines
+# found, stories read by the model, those that could move a market, seconds and US dollars.
+SUMMARY_NEWS_RUN: Final[dict[str, str | int | float]] = {
+    "date": "2026-12-28", "found": 45_696, "read": 878, "could_move": 17,
+    "seconds": 18.5, "cost": 0.1007}
 REPO_URL: Final[str] = "https://github.com/ambekarhrush/principles-lab"  # public repository
 ASK_MAX_CHARS: Final[int] = 500  # longest question the endpoint accepts (local `make api`)
 ASK_RATE_LIMIT: Final[int] = 10  # questions per visitor per window

@@ -105,8 +105,8 @@ app: export       ## Step 10: export, then run the web app on :3000 (start `make
 brief:            ## Step 11: refresh data, rerun the engines and write the morning brief (needs keys)
 	$(PYTHON) -m agent.brief
 
-pdf: export      ## Step 12: build the site; print the research note (4-5 pages) and the engineering note (2-3)
-	cd web && npm run build && npm run pdf && npm run pdf -- --note engineering
+pdf: export      ## Step 12: build the site; print the research note (4-5 pages) the engineering note (2-3) and the summary (3-4)
+	cd web && npm run build && npm run pdf && npm run pdf -- --note engineering && npm run pdf -- --note summary
 
 web-test:         ## Step 10: web unit tests, production build and browser checks
 	cd web && npm test && npm run build && npx playwright test
