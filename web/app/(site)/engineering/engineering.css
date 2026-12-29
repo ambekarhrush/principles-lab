@@ -77,6 +77,12 @@
 .caught col.who { width: 22mm; }
 .caught td:last-child { color: var(--r-muted); }
 
+/* sheet 3: the dashboard's scored runs */
+.report table.scored { font-size: 7.9pt; margin: 0.5mm 0 1.5mm; }
+.report table.scored { table-layout: fixed; }
+.report .scored th, .report .scored td { text-align: right; white-space: nowrap; vertical-align: top; padding: 1mm 1.6mm; }
+.report .scored th:first-child { text-align: left; white-space: normal; font-weight: 400; }
+
 /* sheet 1: three facts, the API table; spec tables */
 .facts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5mm; margin: 2mm 0 1mm; }
 .report.eng .facts p { font: 400 8.6pt/1.42 var(--sans); color: var(--r-ink); margin: 0; }

@@ -686,6 +686,13 @@ def engineering(root: Path) -> dict:
                      "brief_cron": config.BRIEF_CRON, "embed_model": config.RAG_EMBED_MODEL,
                      "ask_rate_limit": config.ASK_RATE_LIMIT,
                      "ask_max_chars": config.ASK_MAX_CHARS},
+        "desk": {"nav": config.LIVE_NAV, "methods": len(config.LIVE_METHODS),
+                 "file_minutes": config.NEWS_FILE_MINUTES, "similar": config.NEWS_CLOSE,
+                 "same": config.NEWS_SAME, "per_file": config.NEWS_PER_FILE,
+                 "workers": config.READ_WORKERS,
+                 "half_life_hours": config.LIVE_NEWS_HALF_LIFE_HOURS,
+                 "tool_rounds": config.LIVE_ASK_TOOL_ROUNDS, "seconds": config.LIVE_ASK_SECONDS,
+                 "quote_words": config.LIVE_ASK_QUOTE_WORDS},
         "build": build,
     }
 
@@ -873,7 +880,9 @@ def dashboard(root: Path) -> dict:
             "important": r["labelled"]["important"],
             "model": rate(r["readers"]["model"]["metrics"]["important_listed"]),
             "keyword": rate(r["readers"]["keyword"]["metrics"]["important_listed"]),
+            # the filter's share kept, of headlines that could move a market and of important ones
             "kept": rate(r["filter"]["listable"], "recall_", "recall"),
+            "kept_important": rate(r["filter"]["important"], "recall_", "recall"),
         },
         "mistake": _mistake(results, yaml),
         "holdings": len(config.LIVE_HOLDINGS),

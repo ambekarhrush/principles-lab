@@ -1,60 +1,98 @@
 # Principles Lab
 
-**A multi-asset research platform that balances risk across economic environments, explains every number, and includes an AI research agent that cites its sources.**
+**Two AI tools for a multi-asset portfolio. One answers research questions. The other ranks live news by its effect on the holdings. In both, code computes the figures and checks the AI's answers.**
 
-Built by Hrush Ambekar as a public demonstration of investment analytics, systematic portfolio construction and trustworthy applied AI.
+Built by Hrush Ambekar · [Website](https://ambekarhrush.github.io/principles-lab/) · [Project summary (PDF, 4 pages)](docs/principles-lab-summary.pdf) · [Engineering note (PDF, 4 pages)](docs/principles-lab-agent-harness.pdf) · [Research note (PDF, 5 pages)](docs/principles-lab-research-note.pdf)
 
-| Read | What it is |
-| --- | --- |
-| [Project summary (PDF, 4 pages)](docs/principles-lab-summary.pdf) | Both tools in diagrams: the agent harness, guardrails, document search, the news workflow, evaluation and cost |
-| [Research note (PDF, 5 pages)](docs/principles-lab-research-note.pdf) | The portfolio, what the back-test found, risk, data integrity and the research agent's evaluation |
-| [Engineering note (PDF, 3 pages)](docs/principles-lab-agent-harness.pdf) | The system end to end: data and model APIs, the agent harness, retrieval, evaluation, cost, and how it was built |
+![Four data sources feed a shared base of checked data, pricing code and searchable documents. The research agent and the live portfolio dashboard are both built on it.](docs/images/system.png)
 
-> Status: **the platform's 12 steps are built, tested and [published](https://ambekarhrush.github.io/principles-lab/).** From 2008 to 2026, after costs and financing, the All Weather-style portfolio returned 4.5% a year against 8.2% for 60/40, with the same −30.9% worst fall. The research agent answers by calling twelve read-only tools, and code checks every number before an answer is shown. In the latest evaluation (35 questions, 3 times each) 101 of 105 answers passed and 0.1% of numbers in final answers were unsupported (10.7% in first drafts, before the retry); every failure is [listed](METHODOLOGY.md#evaluation). Adding document search raised the run's cost from $0.14 to $0.26, reported rather than hidden. The morning brief runs on a schedule from GitHub Actions. See the [build journal](docs/build-journal/) for how each step was built and why.
+*In every diagram: black is an AI model, white is code, amber is a guardrail and green is what the user gets.*
 
-## What it does
+## What was built, and the result
 
-- Builds an All Weather-style portfolio from public ETF data, balancing risk across four growth and inflation environments.
-- Back-tests it from 2008 against 60/40 and two other designs, including the periods where it fails.
-- Monitors risk (expected shortfall, risk contributions, stress tests) and explains what changed and why.
-- Attributes performance against a 60/40 benchmark.
-- Reconciles its book against a synthetic administrator file and explains every break.
-- Answers plain-English questions through an AI research agent that gets every number from the engines, and every method from the project's own documents, and cites it.
-- Publishes measured data quality and AI quality, including failures.
-
-## The live portfolio dashboard
-
-A second tool in the same repository. It ranks real headlines by their effect on a portfolio, and answers questions about that portfolio. It runs on your own computer, because it needs a server and API keys. The public site [describes it](https://ambekarhrush.github.io/principles-lab/dashboard/).
-
-![The dashboard: 36 holdings on the left, a cited answer about interest rates on the right, and the steps behind it along the bottom](web/assets/live-portfolio.png)
-
-*A real answer, asked on 29 December 2026 with prices of 24 December. Its property loss also rests on invented terms, which the answer does not mention. The portfolio is invented and represents no real investor.*
-
-- **News ranker.** A language model reads each headline once and records which market moves, which way and how unusually. It never sees the portfolio. Code then revalues all 36 holdings and ranks the headlines. Changing a weight ranks them again with no AI call.
-- **Ask the portfolio.** An agent chooses from nine read-only tools. Code compares the figures with their sources, allows one correction, and flags what still does not match.
-- **Working shown.** Private holdings and derivatives show each input and whether it is real, measured or assumed. 16 of the 36 have invented terms and are marked.
-
-The agent's tests use a fixed portfolio, saved prices and invented headlines. The reader's use real ones.
-
-| Tested on | Result | 95% range |
+| Skill | What was built | Result |
 | --- | --- | --- |
-| Agent: 24 questions it was not tuned on, asked 3 times each | [59 of 72](evals/live/results/desk-fresh-20261228-172151-c2492d9/report.md) answers passed the checks in code and were judged sound | 71% to 92% |
-| The same questions, asked again after a later change | [56 of 72](evals/live/results/desk-fresh-20261229-122501-65619e6/report.md) | 65% to 88% |
-| Headline reader: 200 held-out headlines, labelled by AI | [93%](evals/live/results/reader-held_out-20261228-170701-6933bce/report.md) of the important ones that passed the first filter, against 48% for keywords | 63% to 100% |
+| Agent harness | A tool loop with read-only tools, step limits and one self-correction | Research agent: 101 of 105 answers passed |
+| Dynamic workflows | Agents choose their own steps; the news reader follows fixed ones, 32 calls at once | 878 headlines read in 18.5 seconds |
+| Guardrails | Code traces each figure to its source and sends failures back | Research agent: figures that failed fell from 10.7% to 0.1% |
+| Evaluation | Each question asked three times and scored in code; a second AI model judges the dashboard's answers | 10 scored agent runs published; one, made before review, set aside |
+| Document search (RAG) | Keyword and meaning search, combined by rank | Right passage in the top 4 for 15 of 16 questions |
+| Token optimisation | A fixed prompt start that the provider can cache, and flags for token spikes | Research agent: 58% less than with no caching |
+| APIs and automation | Prices, economic data, news and a model API; a daily brief on GitHub Actions | [Every scheduled run is logged](briefs/runs.csv) |
+| Models | DeepSeek for reasoning, a local embedding model for search, Claude as the judge | $0.0016 to $0.0021 for a median dashboard answer |
+| Front end | Next.js and React over FastAPI; the screen shows each step the AI took | 4.5 to 5.4 seconds for a median dashboard answer |
 
-The main weaknesses are answers with a right number in a wrong sentence, and a free filter that drops relevant headlines before the model reads them. Both are measured in [step 18](docs/build-journal/18-live-evaluation.md); the design is in [docs/triage](docs/triage/DESIGN.md).
+## 1. The research agent
 
-## How it's built
+Ask about a back-tested portfolio's returns, risk or losses in plain English. The AI chooses from 12 read-only tools, and code checks the answer before anyone reads it. [Read stored answers](https://ambekarhrush.github.io/principles-lab/ask/).
+
+![The agent loop: context goes to the model, which calls tools. Code compares each figure with its source. A failed draft goes back once, and an answer that fails again is shown flagged.](docs/images/agent-harness.png)
+
+**One real answer, caught and corrected**
+
+![A question about the portfolio, the tools the agent chose, the figures rejected in its first draft, and the final answer with every figure traced](docs/images/corrected-answer.png)
+
+**Document search (RAG).** For questions about method, the agent searches 112 passages of the project's own documents. Combined search found the right passage for 15 of 16 test questions, against 13 of 16 for keywords and 14 of 16 for meaning alone.
+
+![Document search: documents are split into passages, searched by keyword and by meaning, combined, and the top four are cited](docs/images/document-search.png)
+
+The same tools are also served through an MCP server, a LangChain adapter and the daily brief.
+
+## 2. The live portfolio dashboard
+
+A model portfolio of 36 holdings in ten asset classes. Change a holding, and the values, the news ranking and the answers change with it. It runs on your own computer, because it needs a server and API keys. The website [describes it](https://ambekarhrush.github.io/principles-lab/dashboard/).
+
+![The dashboard: holdings on the left, a cited answer about interest rates on the right, and the steps behind it along the bottom](web/assets/live-portfolio.png)
+
+*A real answer, asked on 29 December 2026 with prices of 24 December. Its property loss also rests on invented terms, which the answer does not mention. The portfolio is invented and represents no real investor; 16 of the 36 holdings have invented terms and are marked.*
+
+**The news workflow.** One day of real headlines, 28 December 2026: 45,696 found, 878 read by the AI, 17 that could move a market. (Headlines are not committed, so these counts cannot be reproduced from the repository.) The AI reader never sees the portfolio, so changing a holding ranks the news again with no AI call.
+
+![The news workflow: find, filter, read, check, rank](docs/images/news-workflow.png)
+
+**Questions.** A second agent chooses from 9 read-only tools, and code checks its figures and quotes.
+
+## 3. How well it works
+
+Every scored run of the dashboard's agent, oldest first in each set. An answer counts only if it passes the checks in code *and* a second AI model finds its meaning sound.
+
+| Questions | Run | Passed both | 95% range |
+| --- | --- | --- | --- |
+| Set A, 40 questions asked 3 times | First run | [80 of 120](evals/live/results/desk-20261228-165147-456cb0f/report.md) | 57.5% to 75% |
+| | After a fix written from the first run | [100 of 120](evals/live/results/desk-20261228-172252-c2492d9/report.md) | 77% to 89% |
+| | After a repair for missing verdict lines | [99 of 120](evals/live/results/desk-20261229-122505-65619e6/report.md) | 74% to 90% |
+| Set B, 24 questions asked 3 times | New to the agent | [59 of 72](evals/live/results/desk-fresh-20261228-172151-c2492d9/report.md) | 71% to 92% |
+| | Asked again after the repair | [56 of 72](evals/live/results/desk-fresh-20261229-122501-65619e6/report.md) | 65% to 88% |
+
+**The headline reader** caught [93%](evals/live/results/reader-held_out-20261228-170701-6933bce/report.md) of the important headlines that passed the first filter (range 63% to 100%), against 48% for keyword rules, on 200 headlines kept aside for the test, 16 of them important.
+
+**The research agent** went from 86% to 96% of answers passed over five runs, while its questions and scoring also changed. With document search, the median answer to the same questions used 1.54 times as many tokens. Every failure is [listed](METHODOLOGY.md#evaluation).
+
+### Limits
+
+- The number check confirms figures, not meaning: an answer can pass it and still be wrong.
+- The test questions were written for this project, and there are no outside users yet.
+- The free filter before the headline reader is weak. It kept an estimated 26% of the headlines that could move a market (4% to 86%). It kept 8% of the important ones, an estimate from too few examples to rely on.
+- The headline labels and the judgements of meaning come from an AI model, not a person.
+
+## 4. How it was built
+
+Built with Claude Code. Hrush set the direction and approved the main plans; agents wrote and reviewed the code. Rules and tests came before the code, and a separate reviewer agent tried to break each step.
+
+![The build process of the later steps: an approved plan, rules and tests first, subagents in parallel, a reviewer agent, then scoring and a journal entry](docs/images/build-process.png)
 
 | Document | What it covers |
 | --- | --- |
-| [PRINCIPLES.md](PRINCIPLES.md) | Every rule the system follows, written in plain English before it was coded |
+| [PRINCIPLES.md](PRINCIPLES.md) | The rules the system follows, in plain English |
 | [METHODOLOGY.md](METHODOLOGY.md) | Formulas, conventions and limitations |
-| [Build journal](docs/build-journal/) | Step-by-step record of how it was built, from an AI engineer's point of view |
-| [Build spec](docs/BUILD_SPEC.md) | The 12-step plan, architecture, data, engines, AI layer and evaluation |
-| [Agent harness](docs/build-journal/HARNESS.md) | How it is built with an AI coding agent (`CLAUDE.md`, commands, subagents, hooks) and what was corrected along the way |
+| [Build journal](docs/build-journal/) | Each step: what was built, what went wrong and why |
+| [Agent harness log](docs/build-journal/HARNESS.md) | How the coding agent was directed, and what was corrected |
+| [Build spec](docs/BUILD_SPEC.md) | The original 12-step plan |
+| [Dashboard design](docs/triage/DESIGN.md) | The plan for the live dashboard |
 
-Built with Claude Code as the coding agent, with every step planned, reviewed and approved by Hrush Ambekar.
+## The portfolio behind the research agent
+
+An All Weather-style portfolio of public ETFs that balances risk across four growth and inflation environments. From 2008 to 2026, after costs and financing, it returned 4.5% a year against 8.2% for 60/40, with the same −30.9% worst fall. The [research note](docs/principles-lab-research-note.pdf) explains why, and covers risk, attribution and a reconciliation exercise.
 
 ## Run it
 

@@ -330,7 +330,7 @@ export default function Summary() {
         <p className="top"><b>Hrush Ambekar</b><span><a href={SITE}>Website</a> &nbsp;·&nbsp; <a href={repo}>Code on GitHub</a></span></p>
         <h1>Principles Lab</h1>
         <p className="lead">Two AI tools for a multi-asset portfolio. One answers research questions. The other ranks live news by its effect on the holdings. In both, code computes the figures and checks the AI&apos;s answers.</p>
-        <figure><Whole tools={eng.tools.length} deskTools={d.tools} holdings={d.holdings} passages={rag.passages} /></figure>
+        <figure data-figure="system"><Whole tools={eng.tools.length} deskTools={d.tools} holdings={d.holdings} passages={rag.passages} /></figure>
         <Roles />
         <h3>What I built, and the result</h3>
         <div className="skills">
@@ -351,10 +351,10 @@ export default function Summary() {
         <h2>1. The research agent</h2>
         <p className="lead">Ask about the portfolio&apos;s returns, risk or losses in plain English. The AI decides which tools to use, and code checks the answer before anyone reads it.</p>
         <h3>The agent harness</h3>
-        <figure><Harness tools={eng.tools.length} rounds={set.max_tool_rounds} model={replay.model ?? set.model} /></figure>
+        <figure data-figure="agent-harness"><Harness tools={eng.tools.length} rounds={set.max_tool_rounds} model={replay.model ?? set.model} /></figure>
         <Roles />
         <h3>One real answer, caught and corrected</h3>
-        <div className="stages">
+        <div className="stages" data-figure="corrected-answer">
           <div className="stage"><h4>Question</h4><p>{replay.question}</p></div>
           <div className="stage"><h4>Tools it chose</h4>{replay.calls.map((c) => <p key={c.id}><span className="chip" style={{ marginLeft: 0 }}>{c.id}</span> {c.tool}</p>)}</div>
           <div className="stage bad"><h4>First draft: {replay.first_issues.length} figures rejected</h4>{replay.first_issues.map((i) => <p key={i.number}><b>{i.number}</b> {i.reason === "uncited" ? "had no citation" : "was not in the source it cited"}</p>)}</div>
@@ -362,7 +362,7 @@ export default function Summary() {
         </div>
         <h3>Document search (RAG)</h3>
         <p className="cap">For questions about method. The bars show how often the right passage was in the top {rag.k}, on {rag.count} test questions.</p>
-        <figure><Rag passages={rag.passages} k={rag.k} recall={recall} hits={hits} /></figure>
+        <figure data-figure="document-search"><Rag passages={rag.passages} k={rag.k} recall={recall} hits={hits} /></figure>
         <h3>One set of tools, four ways to use it</h3>
         <p className="cap">Each tool is written once. The same definitions serve all four.</p>
         <figure><Ways tools={eng.tools.length} /></figure>
@@ -379,7 +379,7 @@ export default function Summary() {
         <p className="cap" style={{ marginTop: "1.5mm" }}>A real answer from 29 December 2026. The row at the bottom shows each step the agent took. {d.invented} holdings have invented terms, marked on screen.</p>
         <h3>The news workflow</h3>
         <p className="cap">One day of real headlines, {day(n.date)}. The AI reads each headline without seeing the portfolio, so one reading serves every later change. All {n.read} readings cost {cost(n.cost)}.</p>
-        <figure><News found={n.found} read={n.read} moved={n.could_move} workers={n.workers} /></figure>
+        <figure data-figure="news-workflow"><News found={n.found} read={n.read} moved={n.could_move} workers={n.workers} /></figure>
         <Roles />
         <div className="half" style={{ marginTop: "6mm" }}>
           <div>
@@ -431,10 +431,10 @@ export default function Summary() {
         </div>
         <h3 style={{ marginTop: "11mm" }}>How I built it with Claude Code</h3>
         <p className="cap">I set the direction and approved the main plans. Agents wrote and reviewed the code, and hooks ran the tests after file edits. The picture shows the later steps. Earlier ones used one coding agent and the reviewer.</p>
-        <figure><Build /></figure>
+        <figure data-figure="build-process"><Build /></figure>
         <Roles />
         <p className="cap" style={{ marginTop: "3mm" }}><b>What the reviewer caught.</b> The first data code passed its own 44 tests, yet accepted shortened price histories and duplicate dates. Each fix started with a failing test. The reviewer ran {b.reviews} times in the first 12 steps.</p>
-        <p className="limits-line"><b>Limits.</b> The number check confirms figures, not meaning: an answer can pass it and still be wrong. The test questions were written for this project, and there are no outside users yet. Set B was new to the agent only in its first run. The headline test had {d.reader.important} important headlines, labelled by an AI model, so its ranges are wide. It covers only headlines that passed the free filter, which kept an estimated {whole(d.reader.kept.value)} of the important ones ({whole(d.reader.kept.range[0])} to {whole(d.reader.kept.range[1])}). The dashboard runs on my computer; the website shows stored results.</p>
+        <p className="limits-line"><b>Limits.</b> The number check confirms figures, not meaning: an answer can pass it and still be wrong. The test questions were written for this project, and there are no outside users yet. Set B was new to the agent only in its first run. The headline test had {d.reader.important} important headlines, labelled by an AI model, so its ranges are wide. It covers only headlines that passed the free filter, which kept an estimated {whole(d.reader.kept.value)} of those that could move a market ({whole(d.reader.kept.range[0])} to {whole(d.reader.kept.range[1])}). For important ones the estimate is {whole(d.reader.kept_important.value)}, from too few examples to rely on. The dashboard runs on my computer; the website shows stored results.</p>
         <p className="top links" style={{ margin: "3mm 0 0" }}><span><a href={SITE}>ambekarhrush.github.io/principles-lab</a></span><span><a href={repo}>github.com/ambekarhrush/principles-lab</a></span></p>
       </Sheet>
     </div>

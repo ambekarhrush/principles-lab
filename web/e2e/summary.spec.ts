@@ -48,6 +48,7 @@ test.describe("/summary/", () => {
     const sheet = page.locator(".sheet").nth(3);
     for (const r of EV.history) await expect(sheet).toContainText(`${(r.pass_rate * 100).toFixed(1)}%`);
     await expect(sheet.locator(".whisker")).toHaveCount(D.runs.length);
-    await expect(sheet.locator(".limits-line")).toContainText(`${Math.round(D.reader.kept.value * 100)}% of the important ones`);
+    await expect(sheet.locator(".limits-line")).toContainText(`${Math.round(D.reader.kept.value * 100)}% of those that could move a market`);
+    await expect(sheet.locator(".limits-line")).toContainText(`the estimate is ${Math.round(D.reader.kept_important.value * 100)}%`);
   });
 });

@@ -170,7 +170,7 @@ export default function Home() {
         <div className="wrap">
           <h2>Read more</h2>
           <ul className="reads">
-            <li><a href={home.links.engineering_note}><b>Engineering note</b><span>PDF, 3 pages. The system, the agent harness, retrieval, evaluation and cost.</span></a></li>
+            <li><a href={home.links.engineering_note}><b>Engineering note</b><span>PDF, 4 pages. The system, the agent harness, retrieval, the live dashboard, evaluation and cost.</span></a></li>
             <li><a href={home.links.research_note}><b>Research note</b><span>PDF, 5 pages. The portfolio, what the back-test found, and how the agent was tested.</span></a></li>
             <li><Link href="/dashboard"><b>Live dashboard</b><span>A second tool: real headlines ranked against a portfolio, and an agent that answers about it.</span></Link></li>
             <li><a href={home.links.repo}><b>Code on GitHub</b><span>Every engine, test, evaluation run and journal entry.</span></a></li>

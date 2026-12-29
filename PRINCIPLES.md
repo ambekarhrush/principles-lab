@@ -203,6 +203,7 @@ How the web app shows numbers (Step 10), written before the app was built:
 - **Trust.** Every page shows the snapshot hash, the as-of date and a link to the methodology; synthetic data, model-rated results and stored (not live) answers are labelled where they appear.
 - **The replay (Step 12 redesign).** The home page replays one stored answer, named in config (`HOME_REPLAY`): its question, tool calls, the numbers the checker flagged in its first draft, and the verified answer, all copied from the run's record. The export refuses an answer that was not sent back, so the replay can only show a catch that happened.
 - **The project summary (Step 23).** A PDF of three to four pages, to attach to a résumé, shows both tools in diagrams. Its figures come from the same exported files as the site. Real headlines stay out of the repository, so the one reading run it quotes cannot be recomputed: its figures are named in config (`SUMMARY_NEWS_RUN`) with their date, and a test compares them with the build journal. It states what the scores do not show.
+- **The README and the engineering note (Step 24).** The README follows the project summary and uses its diagrams, saved as images from the same page by `make pdf`. A test compares the README's figures with the exported files. The engineering note covers both tools, lists every scored run of the dashboard's agent, and quotes one of its mistakes.
 
 **Because.** Numbers that don't add up mean something upstream is wrong, even if each number looks plausible.
 
@@ -444,3 +445,4 @@ The dashboard's page on the public site (after Step D7), written before its code
 | 0.38 | 2026-12-29 | P11 and P12, after the retest of 0.34, at Hrush's direction. The verdict line was missing from 5 of 192 answers. When it is, the model is asked once for that line alone; the system prompt, the tools and the scoring do not change. Both sets of questions are asked again, and neither is new any more. |
 | 0.39 | 2026-12-29 | P17: a page on the public site describes the live dashboard, with a dated picture, every scored run and one real mistake (after Step D7). |
 | 0.40 | 2026-12-29 | P10: a project summary of three to four pages covers both tools; the one news run it quotes is dated in config and tested against the journal (Step 23). |
+| 0.41 | 2026-12-29 | P10: the README follows the project summary, with its figures tested; the engineering note covers the live dashboard (Step 24). |

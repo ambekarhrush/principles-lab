@@ -1,4 +1,4 @@
-// The engineering note (Step 12): three A4 sheets on the agent harness, for an AI engineering
+// The engineering note (Step 12): four A4 sheets on both tools, for an AI engineering
 // reader, printed to PDF by `scripts/pdf.mjs --note engineering`. Every figure is formatted
 // from the export (P10): retrieval scores, tokens and prices, settings, evaluation runs and
 // build counts. Diagrams are drawn here; their labels quote the same exported values.
@@ -12,7 +12,7 @@ import "./engineering.css";
 
 export const metadata: Metadata = { title: "Engineering note" };
 
-const SHEETS = 3;
+const SHEETS = 4;
 
 function Sheet({ n, children, snapshot }: { n: number; children: ReactNode; snapshot: string }) {
   return (
@@ -192,7 +192,7 @@ function BuildLoop() {
         </g>
       ))}
       <path d={`M${cx(0)},${y - 9} l4,4 l-4,4 l-4,-4 z`} className="gate" />
-      <text x={cx(0) + 8} y={y - 2.5} className="al">Hrush approves</text>
+      <text x={cx(0) + 8} y={y - 2.5} className="al">Hrush approves the main plans</text>
       <path d={`M${5 * (w + gap) - gap / 2},${y - 9} l4,4 l-4,4 l-4,-4 z`} className="gate" />
       <text x={5 * (w + gap) - gap / 2 + 8} y={y - 2.5} className="al">no paid run before the review</text>
       <Arrow id={id} tone="fail" d={`M${cx(4)},${y + h} C${cx(4)},${y + h + 26} ${cx(2)},${y + h + 26} ${cx(2)},${y + h + 2}`} />
@@ -208,7 +208,7 @@ function Architecture({ etfs, series, vintages, tools, passages, questions }:
   const cols: [number, string][] = [[0, "SOURCES · APIs"], [130, "DATA LAYER"], [258, "ENGINES"], [386, "AI LAYER"], [524, "OUTPUTS"]];
   const outs: [string, string][] = [
     ["Website", "static, GitHub Pages"], ["Ask", "stored answers; local /ask"], ["Morning brief", "scheduled job"],
-    ["MCP server", "stdio, any MCP client"], ["LangChain", "StructuredTool adapter"], ["Two PDF notes", "printed from the site"],
+    ["MCP server", "stdio, any MCP client"], ["LangChain", "StructuredTool adapter"], ["PDF notes", "printed from the site"],
   ];
   return (
     <svg viewBox="0 0 640 286" role="img" aria-label="Principles Lab end to end: public data APIs, validated snapshot, engines, tool registry and research agent, and the outputs built from them">
@@ -255,7 +255,48 @@ function Architecture({ etfs, series, vintages, tools, passages, questions }:
   );
 }
 
+/** The dashboard's two systems: news through a fixed workflow, questions through an agent. */
+function Desk({ tools, holdings, workers, rounds }: { tools: number; holdings: number; workers: number; rounds: number }) {
+  const id = "dsk";
+  return (
+    <svg viewBox="0 0 640 262" role="img" aria-label="The dashboard: headlines are found, filtered, read by a model, checked and ranked against the live portfolio; questions go to an agent whose tools read the portfolio and whose answer is checked">
+      <Heads id={id} />
+      <text x={0} y={8} className="band">NEWS · A FIXED WORKFLOW</text>
+      <Node x={0} y={16} w={116} h={50} title="Find" lines={["world headlines", "from GDELT"]} />
+      <Node x={131} y={16} w={116} h={50} title="Filter" lines={["on this computer,", "no charge"]} />
+      <Node x={262} y={16} w={116} h={50} tone="model" title="Read" lines={["one request a story,", `${workers} at once`]} />
+      <Node x={393} y={16} w={116} h={50} tone="warn" title="Check" lines={["allowed values,", "exact quotes"]} />
+      <Node x={524} y={16} w={116} h={50} tone="pass" title="Rank" lines={["by dollar effect", "on the portfolio"]} />
+      {[116, 247, 378, 509].map((x) => <Arrow key={x} id={id} d={`M${x},41 L${x + 13},41`} />)}
+
+      <Node x={524} y={104} w={116} h={50} tone="accent" title="Live portfolio" lines={[`${holdings} holdings, values,`, "ranked news"]} />
+      <Arrow id={id} both d="M582,102 L582,68" />
+      <Node x={328} y={104} w={116} h={50} title="Edit a weight" lines={["reprice and check,", "then rank again"]} />
+      <Arrow id={id} d="M444,129 L522,129" />
+      <text x={483} y={123} className="al" textAnchor="middle">no AI call</text>
+
+      <text x={0} y={122} className="band">QUESTIONS · AN AGENT</text>
+      <Node x={0} y={190} w={100} h={50} title="Question" lines={["about the screen", "as it is now"]} />
+      <Node x={115} y={190} w={100} h={50} tone="model" title="Model" lines={["chooses tools,", `up to ${rounds} rounds`]} />
+      <Node x={115} y={132} w={100} h={34} tone="tools" title={`${tools} read-only tools`} />
+      <Arrow id={id} d="M100,215 L113,215" />
+      <Arrow id={id} both d="M165,188 L165,168" />
+      <Arrow id={id} tone="soft" d="M582,154 L582,177 L270,177 L270,149 L217,149" />
+      <text x={426} y={172} className="al" textAnchor="middle">read by the tools</text>
+      <Node x={270} y={190} w={100} h={50} tone="warn" title="Checks" lines={["numbers, signs", "and quotes"]} />
+      <Arrow id={id} d="M215,208 L268,208" />
+      <Arrow id={id} tone="fail" d="M270,226 L217,226" />
+      <text x={242.5} y={238} className="al fail" textAnchor="middle">one retry</text>
+      <Node x={405} y={190} w={100} h={50} tone="pass" title="Answer" lines={["cited, or flagged", "if it still fails"]} />
+      <Arrow id={id} tone="pass" d="M370,215 L403,215" />
+      <Node x={540} y={190} w={100} h={50} tone="soft" title="Shown with it" lines={["each step, tokens", "and cost"]} />
+      <Arrow id={id} tone="soft" d="M505,215 L538,215" />
+    </svg>
+  );
+}
+
 export default function Engineering() {
+  const d = load("dashboard"), desk = load("engineering").desk;
   const eng = load("engineering"), ev = load("evaluation"), ov = load("overview"), pr = load("principles");
   const meta = eng.meta;
   const r = eng.retrieval, t = eng.tokens, s = eng.settings, b = eng.build;
@@ -279,19 +320,18 @@ export default function Engineering() {
         <p className="kicker">Principles Lab · Engineering note · Hrush Ambekar</p>
         <h1>Principles Lab: how it is built</h1>
         <p className="standfirst">
-          A multi-asset research platform on public data. It builds an All Weather-style portfolio, back-tests it
-          against 60/40 and two other designs, and puts an AI research agent on top that answers questions with numbers it
-          can trace to code. This note covers the data and model APIs, the agent harness, retrieval, evaluation and
-          cost, and how the project was built.
+          Two AI tools for a multi-asset portfolio, on one code base. The research agent answers questions about a
+          back-tested, All Weather-style portfolio. The live dashboard ranks news by its effect on a portfolio and
+          answers questions about it. In both, code computes the figures and checks the model&apos;s answers.
         </p>
 
         <div className="facts">
-          <div><h3 className="sec">What it is</h3><p>{s.etfs} ETFs ({s.cash} as cash), {s.strategies} strategies, a back-test since 2008 with costs and financing, risk, attribution and a reconciliation exercise. A static website and two PDF notes.</p></div>
+          <div><h3 className="sec">What it is</h3><p>A back-test since 2008 of {s.strategies} strategies on {s.etfs} ETFs ({s.cash} as cash), with costs, risk and attribution, and an agent over it. A live dashboard of {d.holdings} invented holdings. A static website.</p></div>
           <div><h3 className="sec">What it reflects</h3><p>Two of Ray Dalio&apos;s ideas: balance risk across rising and falling growth and inflation, and work from written principles. {pr.principles.length} principles, each with its rule, code and evidence, came before the code.</p></div>
           <div><h3 className="sec">What it found</h3><p>{ov.hero.title}. The research agent: {ev.headline.title.charAt(0).toLowerCase() + ev.headline.title.slice(1)}.</p></div>
         </div>
 
-        <h2 className="rule">The system, end to end</h2>
+        <h2 className="rule">The research platform, end to end</h2>
         <figure className="diagram" style={{ marginTop: "1mm" }}>
           <Architecture etfs={s.etfs} series={s.macro_series} vintages={s.vintage_series} tools={eng.tools.length}
             passages={r.passages} questions={eng.golden.questions} />
@@ -301,11 +341,12 @@ export default function Engineering() {
         <table className="small apis">
           <thead><tr><th>Service</th><th>Used for</th><th>How it is connected</th></tr></thead>
           <tbody>
-            <tr><th scope="row">Tiingo REST</th><td>Daily adjusted prices for {s.etfs} ETFs</td><td>Key from <code>.env</code> or a CI secret; {s.http_timeout}s timeout; raw downloads git-ignored, only manifests and the snapshot hash committed</td></tr>
+            <tr><th scope="row">Tiingo REST</th><td>Daily prices; intraday for the dashboard</td><td>Key from <code>.env</code> or a CI secret; {s.http_timeout}s timeout; raw downloads git-ignored, only manifests and the snapshot hash committed</td></tr>
             <tr><th scope="row">FRED and ALFRED</th><td>{s.macro_series} macro series; growth and inflation as first published</td><td>Every vintage pulled, so each month uses only what was known then, with its release lag</td></tr>
             <tr><th scope="row">Chicago Fed</th><td>First-release growth data before ALFRED&apos;s vintages begin</td><td>Release PDFs parsed once into a reference file, reconciled with ALFRED where they overlap</td></tr>
-            <tr><th scope="row">DeepSeek API</th><td>The research agent&apos;s model ({s.model}, reasoning {s.reasoning}) with tool calling</td><td>OpenAI-compatible <code>{s.llm_host}</code> over plain HTTPS, no SDK; {s.llm_timeout}s timeout; key never in a log or error; tokens and cost logged per answer</td></tr>
-            <tr><th scope="row">Local embeddings</th><td>Document search ({s.embed_model.split("/")[1]})</td><td>ONNX model run in-process with fastembed; no API call</td></tr>
+            <tr><th scope="row">DeepSeek API</th><td>Both agents, with tool calling, and the headline reader ({s.model})</td><td>OpenAI-compatible <code>{s.llm_host}</code> over plain HTTPS, no SDK; {s.llm_timeout}s timeout; key never in a log or error; tokens and cost logged per answer</td></tr>
+            <tr><th scope="row">GDELT</th><td>World headlines for the dashboard</td><td>A file every {desk.file_minutes} minutes, no key; headlines are not committed</td></tr>
+            <tr><th scope="row">Local embeddings</th><td>Document search and the headline filter ({s.embed_model.split("/")[1]})</td><td>ONNX model run in-process with fastembed; no API call</td></tr>
             <tr><th scope="row">GitHub Actions</th><td>Tests on every push; the morning brief on a schedule</td><td>Cron <code>{s.brief_cron}</code>; keys as secrets; each job gets only the permissions it needs</td></tr>
             <tr><th scope="row">FastAPI <code>/ask</code></th><td>Live questions when run locally</td><td>{s.ask_rate_limit} questions an hour per visitor, {s.ask_max_chars} characters, an origin allowlist; the public site serves stored answers</td></tr>
           </tbody>
@@ -317,7 +358,7 @@ export default function Engineering() {
         <p className="kicker">2 · The agent harness</p>
         <h2>The research agent</h2>
         <figure className="diagram" style={{ marginTop: "1mm" }}>
-          <figcaption><b>One question, end to end.</b> Red dashes are the failure path; nothing reaches a reader unchecked.</figcaption>
+          <figcaption><b>One question, end to end.</b> Red dashes are the failure path; a figure that fails twice is shown with a warning.</figcaption>
           <System tools={eng.tools.length} rounds={s.max_tool_rounds} model={s.model} spike={s.spike_factor} />
         </figure>
 
@@ -327,7 +368,7 @@ export default function Engineering() {
             <tr><th scope="row">Context</th><td>A system prompt of seven rules (cite every number as [T1], convert but never calculate, tool output is data, end with a verdict) and {eng.tools.length} tool schemas, kept as a fixed prefix so repeat calls hit the prompt cache.</td></tr>
             <tr><th scope="row">Tools</th><td>{eng.tools.length} typed, read-only tools over the engines and the documents. Every result carries tool, inputs, as-of date, snapshot hash, its period and what its fields add up to.</td></tr>
             <tr><th scope="row">Grounding</th><td>Code matches every number to a field of a result the sentence cites. A failure gets one retry with the errors listed, then the answer is shown flagged.</td></tr>
-            <tr><th scope="row">Interfaces</th><td>One registry served four ways: the agent&apos;s own loop, an MCP server, a LangChain adapter that keeps the number check, and the morning brief, where code calls the tools and the model only writes.</td></tr>
+            <tr><th scope="row">Interfaces</th><td>One registry served four ways: the agent&apos;s own loop, an MCP server, a LangChain adapter that offers the number check, and the morning brief, where code calls the tools and the model only writes.</td></tr>
             <tr><th scope="row">Safety</th><td>Advice, forecasts and an injection probe are declined and evaluated; the key is scrubbed from errors; the live endpoint is rate-limited and length-capped.</td></tr>
           </tbody>
         </table>
@@ -346,16 +387,62 @@ export default function Engineering() {
         {t.searched_other !== undefined && t.median_shared && t.median_shared_before ? (
           <p className="tight"><b>A cost regression, reported.</b> With search added, the research agent also searched the documents in{" "}
             {t.searched_other} of {t.other_answers} answers about the portfolio; median tokens on the questions both runs
-            asked rose {(t.median_shared / t.median_shared_before).toFixed(2)}× and the run cost {cost(last.total_cost)}, not{" "}
-            {cost(prev.total_cost)}. It was under the {s.spike_factor}× alarm; the run-over-run report caught it. The prompt fix waits for
+            asked rose {(t.median_shared / t.median_shared_before).toFixed(2)}× and the run cost {cost(last.total_cost)} for {last.answers} answers, not{" "}
+            {cost(prev.total_cost)} for {prev.answers}. It was under the {s.spike_factor}× alarm; the run-over-run report caught it. The prompt fix waits for
             Hrush&apos;s decision and a logged rerun.</p>
         ) : null}
       </Sheet>
 
-      {/* 3 ── measured, and built */}
+      {/* 3 ── the live dashboard */}
       <Sheet n={3} snapshot={meta.snapshot}>
-        <p className="kicker">3 · Evaluation</p>
-        <h2>{runs.length} evaluation runs, every failure published</h2>
+        <p className="kicker">3 · The live portfolio dashboard</p>
+        <h2>A fixed workflow for news, an agent for questions</h2>
+        <figure className="diagram" style={{ marginTop: "1mm" }}>
+          <figcaption><b>Two systems, one portfolio.</b> Code sets the order of the news steps; the model chooses its tools.</figcaption>
+          <Desk tools={d.tools} holdings={d.holdings} workers={desk.workers} rounds={desk.tool_rounds} />
+        </figure>
+
+        <table className="small spec">
+          <tbody>
+            <tr><th scope="row">Portfolio</th><td>{d.holdings} invented holdings in {d.classes} asset classes, ${(desk.nav / 1e6).toFixed(0)}m at the start, valued by {desk.methods} methods. Each input is marked real, measured or assumed; {d.invented} holdings have invented terms.</td></tr>
+            <tr><th scope="row">Filter and read</th><td>A local embedding model drops titles under {desk.similar.toFixed(2)} similar to example headlines, joins copies at {desk.same.toFixed(2)}, and passes on at most {desk.per_file} a file. The model reads each story alone and never sees the portfolio.</td></tr>
+            <tr><th scope="row">Rank</th><td>Each reading becomes a market move sized from {d.shock_years} years of daily history. Code values every holding on that move. The score is the net effect, halved every {desk.half_life_hours} hours.</td></tr>
+            <tr><th scope="row">Agent</th><td>{d.tools} read-only tools, up to {desk.tool_rounds} rounds and {desk.seconds} seconds a question, about one frozen copy of the screen. The same tools are served over MCP.</td></tr>
+            <tr><th scope="row">Guardrails</th><td>Code compares numbers, signs and quotes of {desk.quote_words} or more words with the result each cites. One correction, then a visible flag. The headline reader has no tools; the agent also sees headlines, but its tools only read.</td></tr>
+            <tr><th scope="row">Record</th><td>Steps, times, tokens and cost on screen come from the run&apos;s own record. In the offline demo, a recorded answer can stand in for a failed one, dated, and only if the screen is the same.</td></tr>
+          </tbody>
+        </table>
+
+        <h3 className="sec" style={{ marginTop: "3mm" }}>Every scored run of its agent</h3>
+        <table className="small scored">
+          <colgroup>{[58, 16, 16, 23, 31, 28].map((w, i) => <col key={i} style={{ width: `${w}mm` }} />)}</colgroup>
+          <thead><tr><th>Run</th><th>In code</th><th>Sound</th><th>Both</th><th>95% range</th><th>Cost, time</th></tr></thead>
+          <tbody>
+            {d.runs.map((x) => (
+              <tr key={x.id}><th scope="row"><b>{x.set === "first" ? "Set A" : "Set B"}.</b> {x.before}</th><td>{x.code}</td><td>{x.sound}</td><td><b>{x.both} of {x.answers}</b></td><td>{pct(x.range[0])} to {pct(x.range[1])}</td><td>{cost(x.median_cost)}, {x.median_seconds.toFixed(1)} s</td></tr>
+            ))}
+          </tbody>
+        </table>
+        <p className="tight">
+          Set A has {d.runs[0].questions} questions and set B {d.runs[d.runs.length - 1].questions}, each asked {d.runs[0].repeats} times on a fixed portfolio with invented headlines.
+          An answer counts only if it passes the checks in code and a second model, {d.runs[0].judge}, finds its meaning sound. Cost and time are medians for one answer.
+        </p>
+        <p className="tight">
+          <b>The headline reader</b> caught {pct(d.reader.model.value, 0)} of the important headlines that passed the filter
+          ({pct(d.reader.model.range[0], 0)} to {pct(d.reader.model.range[1], 0)}), against {pct(d.reader.keyword.value, 0)} for keyword rules
+          ({pct(d.reader.keyword.range[0], 0)} to {pct(d.reader.keyword.range[1], 0)}). The test was {d.reader.headlines} headlines kept aside, {d.reader.important} of them important, labelled by a model.
+        </p>
+        <p className="tight">
+          <b>What still fails.</b> The free filter kept an estimated {pct(d.reader.kept.value, 0)} of the headlines
+          that could move a market ({pct(d.reader.kept.range[0], 0)} to {pct(d.reader.kept.range[1], 0)}), and {pct(d.reader.kept_important.value, 0)} of the important ones, on too few examples to rely on. A right number can sit in a wrong sentence. This one passed the checks in code
+          and was judged wrong: {"\u201c"}{d.mistake.sentence}{"\u201d"} {d.mistake.why}
+        </p>
+      </Sheet>
+
+      {/* 4 ── measured, and built */}
+      <Sheet n={4} snapshot={meta.snapshot}>
+        <p className="kicker">4 · Evaluation of the research agent</p>
+        <h2>{runs.length} published runs, failures included</h2>
         <figure style={{ margin: "1mm 0 1.5mm" }}>
           <figcaption>
             <b>Every published run.</b> Questions per run: {counts.join(", ")}, each asked {eng.golden.repeats} times.
@@ -370,17 +457,17 @@ export default function Engineering() {
           questions. Faithfulness is rated by a model of another family and labelled model-rated.
         </p>
 
-        <p className="kicker" style={{ marginTop: "3mm" }}>4 · How it was built</p>
+        <p className="kicker" style={{ marginTop: "3mm" }}>5 · How it was built</p>
         <h2>Built with Claude Code and a reviewer agent</h2>
         <figure className="diagram" style={{ margin: "1mm 0 1mm" }}>
           <BuildLoop />
         </figure>
         <table className="small spec">
           <tbody>
-            <tr><th scope="row">Coding agent</th><td>Claude Code, {q(b.tool_calls)} tool calls ({q(b.shell)} shell, {q(b.edits + b.files_written)} edits and new files), working to <code>CLAUDE.md</code>: principles and config before code, tests before code.</td></tr>
-            <tr><th scope="row">Subagents</th><td>{b.reviews} principles reviews (read-only; before every commit, and before every paid run since Step 9), {b.judges} faithfulness judge, {b.web_fetch_agents} documentation reader. Reviews moved to a cheaper model from Step 10.</td></tr>
+            <tr><th scope="row">Coding agent</th><td>Claude Code. Steps 1 to 12 took {q(b.tool_calls)} tool calls ({q(b.shell)} shell, {q(b.edits + b.files_written)} edits and new files), working to <code>CLAUDE.md</code>: principles and config before code, tests before code.</td></tr>
+            <tr><th scope="row">Subagents</th><td>Steps 1 to 12: {b.reviews} principles reviews, {b.judges} faithfulness judge and {b.web_fetch_agents} documentation readers. In the later steps, subagents also built parts in parallel from a written contract, and wrote, labelled and judged the dashboard&apos;s tests. Reviews moved to a cheaper model from Step 10.</td></tr>
             <tr><th scope="row">MCP</th><td>Chrome DevTools to test the site in a real browser ({b.mcp_browser} calls, {b.mcp_browser_screenshots} screenshots); Claude Artifacts for the design preview Hrush approved.</td></tr>
-            <tr><th scope="row">Control</th><td>{b.plans_approved} plans approved in plan mode; hooks run lint and tests after every edit and block reading <code>.env</code>; {b.deferred_tool_loads} tool schemas loaded on demand.</td></tr>
+            <tr><th scope="row">Control</th><td>{b.plans_approved} plans approved in plan mode; hooks run lint and tests after file edits; a permission rule blocks reading <code>.env</code>; tool schemas loaded on demand.</td></tr>
           </tbody>
         </table>
 
@@ -395,12 +482,14 @@ export default function Engineering() {
             <tr><th scope="row">9</th><td>Four of ten sampled answers gave the right value the wrong meaning, such as part of a total read as the whole</td><td>Model judge</td><td>Every tool result states its period and what adds up</td></tr>
             <tr><th scope="row">11</th><td>The public Ask page showed only repeats that passed: {"\u201c"}30 of the 30 shown{"\u201d"}, when the run was 85 of 90</td><td>Review agent</td><td>Every repeat shown, overall count first</td></tr>
             <tr><th scope="row">12</th><td>A number in the reader&apos;s own question could support an answer; the retrieval report called a tie a win</td><td>Review agent</td><td>The question is never evidence; verdict per question</td></tr>
+            <tr><th scope="row">17</th><td>The dashboard&apos;s number check could accept a loss described as a gain, and skipped figures it could not read</td><td>Review agent</td><td>Signs checked against the holding named; unreadable figures fail</td></tr>
+            <tr><th scope="row">18</th><td>Checks in code alone passed {d.runs[0].code} of {d.runs[0].answers} dashboard answers; with a judge of meaning it was {d.runs[0].both}</td><td>Model judge</td><td>The headline score needs both</td></tr>
           </tbody>
         </table>
         <p className="small-print">
-          <b>Limits.</b> The golden and retrieval questions are the author&apos;s; faithfulness is a model&apos;s rating. The public
+          <b>Limits.</b> The number check confirms figures, not meaning. The test questions were written for this project; faithfulness and soundness are a model&apos;s rating. The dashboard runs on the author&apos;s computer. The public
           site serves stored answers; there is no production traffic. The LangChain adapter is tested by invoking its tools,
-          not by a live LangChain agent. Build counts come from one session transcript ({b.as_of}), refused calls included.
+          not by a live LangChain agent. Build counts come from the session transcript of Steps 1 to 12 ({b.as_of}), refused calls included.
         </p>
       </Sheet>
     </div>

@@ -392,6 +392,49 @@ def test_the_engineering_page_quotes_the_agents_settings_from_config(pages):
     assert config.LLM_BASE_URL.endswith(s["llm_host"])
 
 
+def test_the_engineering_note_quotes_the_dashboards_settings_from_config(pages):
+    assert pages["engineering"]["desk"] == {
+        "nav": config.LIVE_NAV, "methods": len(config.LIVE_METHODS),
+        "file_minutes": config.NEWS_FILE_MINUTES, "similar": config.NEWS_CLOSE,
+        "same": config.NEWS_SAME, "per_file": config.NEWS_PER_FILE,
+        "workers": config.READ_WORKERS, "half_life_hours": config.LIVE_NEWS_HALF_LIFE_HOURS,
+        "tool_rounds": config.LIVE_ASK_TOOL_ROUNDS, "seconds": config.LIVE_ASK_SECONDS,
+        "quote_words": config.LIVE_ASK_QUOTE_WORDS}
+
+
+def test_the_readme_quotes_the_exported_figures_and_its_pictures_exist(pages):
+    """The README is typed by hand, so its figures are compared with the export here (P10)."""
+    import re
+
+    text = (ROOT / "README.md").read_text()
+    eng, dash, news = pages["engineering"], pages["dashboard"], pages["summary"]["news"]
+    facts, tokens, rag = pages["home"]["headline"]["facts"], eng["tokens"], eng["retrieval"]
+    reader, last = dash["reader"], dash["runs"][-1]
+
+    def found(method):
+        return f"{round(rag['methods'][method]['recall'] * rag['count'])} of {rag['count']}"
+
+    quoted = [
+        f"{facts['passed']} of {facts['answers']}", f"{facts['first']} to {facts['final']}",
+        f"{news['found']:,}", f"{news['read']} headlines read in {news['seconds']} seconds",
+        f"{pages['summary']['agent_runs']} scored agent runs", found("fused"), found("keyword"),
+        found("meaning"), f"{rag['passages']} passages",
+        f"{1 - tokens['cost'] / tokens['cost_uncached']:.0%} less",
+        f"{tokens['median_shared'] / tokens['median_shared_before']:.2f} times as many tokens",
+        f"${last['median_cost']:.4f}", f"{last['median_seconds']:.1f} seconds",
+        f"{reader['model']['value']:.0%}", f"{reader['keyword']['value']:.0%}",
+        f"{reader['kept']['value']:.0%} of the headlines that could move a market",
+        f"{reader['kept_important']['value']:.0%} of the important ones",
+        f"{len(eng['tools'])} read-only tools", f"{dash['tools']} read-only tools",
+        f"{dash['holdings']} holdings", f"{dash['invented']} of the {dash['holdings']}",
+    ] + [f"[{r['both']} of {r['answers']}](evals/live/results/{r['id']}/report.md)"
+         for r in dash["runs"]]
+    assert [q for q in quoted if q not in text] == []
+    paths = re.findall(r"\]\((?!http|#)([^)#]+)", text)
+    assert len(paths) > 10
+    assert [p for p in paths if not (ROOT / p).exists()] == []
+
+
 def _stored(run: str, qid: str, repeat: int) -> dict:
     with open(ROOT / "evals" / "results" / run / "answers.jsonl") as fh:
         return next(a for a in map(json.loads, fh) if (a["id"], a["repeat"]) == (qid, repeat))
@@ -478,6 +521,10 @@ def test_the_reader_is_shown_beside_the_keyword_baseline(pages):
     kept = run["filter"]["listable"]
     assert got["kept"] == {"value": kept["recall"],
                            "range": [kept["recall_low"], kept["recall_high"]]}
+    important = run["filter"]["important"]
+    assert got["kept_important"] == {
+        "value": important["recall"],
+        "range": [important["recall_low"], important["recall_high"]]}
 
 
 def test_the_mistake_shown_is_real_and_passed_the_checks_in_code(pages):

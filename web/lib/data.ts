@@ -196,7 +196,7 @@ export type Dashboard = {
   runs: { id: string; set: "first" | "later"; before: string; started: string; commit: string; model: string;
     questions: number; repeats: number; answers: number; code: number; sound: number; both: number;
     rate: number; range: [number, number]; judge: string; median_seconds: number; median_cost: number }[];
-  reader: { id: string; headlines: number; important: number; model: Rate; keyword: Rate; kept: Rate };
+  reader: { id: string; headlines: number; important: number; model: Rate; keyword: Rate; kept: Rate; kept_important: Rate };
   mistake: { run: string; id: string; question: string; verdict: string; sentence: string; why: string };
   holdings: number; classes: number; invented: number; tools: number; shock_years: number;
 };
@@ -225,6 +225,8 @@ export type Engineering = {
     etfs: number; cash: string; macro_series: number; vintage_series: number; strategies: number;
     llm_host: string; llm_timeout: number; http_timeout: number; brief_cron: string;
     embed_model: string; ask_rate_limit: number; ask_max_chars: number };
+  desk: { nav: number; methods: number; file_minutes: number; similar: number; same: number; per_file: number;
+    workers: number; half_life_hours: number; tool_rounds: number; seconds: number; quote_words: number };
   build: { as_of: string; source: string; tool_calls: number; shell: number; edits: number;
     files_written: number; reads: number; subagents: number; reviews: number; judges: number;
     web_fetch_agents: number; mcp_browser: number; mcp_browser_screenshots: number; mcp_artifacts: number;

@@ -1,8 +1,9 @@
 // Print the Step 12 notes to PDF: the research note (app/report, 4-5 pages) and the engineering
-// note on the agent harness (app/engineering, 2-3 pages). Serves the static build in out/,
+// note (app/engineering, 4 pages); also the project summary (app/summary, 3-4 pages). Serves the static build in out/,
 // refuses to print if any A4 sheet's content overflows, prints with Chromium and checks the
 // page count. Run after `npm run build`. `--note engineering` picks the note (default report);
-// `--png <folder>` also writes each sheet as an image, for checking the layout.
+// `--png <folder>` also writes each sheet as an image, for checking the layout;
+// `--figures <folder>` writes each [data-figure] as an image, for the README.
 import { createReadStream, existsSync, statSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { extname, join, resolve } from "node:path";
@@ -12,13 +13,14 @@ const OUT = resolve("out");
 const arg = (flag) => (process.argv.includes(flag) ? process.argv[process.argv.indexOf(flag) + 1] : null);
 const NOTES = {
   report: { file: "principles-lab-research-note.pdf", pages: [4, 5] },
-  engineering: { file: "principles-lab-agent-harness.pdf", pages: [2, 3] },
+  engineering: { file: "principles-lab-agent-harness.pdf", pages: [4, 4] },
   summary: { file: "principles-lab-summary.pdf", pages: [3, 4] },
 };
 const NOTE = arg("--note") ?? "report";
 if (!NOTES[NOTE]) { console.error(`Unknown note ${NOTE}; one of ${Object.keys(NOTES).join(", ")}.`); process.exit(1); }
 const PDF = resolve("..", "docs", NOTES[NOTE].file);
 const PNG = arg("--png") ? resolve(arg("--png")) : null;
+const FIGURES = arg("--figures") ? resolve(arg("--figures")) : null;
 const PAGES = NOTES[NOTE].pages;
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".woff2": "font/woff2", ".json": "application/json", ".txt": "text/plain" };
 
@@ -39,7 +41,7 @@ const url = `http://127.0.0.1:${server.address().port}/${NOTE}/`;
 
 const browser = await chromium.launch();
 try {
-  const page = await browser.newPage({ colorScheme: "light", deviceScaleFactor: PNG ? 1.6 : 1 });
+  const page = await browser.newPage({ colorScheme: "light", deviceScaleFactor: FIGURES ? 2.5 : PNG ? 1.6 : 1 });
   await page.goto(url, { waitUntil: "networkidle" });
   await page.evaluate(() => document.fonts.ready);
   if (PNG) {
@@ -61,6 +63,14 @@ try {
     } else {
       writeFileSync(PDF, pdf);
       console.log(`${PDF} · ${count} pages · ${(pdf.length / 1024).toFixed(0)} KB`);
+      if (FIGURES) {
+        // After printing, because the white margin around each figure moves the layout.
+        await page.emulateMedia({ media: "print" });
+        await page.addStyleTag({ content: ".sheet, .sheet-body { height: auto !important; overflow: visible !important; } [data-figure] { padding: 12px !important; background: #fff; }" });
+        for (const f of await page.$$("[data-figure]")) {
+          await f.screenshot({ path: join(FIGURES, `${await f.getAttribute("data-figure")}.png`) });
+        }
+      }
     }
   }
 } finally {

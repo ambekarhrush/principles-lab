@@ -6,7 +6,7 @@
 
 Show both tools, and the skills behind them, to a reader who will skim. Four pages, led by diagrams.
 
-## Status: built and checked on this computer; not yet published
+## Status: published 2026-12-29; one label corrected in [step 24](24-readme-and-engineering-note.md)
 
 ## What changed
 
