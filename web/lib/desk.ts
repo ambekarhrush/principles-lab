@@ -132,8 +132,13 @@ export function reasonOf(run: Run): string | null {
  * question uses a model in several steps, so there it is the last one: the step running now, and
  * at the end the check of the answer.
  */
-export const mainStep = (run: Run, question = false): Step | undefined =>
-  stoppedStep(run) ?? (question ? undefined : run.steps.find((s) => s.exchanges?.length)) ?? run.steps.at(-1);
+export function mainStep(run: Run, question = false): Step | undefined {
+  const stop = stoppedStep(run);
+  if (stop) return stop;
+  const main = !question ? run.steps.find((s) => s.exchanges?.length)
+    : run.status === "running" ? undefined : run.steps.findLast((s) => s.kind === "check");
+  return main ?? run.steps.at(-1);
+}
 
 /** A run whose stream broke off: the page does not know how it ended, so nothing stays "running". */
 export const cutOff = (run: Run): Run => ({

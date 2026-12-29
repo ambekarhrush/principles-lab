@@ -233,6 +233,8 @@ def from_run(out: dict) -> dict:
         # A run with no answer may still have cost something.
         "tokens": sum(e["tokens"] for e in exchanges), "cost": sum(e["cost"] for e in exchanges),
         "requests": len(exchanges),
+        "verdict_asked": any(s["title"] == "Ask for the verdict" and s["exchanges"]
+                             for s in steps),
     }
     if answer is None:
         why = next((s["detail"] for s in reversed(steps) if s["status"] in ("refused", "failed")),

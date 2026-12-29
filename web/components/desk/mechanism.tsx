@@ -73,7 +73,7 @@ export function Mechanism({ run, question, first, close }: Props) {
               </li>
             ))}
           </ol>
-          <StepRecord key={open.id} step={open} question={question} stopped={open === stoppedStep(run) || !question} result={open === run.steps.at(-1) ? run.summary : ""}
+          <StepRecord key={open.id} step={open} question={question} stopped={open === stoppedStep(run) || !question} result={open === mainStep(run, question) ? run.summary : ""}
             show={(at) => { setChosen(open.id); setRequest(at); }} />
         </div>
       ) : reason ? <p className="quiet"><b>Why it stopped:</b> {reason}</p> : <p className="quiet">This run needed no steps.</p>}

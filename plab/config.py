@@ -503,6 +503,8 @@ LIVE_METHODS: Final[dict[str, tuple[str, str]]] = {  # method: (name shown, conf
 # The live portfolio's agent (P11, Step D5). It shares ASK_MAX_CHARS and ANALYST_RETRIES.
 LIVE_ASK_SECONDS: Final[float] = 20.0  # for the whole question, then it is given up
 LIVE_ASK_TOOL_ROUNDS: Final[int] = 6  # then it must answer from what it has
+LIVE_ASK_VERDICT_RETRIES: Final[int] = 1  # requests for the verdict line alone, if it is missing
+LIVE_ASK_VERDICT_SECONDS: Final[float] = 5.0  # the checked answer waits no longer for it
 LIVE_ASK_HISTORY: Final[int] = 3  # earlier questions and answers sent with a new one
 LIVE_ASK_KEPT: Final[int] = 20  # answers held in memory for follow-up questions
 LIVE_ASK_QUOTE_WORDS: Final[int] = 4  # a quote this long must be word for word

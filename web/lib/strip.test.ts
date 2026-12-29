@@ -24,7 +24,7 @@ describe("the strip and the server", () => {
     expect(news.length).toBeGreaterThan(12);
     for (const title of news) expect(stageOf("news", title), title).not.toBeNull();
     const source = readFileSync("../agent/desk_agent.py", "utf8");
-    for (const title of [...titles("agent/desk_agent.py"), "Ask the model", "Give the model the results", "Ask for a correction", "Check the numbers and quotes", "Check the correction"]) {
+    for (const title of [...titles("agent/desk_agent.py"), "Ask the model", "Give the model the results", "Ask for a correction", "Ask for the verdict", "Check the numbers and quotes", "Check the correction"]) {
       expect(source).toContain(`"${title}"`);
       expect(stageOf("ask", title), title).not.toBeNull();
     }
@@ -94,6 +94,13 @@ describe("a question", () => {
     expect(off(run("Ask: Hi", [steps[0], steps[1], draft]))).toEqual(["tools", "fix"]);
     expect(off(run("Ask: Hi", [steps[0], step("Ask the model", { status: "refused" })], { status: "refused" }))).toEqual([]);
     expect(off(run("Ask: Hi", [steps[0]], { status: "running" }))).toEqual([]);
+  });
+  it("counts a request for the verdict line with the others, and no correction was needed", () => {
+    for (const status of ["ok", "refused"] as const) {
+      const all = run("Ask: Why?", [...steps, draft, step("Ask for the verdict", { status, ms: 500, exchanges: [asked()] })]);
+      expect(lines("ask", all, "verified")).toMatchObject({ llm: "3 calls · 2.50 s", fix: "not needed" });
+      expect(states("ask", all, "verified")).toMatchObject({ llm: "ok", fix: "idle" });
+    }
   });
   it("counts the requests that were sent, not the steps that would have sent one", () => {
     const late = step("Give the model the results", { status: "refused", ms: 0 });

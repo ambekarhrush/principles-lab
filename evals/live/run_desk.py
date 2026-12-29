@@ -247,7 +247,8 @@ def estimate(golden: dict, repeats: int, saved: Path) -> list[str]:
     """What a run would send, and its likely cost, going by the answers already on this computer.
     Only their request counts and costs are read."""
     asked = sum(1 + len(q.get("earlier", [])) for q in golden["questions"]) * repeats
-    most = (config.LIVE_ASK_TOOL_ROUNDS + 1) + config.ANALYST_RETRIES
+    most = (config.LIVE_ASK_TOOL_ROUNDS + 1 + config.ANALYST_RETRIES
+            + config.LIVE_ASK_VERDICT_RETRIES)
     lines = [f"{len(golden['questions'])} questions x {repeats}, with the earlier ones of "
              f"follow-ups: {asked} questions sent to the agent",
              f"at most {asked * most:,} requests to {config.LLM_MODEL}, {most} for each question; "
@@ -289,7 +290,9 @@ def finish(run_dir: Path, private: Path, golden: dict, answers: list[dict], expe
     scores = desk_scoring.score_run(golden, answers, expected)
     public = [desk_scoring.published(a) for a in answers]
     summary = {"meta": meta, **desk_scoring.summarize_run(scores),
-               "withheld": sum(a["withheld"] for a in public), "judge": None, "both": None}
+               "withheld": sum(a["withheld"] for a in public),
+               "verdict_asked": sum(a.get("verdict_asked", False) for a in answers),
+               "judge": None, "both": None}
     shutil.copyfile(golden_path, run_dir / "desk_golden.yaml")
     _write_lines(run_dir / "answers.jsonl", public)
     _write_json(run_dir / "expected.json", expected)
@@ -425,7 +428,11 @@ def report(summary: dict, scores: list[dict], golden: dict) -> str:
         f"| Model errors | {m['model_errors']} | No answer came back. They count as failed, and "
         "are left out of the medians |",
         f"| Asked again | {m['tried_again']} | The first try got no answer from the model. An "
-        "answer, once given, is never replaced |", "",
+        "answer, once given, is never replaced |",
+        # Runs before change log 0.38 never asked.
+        *([f"| Verdict asked for | {summary['verdict_asked']} | The answer came without its "
+           "verdict line, and the model was asked for that line alone |"]
+          if "verdict_asked" in summary else []), "",
     ]
     if several:
         lines += ["Brackets show the lowest and highest repeat.", ""]

@@ -108,7 +108,8 @@ def asking(tmp_path, *replies):
 
 
 def test_a_question_streams_its_steps_then_the_answer(tmp_path):
-    c, _ = asking(tmp_path, calls(("get_holdings", "{}")), says("Gold is worth $6.0m [T1]."))
+    c, _ = asking(tmp_path, calls(("get_holdings", "{}")), says(
+        "Gold is worth $6.0m [T1].\n\nVerdict: answered"))
     sent = lines(c.post("/live/ask", json={"question": " How much gold? "}))
     assert [s["type"] for s in sent] == ["step"] * 10 + ["answer"]
     assert sent[0]["action"] == "Ask: How much gold?"
@@ -142,7 +143,7 @@ def test_the_tools_answer_about_the_portfolio_on_screen(tmp_path):
 
 
 def test_a_follow_up_sends_the_earlier_answers_along(tmp_path):
-    model = Model(says("First."), says("Second."))
+    model = Model(says("First.\nVerdict: yes"), says("Second.\nVerdict: yes"))
     agent = agent_for(model, tmp_path)
     c = TestClient(main.create_app(lambda: None, log_dir=tmp_path,
                                    make_desk=lambda: make_desk(Clock()),

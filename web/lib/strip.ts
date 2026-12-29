@@ -47,7 +47,7 @@ export const READING = ["ingest", "embed", "read", "schema"], CHANGING = ["edit"
 
 const STEPS: Record<PageName, [title: RegExp, stage: string][]> = {
   ask: [
-    [/^Hold the screen still$/, "ctx"], [/^(Ask the model|Give the model the results)$/, "llm"], [/^T\d+ · /, "tools"],
+    [/^Hold the screen still$/, "ctx"], [/^(Ask the model|Give the model the results|Ask for the verdict)$/, "llm"], [/^T\d+ · /, "tools"],
     [/^Check the (numbers and quotes|correction)$/, "num"], [/^Ask for a correction$/, "fix"],
   ],
   news: [
@@ -105,7 +105,9 @@ export function strip(page: PageName, run: Run | undefined, outcome?: string): S
       return { ...here, state: "idle", line };
     }
     if (steps.at(-1)!.status === "running") return { ...here, state: "running", line: "running" };
-    const bad = steps.at(-1)!.status !== "ok" && s.id !== "tools"; // a question goes on after a tool error
+    // An answer stands without its verdict line, so a request for that line alone cannot fail the stage.
+    const main = steps.filter((x) => x.title !== "Ask for the verdict").at(-1);
+    const bad = !!main && main.status !== "ok" && s.id !== "tools"; // a question goes on after a tool error
     return { ...here, state: bad ? "failed" : "ok", line: words(s.id, steps, run) };
   });
 }

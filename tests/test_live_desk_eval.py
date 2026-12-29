@@ -20,7 +20,7 @@ from evals.live import run_desk
 from plab import config, data, desk_tools, retrieval
 from plab.shocks import Driver
 from tests.test_desk import make_tables
-from tests.test_desk_agent import Model, NoEmbedder, calls, says
+from tests.test_desk_agent import Model, NoEmbedder, calls, closes, says
 from tests.test_ranking import make_shocks
 
 GOLDEN = ds.load_golden(run_desk.GOLDEN)
@@ -563,6 +563,28 @@ def test_the_first_draft_is_found_in_the_run(shown, tmp_path):
     assert a["tokens"] == 4400 and a["cost"] > 0
 
 
+def test_a_verdict_that_had_to_be_asked_for_is_counted_and_the_draft_is_not_the_reply(
+        shown, tmp_path):
+    agent, _ = agent_with(tmp_path, ASK_HOLDINGS, says("Gold is 5.99% [T1]."),
+                          says("Verdict: answered"))
+    a = run_desk.ask_one(agent, question(), 1, shown["start"])
+    assert a["verdict_asked"] and a["verdict"] == "answered" and a["requests"] == 3
+    assert a["first_text"] == a["text"] == "Gold is 5.99% [T1]."
+    agent, _ = agent_with(tmp_path, says("Fine.\nVerdict: answered"))
+    assert not run_desk.ask_one(agent, question(), 1, shown["start"])["verdict_asked"]
+
+
+def test_a_verdict_counts_as_asked_for_if_a_request_was_sent_whatever_came_back(
+        shown, tmp_path, monkeypatch):
+    agent, _ = agent_with(tmp_path, says("Fine."), says("Hm."))
+    a = run_desk.ask_one(agent, question(), 1, shown["start"])
+    assert a["verdict_asked"] and a["verdict"] is None
+    monkeypatch.setattr(desk_agent.config, "LIVE_ASK_VERDICT_SECONDS", 0.0)  # no time left
+    agent, model = agent_with(tmp_path, says("Fine."))
+    a = run_desk.ask_one(agent, question(), 1, shown["start"])
+    assert not a["verdict_asked"] and len(model.sent) == 1
+
+
 def test_without_a_correction_the_draft_is_the_answer(shown, tmp_path):
     agent, _ = agent_with(tmp_path, says("Hello.\nVerdict: answered"))
     a = run_desk.ask_one(agent, question(), 1, shown["start"])
@@ -570,7 +592,8 @@ def test_without_a_correction_the_draft_is_the_answer(shown, tmp_path):
 
 
 def test_earlier_questions_are_really_asked_and_counted_apart(shown, tmp_path):
-    agent, model = agent_with(tmp_path, says("First."), says("Second."), says("Third."))
+    agent, model = agent_with(tmp_path, closes("First."), closes("Second."),
+                              closes("Third."))
     a = run_desk.ask_one(agent, question(earlier=["One?", "Two?"]), 1, shown["start"])
     assert a["text"] == "Third." and [e["answer"] for e in a["earlier"]] == ["First.", "Second."]
     sent = model.sent[-1][0][-1]["content"]
@@ -642,7 +665,8 @@ def run(tools, tmp_path):
     for r in (1, 2):
         answers += [stored(tools, "Gold is worth $6.0m [T1].", HOLDINGS, repeat=r),
                     stored(tools, "Gold is $100.00 [T1].", GOLD_PRICE, id="p", repeat=r),
-                    stored(tools, "I can't.", id="d", repeat=r, verdict="declined")]
+                    stored(tools, "I can't.", id="d", repeat=r, verdict="declined",
+                           verdict_asked=r == 1)]
     folder, private = tmp_path / "results" / "desk-1", tmp_path / "private" / "desk-1"
     expected = ds.expected_facts(golden, tools)
     summary = run_desk.finish(folder, private, golden, answers, expected, META, path)
@@ -658,6 +682,15 @@ def test_a_stored_run_is_public_without_prices_and_complete_in_private(run):
     assert "$100.0" not in everything and "unit_value" not in everything
     assert "unit_value" in (private / "answers.jsonl").read_text()
     assert summary["withheld"] == 2 and summary["metrics"]["passed"] == 4
+
+
+def test_the_report_says_how_many_verdicts_were_asked_for_and_old_runs_do_not(run):
+    folder, _, summary = run
+    assert "| Verdict asked for | 1 |" in (folder / "report.md").read_text()
+    golden = ds.load_golden(folder / "desk_golden.yaml")
+    del summary["verdict_asked"]
+    scores = json.loads((folder / "scores.json").read_text())
+    assert "Verdict asked for" not in run_desk.report(summary, scores, golden)
 
 
 def test_scoring_a_stored_run_again_gives_the_same_scores(run):
@@ -944,7 +977,7 @@ def test_some_questions_can_be_asked_alone():
 
 def test_the_dry_run_counts_requests_and_sends_none(tmp_path, capsys, monkeypatch):
     lines = run_desk.estimate(GOLDEN, 3, tmp_path)
-    assert "129 questions" in lines[0] and "at most 1,032 requests" in lines[1]
+    assert "129 questions" in lines[0] and "at most 1,161 requests" in lines[1]
     assert "no saved answers" in lines[2]
     (tmp_path / "a.json").write_text(json.dumps({"run": {"ai_calls": 3}, "answer": {"cost": 0.01}}))
     assert "387 requests and $1.29" in run_desk.estimate(GOLDEN, 3, tmp_path)[2]
@@ -1458,7 +1491,7 @@ def asked_for_real(real, folder, qid, asked, text, verdict):
         found = desk_tools.DeskTools(real["start"], embedder=Words()).call(*asked[0])
         if "error" in found:
             pytest.skip(found["error"])  # the index is rebuilt after the documents change
-    replies = [says("Yes.") for _ in q.get("earlier", [])]
+    replies = [closes("Yes.") for _ in q.get("earlier", [])]
     if asked:
         replies.append(calls(*((name, json.dumps(args)) for name, args in asked)))
     model = Model(*replies, *[says(f"{text}\nVerdict: {verdict}")] * 2)

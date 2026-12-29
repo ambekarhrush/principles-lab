@@ -2,6 +2,7 @@
 
     hold the screen still -> ask the model -> run the tools it asks for -> give it the results
     -> check every number, sign and quote -> ask once for a correction if any failed
+    -> ask once for the verdict line if it is missing
 
 Every stage is a step of a run, sent to the page as it happens. The model has read-only tools and
 sees nothing else. The other agent (`agent.analyst`) answers about the back-tested portfolios; its
@@ -38,6 +39,13 @@ ANSWERS = data.DATA_DIR / config.LIVE_DIR / config.ANSWERS_DIR  # git-ignored: h
 # The space between a finished sentence and a verdict at the very end of the answer.
 SAME_LINE = re.compile(r"(?<=[.!?\])\"”*])[ \t]+(?=\**verdict\**:\**\s*(?:"
                        + "|".join(config.LIVE_ASK_VERDICTS) + r")[*.\s]*\Z)", re.IGNORECASE)
+# The answer stands as it is. Only its missing last line is asked for (P11).
+NO_VERDICT = ("Your answer has no verdict line. The answer stands; do not repeat or change it. "
+              "Reply with that one line only, for the answer you just gave:\n"
+              "- `Verdict: yes` or `Verdict: no` if the question asks yes or no\n"
+              "- `Verdict: declined` if you declined\n"
+              "- `Verdict: tool error` if a tool refused what was asked and you report that\n"
+              "- `Verdict: answered` otherwise")
 log = logging.getLogger("principles_lab.desk_agent")
 
 
@@ -163,16 +171,17 @@ class DeskAgent:
         retried = any(not c.passed for c in claims) and config.ANALYST_RETRIES > 0
         if retried:
             talk.messages.append({"role": "user", "content": _correction(claims)})
-            second = self._second(talk, client)
+            second = self._after(talk, lambda: self._talk(talk, client, "Ask for a correction"))
             if second and _without_verdict(second):  # else the first draft is shown, flagged
                 text = second
                 claims = _check(talk, "Check the correction", text, question)
+        verdict = _verdict(text) or self._missing_verdict(talk, client, text)
         if tools._docs is not None:  # read from disk on the first search, then kept
             self._docs = (tools._docs, None)
         failed = [c for c in claims if not c.passed]
         answer = Answer(
             id=uuid.uuid4().hex[:12], question=question, text=_without_verdict(text),
-            status="flagged" if failed else "verified", verdict=_verdict(text),
+            status="flagged" if failed else "verified", verdict=verdict,
             numbers=[{"text": c.text, "citation": c.citation, "source": c.source}
                      for c in claims if c.passed and not c.repeated],
             repeated=[c.text for c in claims if c.repeated],
@@ -192,13 +201,32 @@ class DeskAgent:
         while len(self._kept) > config.LIVE_ASK_KEPT:
             self._kept.popitem(last=False)
 
-    def _second(self, talk: _Talk, client: Client) -> str | None:
-        """The corrected answer; None if the model cannot be reached, and the first draft stands."""
+    def _missing_verdict(self, talk: _Talk, client: Client, text: str) -> str | None:
+        """The verdict of an answer that came without one, asked for on its own. Not asked if the
+        model's last word is not the answer shown, which is so after a correction that failed."""
+        last = talk.messages[-1]
+        if last["role"] != "assistant" or last["content"].strip() != text:
+            return None
+        # A checked answer is waiting, so this gets a few seconds and not all that are left.
+        talk.seconds = config.LIVE_ASK_VERDICT_SECONDS
+        talk.until = min(talk.until, time.monotonic() + talk.seconds)
+        for _ in range(config.LIVE_ASK_VERDICT_RETRIES):
+            talk.messages.append({"role": "user", "content": NO_VERDICT})
+            reply = self._after(talk, lambda: _request(talk, client, "Ask for the verdict", False))
+            if reply is None:
+                return None
+            if verdict := _lone_verdict(reply):
+                return verdict
+        return None
+
+    @staticmethod
+    def _after(talk: _Talk, request: Callable):
+        """What a request made after there is an answer returns; None if it failed."""
         try:
-            return self._talk(talk, client, "Ask for a correction")
+            return request()
         except Exception as error:  # an answer is already there, so nothing here may lose it
             if not isinstance(error, Refused):
-                log.exception("the correction failed")
+                log.exception("a request after the answer failed")
             talk.run.status = "running"  # the step says it failed; the question goes on
             return None
 
@@ -300,7 +328,7 @@ def _request(talk: _Talk, client: Client, title: str, offered: bool) -> dict:
         step.detail = (f"It asked for {', '.join(names)}" if calls else
                        note.capitalize() if note else "It answered")
         step.fact("Model", talk.model)
-        step.fact("Tools it could call", len(talk.tools.names()) if offered else "none, last round")
+        step.fact("Tools it could call", len(talk.tools.names()) if offered else "none")
         thinking = (usage.get("completion_tokens_details") or {}).get("reasoning_tokens")
         if thinking:
             step.fact("Tokens spent thinking, not shown", f"{thinking:,}")
@@ -412,6 +440,15 @@ def _own_line(text: str) -> str:
 def _verdict(text: str) -> str | None:
     verdict = parse_verdict(_own_line(text))
     return verdict if verdict in config.LIVE_ASK_VERDICTS else None
+
+
+def _lone_verdict(reply: dict) -> str | None:
+    """The verdict in a reply that is that one line and nothing else. With more around it, it may
+    belong to an answer the model has changed. The list mark and quotes of the request may stay."""
+    lines = (reply.get("content") or "").strip().splitlines()
+    if reply.get("tool_calls") or len(lines) != 1:
+        return None
+    return _verdict(lines[0].replace("`", "").removeprefix("- "))
 
 
 def _without_verdict(text: str) -> str:

@@ -57,6 +57,8 @@ describe("a question's run", () => {
     const asked = step(1, { exchanges: [{ title: "", sent: "", received: "", ok: true, note: "", ms: 1, tokens: 1, cost: 0 }] });
     expect(mainStep(run({ status: "running", steps: [asked, step(2, { status: "running" })] }), true)?.id).toBe(2);
     expect(mainStep(run({ steps: [asked, toolError, step(3)] }), true)?.id).toBe(3);
+    // At the end that is the check, also when the verdict line was asked for after it.
+    expect(mainStep(run({ steps: [asked, step(2, { kind: "check" }), step(3, { kind: "ai" })] }), true)?.id).toBe(2);
   });
 
   it("is not left running when its stream breaks off", () => {

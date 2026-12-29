@@ -1,12 +1,12 @@
 # Retrieval evaluation
 
-16 labelled questions over 112 passages (sources `c9cc877def92b320`, model `BAAI/bge-small-en-v1.5`). Recall@4: a passage from a labelled section is in the top 4. MRR: mean of 1 / the rank of the first such passage. Labels are section-level (any passage under a labelled heading counts) and some questions share words with their headings; the set was written by the builder (set `e37b11ab6872`) ([P12](../../PRINCIPLES.md#p12-measure-the-ai-publish-the-result)).
+16 labelled questions over 112 passages (sources `b67b5ecb2ce76e36`, model `BAAI/bge-small-en-v1.5`). Recall@4: a passage from a labelled section is in the top 4. MRR: mean of 1 / the rank of the first such passage. Labels are section-level (any passage under a labelled heading counts) and some questions share words with their headings; the set was written by the builder (set `e37b11ab6872`) ([P12](../../PRINCIPLES.md#p12-measure-the-ai-publish-the-result)).
 
-**Verdict.** Fusion beat both rankings on recall@4. against meaning: recall 93.8% vs 87.5%, MRR 0.875 vs 0.806; better on 4, worse on 1, tied on 11 questions; against keyword: recall 93.8% vs 81.2%, MRR 0.875 vs 0.701; better on 6, worse on 0, tied on 10 questions. With 16 questions, one moves recall by 6.2%.
+**Verdict.** Fusion beat both rankings on recall@4. against meaning: recall 93.8% vs 87.5%, MRR 0.875 vs 0.806; better on 4, worse on 1, tied on 11 questions; against keyword: recall 93.8% vs 81.2%, MRR 0.875 vs 0.691; better on 6, worse on 0, tied on 10 questions. With 16 questions, one moves recall by 6.2%.
 
 | Ranking | Recall@4 | MRR |
 | --- | --- | --- |
-| keyword | 81.2% | 0.701 |
+| keyword | 81.2% | 0.691 |
 | meaning | 87.5% | 0.806 |
 | fused | 93.8% | 0.875 |
 
@@ -24,7 +24,7 @@
 | What kinds of mismatch with the fund administrator does the reconciliation catch? | 1 | 1 | 1 |
 | What stops the AI analyst from making up a figure? | 1 | 1 | 1 |
 | Who rates whether the analyst's answers are faithful, and how? | 3 | 1 | 1 |
-| How can someone reproduce exactly the same data later? | 2 | 5 | 1 |
+| How can someone reproduce exactly the same data later? | 3 | 5 | 1 |
 | Which data problems stop a build from going ahead? | 1 | 1 | 1 |
 | What are the known weaknesses of the free data sources used? | 5 | 4 | 1 |
 | Why is a newly launched fund left out of the portfolio at first? | 2 | 5 | 2 |
