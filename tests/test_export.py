@@ -434,3 +434,87 @@ def test_the_home_page_links_and_figures_come_from_config_and_the_run(pages):
     assert home["links"]["research_note"].startswith(config.REPO_URL)
     assert home["headline"] == ev["headline"]
     assert home["refusal_accuracy"] == ev["metrics"]["refusal_accuracy"]
+
+
+LIVE = ROOT / "evals" / "live" / "results"
+
+
+def test_the_dashboard_page_lists_every_scored_run_of_the_agent(pages):
+    d = pages["dashboard"]
+    names = {p.name for p in LIVE.glob("desk-*")}
+    assert {r["id"] for r in d["runs"]} == names  # none left out, whatever its score
+    for r in d["runs"]:
+        s = json.loads((LIVE / r["id"] / "summary.json").read_text())
+        assert (r["code"], r["sound"], r["both"], r["answers"]) == (
+            s["metrics"]["passed"], s["judge"]["sound"], s["both"]["passed"], s["judge"]["rated"])
+        assert (r["rate"], r["range"]) == (s["both"]["rate"], s["both"]["range"])
+        assert (r["started"], r["commit"], r["model"]) == tuple(
+            s["meta"][k] for k in ("started", "commit", "model"))
+        assert r["judge"] == s["judge"]["judge"]
+        assert (r["median_seconds"], r["median_cost"]) == (
+            s["metrics"]["median_seconds"], s["metrics"]["median_cost"])
+        assert r["before"] == config.DASHBOARD_RUNS[r["id"]]
+        assert r["set"] == ("later" if r["id"].startswith("desk-fresh-") else "first")
+    for which in ("first", "later"):  # oldest first within each set of questions
+        started = [r["started"] for r in d["runs"] if r["set"] == which]
+        assert started == sorted(started) and len(started) >= 2
+
+
+def test_the_dashboard_headline_gives_the_new_questions_and_the_later_run(pages):
+    d = pages["dashboard"]
+    later = [r for r in d["runs"] if r["set"] == "later"]
+    assert d["headline"]["facts"]["new"] == str(later[0]["both"])
+    assert d["headline"]["facts"]["again"] == str(later[-1]["both"])
+
+
+def test_the_reader_is_shown_beside_the_keyword_baseline(pages):
+    got = pages["dashboard"]["reader"]
+    run = json.loads((LIVE / got["id"] / "summary.json").read_text())["results"]
+    assert "held_out" in got["id"]
+    for ours, theirs in (("model", "model"), ("keyword", "keyword")):
+        want = run["readers"][theirs]["metrics"]["important_listed"]
+        assert got[ours] == {"value": want["value"], "range": [want["low"], want["high"]]}
+    assert got["headlines"] == run["labelled"]["read"]
+    kept = run["filter"]["listable"]
+    assert got["kept"] == {"value": kept["recall"],
+                           "range": [kept["recall_low"], kept["recall_high"]]}
+
+
+def test_the_mistake_shown_is_real_and_passed_the_checks_in_code(pages):
+    got = pages["dashboard"]["mistake"]
+    folder = LIVE / got["run"]
+    judge = json.loads((folder / "summary.json").read_text())["judge"]
+    found = {f["id"]: f for f in judge["found"]}
+    assert got["sentence"] == found[got["id"]]["sentence"]
+    assert got["why"] == found[got["id"]]["why"]
+    question, repeat = got["id"].rsplit(".", 1)
+    score = next(s for s in json.loads((folder / "scores.json").read_text())
+                 if (s["id"], str(s["repeat"])) == (question, repeat))
+    assert score["passed"]
+    golden = yaml.safe_load((folder / "desk_golden.yaml").read_text())
+    assert got["question"] in json.dumps(golden, ensure_ascii=False)
+
+
+@pytest.mark.parametrize("answer", ["fresh-exposure-1.2", "fresh-shocks-2.2", "nothing-9.1"])
+def test_an_answer_that_is_not_such_a_mistake_stops_the_export(monkeypatch, answer):
+    # judged sound; judged wrong but already failed by code; not in the run at all
+    monkeypatch.setattr(config, "DASHBOARD_MISTAKE", (config.DASHBOARD_MISTAKE[0], answer))
+    with pytest.raises(SystemExit, match="DASHBOARD_MISTAKE"):
+        export.dashboard(ROOT)
+
+
+def test_the_dashboard_counts_come_from_the_config_and_the_tool_registry(pages):
+    from plab.desk_tools import TOOLS
+
+    d = pages["dashboard"]
+    assert d["holdings"] == len(config.LIVE_HOLDINGS) == 36
+    assert d["invented"] == 16  # the count the dashboard itself shows
+    assert d["tools"] == len(TOOLS)
+    assert d["shock_years"] == config.LIVE_SHOCK_YEARS
+
+
+def test_a_run_with_no_note_on_what_came_before_it_stops_the_export(monkeypatch):
+    # A reader must see that a later run followed a change, so a new run needs its note.
+    monkeypatch.setattr(config, "DASHBOARD_RUNS", {})
+    with pytest.raises(SystemExit, match="DASHBOARD_RUNS"):
+        export.dashboard(ROOT)

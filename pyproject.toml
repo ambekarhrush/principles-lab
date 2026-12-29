@@ -43,6 +43,7 @@ include = ["plab*", "agent*", "mcp_server*", "evals*", "api*"]
 agent = ["system_prompt.md"]
 
 [tool.pytest.ini_options]
+pythonpath = ["."]  # tests share helpers; plain `pytest`, as CI runs it, needs this
 testpaths = ["tests"]
 addopts = "-q"
 

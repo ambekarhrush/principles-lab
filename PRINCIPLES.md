@@ -387,6 +387,12 @@ The two pages (Step D7), written before their code:
 - **The full record.** Every stage leads to the step behind it, with all its facts, checks and requests.
 - **What it cost.** The page lists every action taken since it was opened, with the model, requests, tokens and cost of each. Tokens are split as the service reports them: read again from its cache, new, spent thinking, and written as the answer. A recorded answer adds nothing, because it was paid for earlier. When a request failed, or contact was lost while one was out, its cost is not known, and the figure says so instead of showing zero.
 
+The dashboard's page on the public site (after Step D7), written before its code:
+
+- **Described, not imitated.** The public site has no server for the dashboard, so its page explains the two systems, shows one dated picture of a real answer, and says that it runs on the presenter's computer. It has no controls that look live.
+- **Every run.** The page lists each scored run of the agent, oldest first, with both question sets and their ranges, and the headline reader's held-out result beside the keyword reader it had to beat. Figures come from the committed runs (P10).
+- **A mistake is shown.** One answer that passed the checks in code and was still judged wrong is quoted, with the judge's reason. The export stops if that answer is not such a mistake.
+
 **Because.** A staged demonstration would undermine everything else here.
 
 **Code.** `plab/runlog.py`, `plab/desk.py`, `api/live.py` (Step D2: opening, editing, refreshing); `agent/desk_agent.py` (Step D5: questions); `agent/pack.py`, `api/demo.py` (Step D7: the demo pack); `web/lib/strip.ts`, `web/lib/ledger.ts` (Step D7: the strip and the costs) · **Evidence.** `tests/test_desk.py`, `tests/test_live_api.py`, `tests/test_desk_agent.py`, `tests/test_pack.py`, `web/lib/strip.test.ts`, `web/lib/ledger.test.ts`, `web/e2e/live.spec.ts` · **Status.** Tested
@@ -435,3 +441,4 @@ The two pages (Step D7), written before their code:
 | 0.36 | 2026-12-29 | P17: how the dashboard works without a connection. A recorded answer is offered only for the same question about the same screen, and carries its date. The agent gives up after 20 seconds instead of 180, and a quote or headline download after 10 seconds without a reply instead of 60 (Step D7). |
 | 0.37 | 2026-12-29 | P17: the dashboard becomes two pages, each with a short strip of its own mechanism, and a list of what every action cost. Tokens are recorded in four parts (Step D7). |
 | 0.38 | 2026-12-29 | P11 and P12, after the retest of 0.34, at Hrush's direction. The verdict line was missing from 5 of 192 answers. When it is, the model is asked once for that line alone; the system prompt, the tools and the scoring do not change. Both sets of questions are asked again, and neither is new any more. |
+| 0.39 | 2026-12-29 | P17: a page on the public site describes the live dashboard, with a dated picture, every scored run and one real mistake (after Step D7). |

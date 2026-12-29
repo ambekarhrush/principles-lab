@@ -23,21 +23,23 @@ Built by Hrush Ambekar as a public demonstration of investment analytics, system
 
 ## The live portfolio dashboard
 
-A second tool in the same repository. It ranks real headlines by their effect on a portfolio, and answers questions about that portfolio. It runs on your own computer, because it needs a server and API keys, and is not part of the public site.
+A second tool in the same repository. It ranks real headlines by their effect on a portfolio, and answers questions about that portfolio. It runs on your own computer, because it needs a server and API keys. The public site [describes it](https://ambekarhrush.github.io/principles-lab/dashboard/).
 
-![The dashboard: 36 holdings on the left, a cited answer about interest rates on the right, and the steps behind it along the bottom](docs/images/live-portfolio.png)
+![The dashboard: 36 holdings on the left, a cited answer about interest rates on the right, and the steps behind it along the bottom](web/assets/live-portfolio.png)
 
-*A real answer, asked on 29 December 2026 with prices of 24 December. The portfolio is invented and represents no real investor.*
+*A real answer, asked on 29 December 2026 with prices of 24 December. Its property loss also rests on invented terms, which the answer does not mention. The portfolio is invented and represents no real investor.*
 
 - **News ranker.** A language model reads each headline once and records which market moves, which way and how unusually. It never sees the portfolio. Code then revalues all 36 holdings and ranks the headlines. Changing a weight ranks them again with no AI call.
-- **Ask the portfolio.** An agent chooses from nine read-only tools. Code compares every number with its source, allows one correction, and flags what still does not match.
+- **Ask the portfolio.** An agent chooses from nine read-only tools. Code compares the figures with their sources, allows one correction, and flags what still does not match.
 - **Working shown.** Private holdings and derivatives show each input and whether it is real, measured or assumed. 16 of the 36 have invented terms and are marked.
+
+The agent's tests use a fixed portfolio, saved prices and invented headlines. The reader's use real ones.
 
 | Tested on | Result | 95% range |
 | --- | --- | --- |
 | Agent: 24 questions it was not tuned on, asked 3 times each | [59 of 72](evals/live/results/desk-fresh-20261228-172151-c2492d9/report.md) answers passed the checks in code and were judged sound | 71% to 92% |
 | The same questions, asked again after a later change | [56 of 72](evals/live/results/desk-fresh-20261229-122501-65619e6/report.md) | 65% to 88% |
-| Headline reader: 200 held-out headlines, labelled by AI | [93%](evals/live/results/reader-held_out-20261228-170701-6933bce/report.md) of the important ones listed, against 48% for keywords | 63% to 100% |
+| Headline reader: 200 held-out headlines, labelled by AI | [93%](evals/live/results/reader-held_out-20261228-170701-6933bce/report.md) of the important ones that passed the first filter, against 48% for keywords | 63% to 100% |
 
 The main weaknesses are answers with a right number in a wrong sentence, and a free filter that drops relevant headlines before the model reads them. Both are measured in [step 18](docs/build-journal/18-live-evaluation.md); the design is in [docs/triage](docs/triage/DESIGN.md).
 

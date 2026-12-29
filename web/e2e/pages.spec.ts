@@ -9,7 +9,7 @@ const BUDGET_MS = Number(CONFIG.match(/APP_PAGE_BUDGET_SECONDS[^=]*=\s*([\d.]+)/
 const DATA = (name: string) => JSON.parse(readFileSync(join(__dirname, "..", "public", "data", `${name}.json`), "utf8"));
 const META = DATA("overview").meta;
 
-const PAGES = ["/", "/portfolio/", "/brief/", "/construction/", "/risk/", "/regimes/", "/attribution/", "/quality/", "/ask/", "/evaluation/", "/principles/"];
+const PAGES = ["/", "/portfolio/", "/brief/", "/construction/", "/risk/", "/regimes/", "/attribution/", "/quality/", "/ask/", "/evaluation/", "/principles/", "/dashboard/"];
 
 for (const path of PAGES) {
   test.describe(path, () => {
@@ -125,4 +125,23 @@ test("every stored answer can be reached, failures included", async ({ page }) =
   await expect(page.locator(".pick.reps button").nth(rep)).toContainText("failed");
   await expect(page.locator(".chat .badges")).toContainText("Failed its evaluation checks");
   await expect(page.locator("main")).toContainText(`${ask.passed} of the ${ask.total} answers passed`);
+});
+
+test("the dashboard page lists every scored run, a real mistake, and no control that looks live", async ({ page }) => {
+  const d = DATA("dashboard");
+  await page.goto("/dashboard/");
+  const rows = page.getByRole("region", { name: "Every scored run of the agent" }).locator("tbody tr");
+  await expect(rows).toHaveCount(d.runs.length);
+  for (const [i, r] of d.runs.entries()) await expect(rows.nth(i)).toContainText(`${r.both} of ${r.answers}`);
+  for (const [i, r] of d.runs.entries()) await expect(rows.nth(i)).toContainText(r.before);
+  // On a desktop the last columns hold the headline figures, so none may be cut off.
+  if ((page.viewportSize()?.width ?? 0) >= 1000) {
+    const table = page.getByRole("region", { name: "Every scored run of the agent" });
+    expect(await table.evaluate((t) => t.scrollWidth - t.clientWidth)).toBeLessThanOrEqual(0);
+  }
+  await expect(page.locator(".mistake")).toContainText(d.mistake.sentence);
+  await expect(page.locator("main")).toContainText("not on this site");
+  await expect(page.locator("main button, main input, main textarea")).toHaveCount(0);
+  const shot = page.locator(".shot img");
+  expect(await shot.evaluate((i: HTMLImageElement) => i.complete && i.naturalWidth > 0)).toBe(true);
 });

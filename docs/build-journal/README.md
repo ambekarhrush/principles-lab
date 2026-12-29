@@ -34,6 +34,7 @@ Each entry answers the same five questions so a reader can follow the reasoning,
 | 19 | [The dashboard without a connection](19-offline-demo.md) | Built |
 | 20 | [Two pages, and the mechanism in one row](20-two-pages.md) | Built |
 | 21 | [The missing verdict line, and a second retest](21-missing-verdict.md) | Measured: the fault is fixed, the score did not improve |
+| 22 | [The dashboard on the public site](22-public-page.md) | Published |
 
 The agent harness used to build it, and a log of what the agent got wrong and how it was corrected, is in [HARNESS.md](HARNESS.md).
 

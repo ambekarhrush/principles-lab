@@ -251,6 +251,20 @@ REPORT_EXAMPLE_ID: Final[str] = "perf-drawdown"
 # run, whose first draft held a number no tool returned. The export refuses an answer that was
 # not retried, so the replay can only show a catch that happened.
 HOME_REPLAY: Final[tuple[str, int]] = ("attr-asset-2020", 2)
+# The public page about the live dashboard (P17): an answer that passed the checks in code and was
+# still judged wrong, as (run, answer). The export refuses one that is not such a mistake.
+DASHBOARD_MISTAKE: Final[tuple[str, str]] = ("desk-fresh-20261229-122501-65619e6",
+                                             "fresh-exposure-1.1")
+# What came before each scored run, shown beside it: scores after a change are not like-for-like.
+_AFTER_FIRST: Final[str] = "After a fix written from the first run"
+_AFTER_VERDICT: Final[str] = "After a repair for missing verdict lines; no question was new"
+DASHBOARD_RUNS: Final[dict[str, str]] = {
+    "desk-20261228-165147-456cb0f": "First run",
+    "desk-20261228-172252-c2492d9": _AFTER_FIRST,
+    "desk-20261229-122505-65619e6": _AFTER_VERDICT,
+    "desk-fresh-20261228-172151-c2492d9": _AFTER_FIRST + "; questions new to the agent",
+    "desk-fresh-20261229-122501-65619e6": _AFTER_VERDICT,
+}
 REPO_URL: Final[str] = "https://github.com/ambekarhrush/principles-lab"  # public repository
 ASK_MAX_CHARS: Final[int] = 500  # longest question the endpoint accepts (local `make api`)
 ASK_RATE_LIMIT: Final[int] = 10  # questions per visitor per window

@@ -5,10 +5,11 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef } from "react";
 
-/** The five sections a visitor chooses between. */
+/** The six sections a visitor chooses between. */
 export const SECTIONS: [string, string][] = [
   ["/", "Overview"],
   ["/ask", "Research agent"],
+  ["/dashboard", "Live dashboard"],
   ["/evaluation", "Evaluation"],
   ["/portfolio", "Portfolio"],
   ["/engineering", "How it's built"],

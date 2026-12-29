@@ -21,7 +21,7 @@ function Trust() {
         <span>Snapshot <code>{meta.snapshot}</code></span>
         <span>Prices to {meta.as_of}</span>
         <span>Back-test results, not live returns</span>
-        <span>Method: <code>{meta.methodology}</code> and <Link href="/principles">the twelve principles</Link></span>
+        <span>Method: <code>{meta.methodology}</code> and <Link href="/principles">the principles</Link></span>
         <span>Public data only; the reconciliation file is synthetic</span>
       </div>
     </footer>

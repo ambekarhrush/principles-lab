@@ -28,6 +28,7 @@ ROOT = Path(__file__).resolve().parents[1]
 PAGES = (
     "overview", "construction", "risk", "regimes", "attribution",
     "quality", "evaluation", "principles", "ask", "brief", "report", "engineering", "home",
+    "dashboard",
 )
 ERP, BENCH = "environment_risk_parity", "sixty_forty"
 NAMES = {  # display names, not parameters
@@ -823,6 +824,82 @@ def home(root: Path) -> dict:
     }
 
 
+def dashboard(root: Path) -> dict:
+    """The page about the live dashboard (P17): every scored run of its agent, the headline
+    reader's held-out result, and one real mistake (config DASHBOARD_MISTAKE). Copied from the
+    committed runs; the export stops if the mistake is not one that code let through."""
+    import yaml
+
+    from plab.desk_tools import TOOLS
+
+    results = root / "evals" / "live" / "results"
+    runs = []
+    for p in _runs(results):
+        if not p.name.startswith("desk-"):
+            continue
+        s = json.loads((p / "summary.json").read_text())
+        meta, m, both = s["meta"], s["metrics"], s["both"]
+        if p.name not in config.DASHBOARD_RUNS:
+            raise SystemExit(f"{p.name} has no note in DASHBOARD_RUNS on what came before it")
+        runs.append({
+            "id": p.name, "set": "later" if p.name.startswith("desk-fresh-") else "first",
+            "before": config.DASHBOARD_RUNS[p.name],
+            "started": meta["started"], "commit": meta["commit"], "model": meta["model"],
+            "questions": len(meta["questions"]), "repeats": meta["repeats"],
+            "answers": m["answers"], "code": m["passed"], "sound": s["judge"]["sound"],
+            "both": both["passed"], "rate": both["rate"], "range": both["range"],
+            "judge": s["judge"]["judge"],
+            "median_seconds": m["median_seconds"], "median_cost": m["median_cost"],
+        })
+    runs.sort(key=lambda r: (r["set"], r["started"]))
+    later = [r for r in runs if r["set"] == "later"]
+    new, again = later[0], later[-1]
+
+    held = [p for p in _runs(results) if p.name.startswith("reader-held_out-")][-1]
+    r = json.loads((held / "summary.json").read_text())["results"]
+
+    def rate(m: dict, prefix: str = "", value: str = "value") -> dict:
+        return {"value": m[value], "range": [m[f"{prefix}low"], m[f"{prefix}high"]]}
+
+    return {
+        "headline": chart(
+            f"{new['both']} of {new['answers']} answers to new questions passed both checks; "
+            f"asked again after a later change, {again['both']} of {again['answers']}",
+            new=new["both"], answers=new["answers"], again=again["both"],
+            answers_again=again["answers"]),
+        "runs": runs,
+        "reader": {
+            "id": held.name, "headlines": r["labelled"]["read"],
+            "important": r["labelled"]["important"],
+            "model": rate(r["readers"]["model"]["metrics"]["important_listed"]),
+            "keyword": rate(r["readers"]["keyword"]["metrics"]["important_listed"]),
+            "kept": rate(r["filter"]["listable"], "recall_", "recall"),
+        },
+        "mistake": _mistake(results, yaml),
+        "holdings": len(config.LIVE_HOLDINGS),
+        "classes": len({h[2] for h in config.LIVE_HOLDINGS}),
+        "invented": sum(h[4] != "market" for h in config.LIVE_HOLDINGS),
+        "tools": len(TOOLS), "shock_years": config.LIVE_SHOCK_YEARS,
+    }
+
+
+def _mistake(results: Path, yaml) -> dict:
+    name, answer = config.DASHBOARD_MISTAKE
+    folder = results / name
+    question, _, repeat = answer.rpartition(".")
+    found = next((f for f in json.loads((folder / "summary.json").read_text())["judge"]["found"]
+                  if f["id"] == answer), None)
+    passed = any(s["passed"] for s in json.loads((folder / "scores.json").read_text())
+                 if (s["id"], str(s["repeat"])) == (question, repeat))
+    if found is None or not passed:
+        raise SystemExit(f"DASHBOARD_MISTAKE {answer} is not an answer of run {name} that passed "
+                         "the checks in code and was judged wrong")
+    golden = yaml.safe_load((folder / "desk_golden.yaml").read_text())
+    asked = next(q["question"] for q in golden["questions"] if q["id"] == question)
+    return {"run": name, "id": answer, "question": asked, "verdict": found["verdict"],
+            "sentence": found["sentence"], "why": found["why"]}
+
+
 def build(root: Path = ROOT, snapshot: str | None = None) -> dict[str, dict]:
     snapshot = snapshot or find_snapshot(root)
     r = Reports(root, snapshot)
@@ -837,6 +914,7 @@ def build(root: Path = ROOT, snapshot: str | None = None) -> dict[str, dict]:
     pages["engineering"] = engineering(root)
     pages["home"] = {**home(root), "headline": pages["evaluation"]["headline"],
                      "refusal_accuracy": pages["evaluation"]["metrics"]["refusal_accuracy"]}
+    pages["dashboard"] = dashboard(root)
     meta = {"snapshot": snapshot, "as_of": as_of, "names": NAMES, "scenarios": SCENARIOS,
             "methodology": "METHODOLOGY.md"}
     out = {name: {"meta": meta, **page} for name, page in pages.items()}
