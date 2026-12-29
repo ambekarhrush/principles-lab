@@ -6,7 +6,7 @@
 
 Show the dashboard in a room with slow or no internet, without staging anything (P17).
 
-## Status: built and tried with the internet blocked, on the branch `triage`; not merged
+## Status: built and tried with the internet blocked; published 2026-12-29
 
 The rest of D7 (speed, polish, rehearsal) is still to do.
 

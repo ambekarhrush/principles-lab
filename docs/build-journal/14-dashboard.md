@@ -6,7 +6,7 @@
 
 Put the portfolio on one screen, let Hrush change it live, and show every step the system takes (P13, P17).
 
-## Status: built and tested, on the branch `triage`; not merged
+## Status: built and tested; published 2026-12-29
 
 Run `make live` once, then `make dashboard`, and open http://localhost:3000/live. It runs on the presenter's machine only. The public site's build leaves it out.
 

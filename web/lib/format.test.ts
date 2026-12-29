@@ -75,7 +75,7 @@ describe("format", () => {
   });
 
   it("writes a valuation input by its unit", () => {
-    expect(inputValue(740.23, "money")).toBe("$740.23");
+    expect(inputValue(512.34, "money")).toBe("$512.34");
     expect(inputValue(158100, "money")).toBe("$158,100");
     expect(inputValue(0.050199999999999995, "percent")).toBe("5.02%");
     expect(inputValue(-0.0031, "percent")).toBe("−0.31%");

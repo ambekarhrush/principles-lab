@@ -6,9 +6,9 @@
 
 Make it clear within 30 seconds what the dashboard does, and let its mechanism be explained in the words an AI engineer would use.
 
-## Status: built and tried with real data, on the branch `triage`; not merged
+## Status: built and tried with real data; published 2026-12-29
 
-The rehearsal and one repeat evaluation of D7 are still to do.
+The repeat evaluation is in [step 21](21-missing-verdict.md).
 
 ## What changed
 

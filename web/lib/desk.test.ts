@@ -88,7 +88,7 @@ describe("parseWeight", () => {
 describe("splitStep", () => {
   it("separates the sum from its answer", () => {
     expect(splitStep("$240,000.00 ÷ 6.00% = $4.00m")).toEqual(["$240,000.00 ÷ 6.00%", "$4.00m"]);
-    expect(splitStep("Latest close of SPY: $740.23")).toEqual(["Latest close of SPY", "$740.23"]);
+    expect(splitStep("Latest close of SPY: $512.34")).toEqual(["Latest close of SPY", "$512.34"]);
   });
   it("leaves a line without an answer whole", () => {
     expect(splitStep("the S&P 500 at 7,436.61, strike 7,000.00")).toEqual(["The S&P 500 at 7,436.61, strike 7,000.00", null]);

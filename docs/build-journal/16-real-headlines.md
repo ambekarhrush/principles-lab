@@ -6,7 +6,7 @@
 
 Replace the invented headlines with real ones. A model reads each once, code checks what it says, and the ranking from Step 15 does the rest (P14, P16, P17).
 
-## Status: built, run live and tested, on the branch `triage`; not merged
+## Status: built, run live and tested; published 2026-12-29
 
 How often the reader is right has **not** been measured. That is Step D6.
 

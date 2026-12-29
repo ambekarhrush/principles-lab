@@ -1,6 +1,6 @@
 # Live portfolio dashboard: design
 
-Status: **steps D0 to D6 are built** (the portfolio, its valuations, the dashboard with live editing, the ranking, real headlines read by a model, the agent that answers questions about the screen, and the evaluation of both models); of D7, the offline fallback is built, and the polish and rehearsal are still a plan. Branch `triage`, not merged. Every number here is an input we chose, a worked example or a target. Results are in the build journal.
+Status: **steps D0 to D6 are built** (the portfolio, its valuations, the dashboard with live editing, the ranking, real headlines read by a model, the agent that answers questions about the screen, and the evaluation of both models); of D7, the offline fallback and the two-page redesign are built. The redesign ([step 20](../build-journal/20-two-pages.md)) replaced the layout described here. Published 2026-12-29. Every number here is an input we chose, a worked example or a target. Results are in the build journal.
 
 ## 1. The idea
 

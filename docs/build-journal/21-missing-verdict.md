@@ -6,7 +6,7 @@
 
 Every answer should end with its verdict line. Repair the answers that leave it out, then ask all 64 questions again to see what changed.
 
-## Status: built and measured, on the branch `triage`; not merged
+## Status: built and measured; published 2026-12-29
 
 **The fault is fixed and the score did not improve.** No answer lacked its verdict line, against 5 of 192 before. The share of good answers stayed within its range of error.
 

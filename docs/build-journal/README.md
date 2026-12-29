@@ -25,15 +25,15 @@ Each entry answers the same five questions so a reader can follow the reasoning,
 | 10 | [Front end](10-front-end.md) | Done |
 | 11 | [Morning brief](11-morning-brief.md) | Built; the week of unattended runs has not started (no GitHub remote yet) |
 | 12 | [Document search, run 5 and the notes](12-document-search.md) | Built and evaluated (101 of 105); public since 2026-12-21 |
-| 13 | [The live portfolio and its valuations](13-live-portfolio.md) | Built on the branch `triage` |
-| 14 | [The dashboard and its mechanism panel](14-dashboard.md) | Built on the branch `triage` |
-| 15 | [Ranking the news against the portfolio](15-news-ranking.md) | Built on the branch `triage`, with invented headlines |
-| 16 | [Real headlines, read by a model](16-real-headlines.md) | Built and run live on the branch `triage`; its accuracy is measured in step 18 |
-| 17 | [The agent that answers about the portfolio on screen](17-live-agent.md) | Built and run live on the branch `triage`; its accuracy is measured in step 18 |
-| 18 | [How often the live portfolio's two models are right](18-live-evaluation.md) | Measured on the branch `triage`: 59 of 72 answers to new questions; 93% of important headlines listed |
-| 19 | [The dashboard without a connection](19-offline-demo.md) | Built on the branch `triage` |
-| 20 | [Two pages, and the mechanism in one row](20-two-pages.md) | Built on the branch `triage`; rehearsal still to do |
-| 21 | [The missing verdict line, and a second retest](21-missing-verdict.md) | Measured on the branch `triage`: the fault is fixed, the score did not improve |
+| 13 | [The live portfolio and its valuations](13-live-portfolio.md) | Built |
+| 14 | [The dashboard and its mechanism panel](14-dashboard.md) | Built |
+| 15 | [Ranking the news against the portfolio](15-news-ranking.md) | Built, with invented headlines |
+| 16 | [Real headlines, read by a model](16-real-headlines.md) | Built and run live; its accuracy is measured in step 18 |
+| 17 | [The agent that answers about the portfolio on screen](17-live-agent.md) | Built and run live; its accuracy is measured in step 18 |
+| 18 | [How often the live portfolio's two models are right](18-live-evaluation.md) | Measured: 59 of 72 answers to new questions; 93% of important headlines listed |
+| 19 | [The dashboard without a connection](19-offline-demo.md) | Built |
+| 20 | [Two pages, and the mechanism in one row](20-two-pages.md) | Built |
+| 21 | [The missing verdict line, and a second retest](21-missing-verdict.md) | Measured: the fault is fixed, the score did not improve |
 
 The agent harness used to build it, and a log of what the agent got wrong and how it was corrected, is in [HARNESS.md](HARNESS.md).
 

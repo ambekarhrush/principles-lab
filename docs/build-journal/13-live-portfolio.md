@@ -6,7 +6,7 @@
 
 Start the second part of the project: one dashboard where a portfolio, the news and the research agent share the same holdings, with the mechanism visible (`docs/triage/DESIGN.md`). This step fixes the inputs and values all 36 holdings, each showing where its number comes from (P13).
 
-## Status: built and tested, on the branch `triage`; not merged
+## Status: built and tested; published 2026-12-29
 
 There is no screen yet. The portfolio prints as a table with `make live`.
 

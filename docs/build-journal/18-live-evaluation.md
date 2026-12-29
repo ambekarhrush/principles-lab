@@ -6,7 +6,7 @@
 
 Measure the headline reader and the agent apart, publish the failures, and fix what the measurement shows (P12).
 
-## Status: measured, on the branch `triage`; not merged
+## Status: measured; published 2026-12-29
 
 ## Results
 

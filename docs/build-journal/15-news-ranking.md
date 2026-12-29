@@ -6,7 +6,7 @@
 
 Change a holding and see the news change order, with the reason for every move (P14, P15).
 
-## Status: built and tested, on the branch `triage`; not merged
+## Status: built and tested; published 2026-12-29
 
 The 16 headlines are **invented** and labelled so on screen. Their records were written by hand, by the rules a model will follow in Step D4. The prices, sizes and links are real.
 

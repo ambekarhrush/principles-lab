@@ -6,7 +6,7 @@
 
 Let Hrush ask about the portfolio on screen and get an answer where every number can be traced to the tool that produced it (P11, P17).
 
-## Status: built, tested and run live, on the branch `triage`; not merged
+## Status: built, tested and run live; published 2026-12-29
 
 How often the agent is right has **not** been measured. That is Step D6. The published score of 101 out of 105 belongs to the earlier 12-fund agent, not to this one.
 
