@@ -3,6 +3,7 @@
 import json
 
 from agent import usage
+from agent.analyst import USAGE_KEYS
 from plab import config
 
 
@@ -52,3 +53,19 @@ def test_the_check_exits_non_zero_when_anything_is_flagged(tmp_path, capsys):
     write(tmp_path, "20261202", 5000)
     assert usage.main(tmp_path) == 1
     assert "flagged" in capsys.readouterr().out
+
+
+def test_the_four_kinds_of_token_add_up_to_what_is_paid_for():
+    """The service counts thinking inside the completion, so it is taken out of the answer."""
+    bill = {"prompt_cache_hit_tokens": 4992, "prompt_cache_miss_tokens": 2507,
+            "completion_tokens": 271, "completion_tokens_details": {"reasoning_tokens": 100}}
+    assert usage.split(bill) == {"cached": 4992, "new": 2507, "thinking": 100, "answer": 171}
+    assert sum(usage.split(bill).values()) == sum(bill[k] for k in USAGE_KEYS)
+    without = {"prompt_cache_miss_tokens": 7, "completion_tokens": 3,
+               "completion_tokens_details": None}
+    assert usage.split(without) == {"cached": 0, "new": 7, "thinking": 0, "answer": 3}
+    over = {"completion_tokens": 3, "completion_tokens_details": {"reasoning_tokens": 4}}
+    assert usage.split(over) == {"cached": 0, "new": 0, "thinking": 3, "answer": 0}
+    zeros = {k: 0 for k in USAGE_KEYS}
+    assert usage.split(zeros) is None
+    assert usage.split({}) is None  # nothing was reported, which is not the same as nothing used

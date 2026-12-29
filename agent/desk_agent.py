@@ -27,6 +27,7 @@ from typing import Protocol
 
 from agent import cite, collect, llm
 from agent.analyst import USAGE_KEYS, VERDICT, parse_verdict
+from agent.usage import split
 from agent.verify import MARKER
 from plab import config, data, desk_tools
 from plab.desk import Screen
@@ -294,7 +295,7 @@ def _request(talk: _Talk, client: Client, title: str, offered: bool) -> dict:
                 "asked for tools when none were offered" if calls and not offered else
                 "" if calls or content.strip() else "empty")
         step.exchange(name, sent, _received(content, calls), not note, note, ms, tokens,
-                      llm.cost(usage))
+                      llm.cost(usage), split(usage))
         names = [(c.get("function") or {}).get("name", "?") for c in calls]
         step.detail = (f"It asked for {', '.join(names)}" if calls else
                        note.capitalize() if note else "It answered")

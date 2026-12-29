@@ -1,5 +1,5 @@
 // TEST DATA for e2e/live.spec.ts. Round, made-up figures in the shape api/live.py sends; every name
-// says "Test". The real server is not needed, and nothing here is ever shown by the app itself.
+// says "Test", except those of the steps: the strip knows a step by the name the server gives it. The real server is not needed, and nothing here is ever shown by the app itself.
 import type { Answer, AskLine } from "../lib/answer";
 import type { Item, News } from "../lib/news";
 import type { Exchange } from "../lib/exchanges";
@@ -37,8 +37,8 @@ const run = (action: string, steps: Step[], over: Partial<Run> = {}): Run =>
 
 export const OPENED: Payload = {
   run: run("Open the test portfolio", [
-    step(1, "Load test data", { kind: "data", facts: [["Test fact", "Test finding"]] }),
-    step(2, "Check the test result", { kind: "check", checks: [{ name: "Test weights add up", found: "100%", passed: true }] }),
+    step(1, "Load saved market data", { kind: "data", facts: [["Test fact", "Test finding"]] }),
+    step(2, "Check the result", { kind: "check", checks: [{ name: "Test weights add up", found: "100%", passed: true }] }),
   ], { summary: "4 test holdings" }),
   portfolio: portfolio([
     holding("alpha", "Test alpha", "Test shares", 0.5), holding("beta", "Test beta", "Test shares", 0.2),
@@ -72,6 +72,33 @@ function stream(payload: Payload): string {
     { type: "step", action, started, step: s },
   ]);
   return [...lines, { type: "done", ...payload }].map((l) => JSON.stringify(l) + "\n").join("");
+}
+
+/**
+ * A server that keeps the weights it is given, and refuses one that is already there, as the real one
+ * does. `refresh` answers with the same portfolio, `reset` with the first one.
+ */
+export function keeper() {
+  let now = OPENED.portfolio;
+  const answer = (action: string, title: string, reason = "") => stream({
+    run: run(action, [step(1, title, reason ? { kind: "check", status: "refused", detail: reason } : {})], { status: reason ? "refused" : "ok" }), portfolio: now,
+  });
+  return {
+    set(id: string, weight: number): string {
+      const old = now.rows.find((r) => r.id === id)?.weight ?? 0, cash = now.rows.at(-1)!;
+      if (weight.toFixed(4) === old.toFixed(4)) return answer("Set a test weight", "Check the edit", `Test ${id} is already at ${(weight * 100).toFixed(2)}%`);
+      const rows = now.rows.slice(0, -1).filter((r) => r.id !== id || weight).map((r) => r.id === id ? { ...r, weight, units: weight * 100, edited: true } : r);
+      if (!old) rows.push(holding(id, `Test ${id}`, "Test shares", weight));
+      now = portfolio([...rows, { ...cash, weight: cash.weight + old - weight }], { version: now.version + 1 });
+      return answer("Set a test weight", "Check the edit");
+    },
+    refresh: () => answer("Refresh prices", "Fetch quotes"),
+    reset() {
+      now = { ...OPENED.portfolio, version: now.version + 1 };
+      return answer("Reset to the starting portfolio", "Reprice the portfolio");
+    },
+    weight: (id: string) => now.rows.find((r) => r.id === id)?.weight ?? 0,
+  };
 }
 
 export const EDIT_STREAM = stream(EDITED), REFUSED_STREAM = stream(REFUSED);
@@ -129,8 +156,8 @@ const exchange = (title: string, over: Partial<Exchange> = {}): Exchange => ({
   title, sent: JSON.stringify({ headline: title }), ok: true, note: "", ms: 812, tokens: 1483, cost: 0.00021,
   received: '{"reason": "Test reason.", "quote": "headline", "severity": 2, "drivers": [{"driver": "rates", "direction": "up"}]}', ...over,
 });
-const readStep = step(2, "Read the test stories", {
-  kind: "ai", ms: 9100, detail: "8 requests", facts: [["Test model", "test-model"]], prompt: RULES,
+const readStep = step(2, "Read each new story", {
+  kind: "ai", ms: 9100, detail: "8 requests", facts: [["Model", "test-model, thinking on"]], prompt: RULES,
   exchanges: [
     exchange("Test headline five"), exchange(HOSTILE),
     exchange("Test headline six", { ok: false, note: "the quote is not in the headline", received: "Sorry, <b>no</b> record.", cost: 0.00002 }),
@@ -139,7 +166,7 @@ const readStep = step(2, "Read the test stories", {
   ],
 });
 const LIVE: Payload = {
-  run: run("Refresh the test news", [step(1, "Fetch test files", { kind: "data" }), readStep, step(3, "Rank the test headlines")],
+  run: run("Refresh the test news", [step(1, "Fetch the headlines", { kind: "data" }), readStep, step(3, "Rank the headlines")],
     { summary: "3 test headlines ranked", ms: 9200, ai_calls: 8 }),
   portfolio: OPENED.portfolio,
   news: {
@@ -155,7 +182,7 @@ const LIVE: Payload = {
 };
 export const LIVE_NEWS_STREAM = stream(LIVE);
 export const REFUSED_NEWS_STREAM = stream({
-  ...OPENED_NEWS, run: run("Refresh the test news", [step(1, "Fetch test files", { kind: "data", status: "refused", detail: NEWS_REASON })], { status: "refused" }),
+  ...OPENED_NEWS, run: run("Refresh the test news", [step(1, "Fetch the headlines", { kind: "data", status: "refused", detail: NEWS_REASON })], { status: "refused" }),
 });
 
 /** Real headlines without any of the newer fields, as an older server would send them. */
@@ -178,7 +205,7 @@ export const TOOL_ERROR = "no test holding is called gamma";
 export const ANSWER_TEXT = "The largest holding is **Test alpha**, at 50.00% [T1].\n\n- Test beta is 20.00% [T1]\n- <img src=x onerror=alert(1)> [a link](javascript:alert(1))";
 
 const request = (title: string, sent: string, received: string): Step => step(0, "", {
-  kind: "ai", ms: 1200, prompt: "# Test instructions", exchanges: [exchange(title, { sent, received, tokens: 900, cost: 0.0004 })],
+  kind: "ai", ms: 1200, facts: [["Model", "test-model"]], prompt: "# Test instructions", exchanges: [exchange(title, { sent, received, tokens: 900, cost: 0.0004, split: { cached: 600, new: 200, thinking: 40, answer: 60 } })],
 });
 const passes = [{ name: "50.00% = Test alpha, weight [T1]", found: "the tool gave 0.5", passed: true },
   { name: "20.00% = Test beta, weight [T1]", found: "the tool gave 0.2", passed: true }];

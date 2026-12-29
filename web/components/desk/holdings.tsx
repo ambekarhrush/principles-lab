@@ -1,5 +1,5 @@
 "use client";
-// The one table. Rows are ordinary table rows; the holding's name and its weight are the buttons.
+// The one table, on both pages. The holding's name opens how it is valued, its weight a slider.
 // Only the selected row's buttons are in the Tab order, so Tab leaves the table in two presses and
 // the arrow keys move between rows.
 import { Fragment, useEffect, useRef, useState } from "react";
@@ -14,13 +14,14 @@ import { WeightEditor } from "./weight-editor";
 const COLUMNS: [key: SortKey, name: string, className: string, help?: string][] = [
   ["name", "Holding", ""],
   ["asset_class", "Class", "class"],
-  ["weight", "Weight", "num"],
-  ["value", "Value", "num"],
+  ["value", "Value", "num value"],
   ["day_return", "Day change", "num", "Change since the previous close"],
-  ["method", "How it is valued", "method"],
+  ["weight", "Weight", "num"],
 ];
 
 const nameButton = (id: string) => document.getElementById(`holding-${id}`);
+/** The change the demo makes (DEMO_EDIT in plab/config.py): a hedge, so it turns the news around. */
+const TRY = { id: "sp500_put", weight: 0.015 };
 
 interface Props {
   portfolio: Portfolio;
@@ -41,14 +42,18 @@ interface Props {
   edit: (id: string) => void;
   stopEditing: () => void;
   setWeight: (id: string, weight: number, where?: string) => Promise<boolean>;
+  /** Take back the last change; null when there is none. */
+  undo: (() => void) | null;
   refusal: Refusal | null;
   busy: boolean;
 }
 
 export function Holdings(props: Props) {
-  const { portfolio, before, filter, selected, current, effects, select, move, editing, edit, stopEditing, setWeight, refusal, busy } = props;
+  const { portfolio, before, filter, selected, current, effects, select, move, editing, edit, stopEditing, setWeight, undo, refusal, busy } = props;
   const [sort, setSort] = useState<Sort | null>(null);
   const rows = sortRows(props.rows, sort);
+  const cash = portfolio.rows.find((r) => r.cash)?.weight ?? 0, top = Math.max(...portfolio.rows.map((r) => r.weight));
+  const offer = portfolio.rows.find((r) => r.id === TRY.id && Math.abs(r.weight - TRY.weight) > 0.00005);
 
   // A row to focus once it is on screen: a holding just added has no row until the next render.
   const focusNext = useRef<string | null>(null);
@@ -76,10 +81,9 @@ export function Holdings(props: Props) {
     }
   }
 
-  async function apply(id: string, weight: number) {
-    if (!(await setWeight(id, weight))) return; // refused: the box stays open, with the reason
+  function close(id: string) {
     stopEditing();
-    if (weight) focusNext.current = id; // at zero the holding is gone, and so is its row
+    focusNext.current = id;
   }
 
   async function add(id: string, weight: number) {
@@ -98,8 +102,13 @@ export function Holdings(props: Props) {
         <h2 id="holdings">Holdings<small>{filter ? `${rows.length} of ${portfolio.rows.length}` : portfolio.rows.length}</small></h2>
         {filter ? <button className="chip" onClick={props.clearFilter}>{filter} only <span aria-hidden="true">✕</span><span className="sr">, show all</span></button> : null}
         <p className="keys">{effects ? `${plural(effects.size, "holding")} affected by this headline` : "Click a weight to change it"}</p>
-        <AddHolding available={portfolio.available} add={add} busy={busy}
-          refused={refusal?.where === ADD ? refusal.reason : null} />
+        <div className="buttons">
+          {offer ? (
+            <button className="btn small" aria-disabled={busy} onClick={() => { if (!busy) { props.clearFilter(); edit(offer.id); void setWeight(offer.id, TRY.weight); } }}>
+              Try: {offer.name} to {pct(TRY.weight, 2)}</button>
+          ) : null}
+          <button className={undo ? "btn small" : "btn small spent"} aria-disabled={busy || !undo} onClick={() => { if (!busy) undo?.(); }}>Undo<span className="sr"> the last change</span></button>
+        </div>
       </header>
       <div className="scroller" onKeyDown={onKeyDown}>
         <table>
@@ -124,7 +133,11 @@ export function Holdings(props: Props) {
               const effect = effects?.get(r.id);
               return (
                 <Fragment key={r.id}>
-                  <tr className={on ? "on" : undefined} data-edited={r.edited || undefined} data-hit={effect !== undefined || undefined} onClick={() => select(r.id)}>
+                  {editing === r.id ? (
+                    <tr className="editing"><td colSpan={COLUMNS.length}>
+                      <WeightEditor holding={r} cash={cash} apply={(w) => setWeight(r.id, w)} refused={refusal?.where === r.id} busy={busy} done={() => close(r.id)} />
+                    </td></tr>
+                  ) : <tr className={on ? "on" : undefined} data-edited={r.edited || undefined} data-hit={effect !== undefined || undefined} onClick={() => select(r.id)}>
                     <th scope="row">
                       <button id={`holding-${r.id}`} className="name" tabIndex={tab} aria-current={on || undefined}>{r.name}</button>
                       {r.terms === "invented" ? <span className="tag" title="A private holding or contract whose terms were made up for this model">invented</span> : null}
@@ -132,21 +145,17 @@ export function Holdings(props: Props) {
                       {r.edited ? <span className="tag changed">{editNote(r, before)}</span> : null}
                     </th>
                     <td className="class">{r.asset_class}</td>
+                    <td className="num value">{dollars(r.value)}</td>
+                    <td className="num"><Change by={r.day_change}>{signedPct(r.day_return, 2)}</Change></td>
                     <td className="num weight">
-                      {editing === r.id ? (
-                        <WeightEditor holding={r} apply={(w) => apply(r.id, w)} refused={refusal?.where === r.id}
-                          cancel={() => { stopEditing(); nameButton(r.id)?.focus(); }} />
-                      ) : r.cash ? pct(r.weight, 2) : (
-                        <button tabIndex={tab} aria-disabled={busy} title="Edit this weight"
+                      {r.cash ? <Weight of={r} top={top} /> : (
+                        <button tabIndex={tab} aria-disabled={busy} title="Change this weight"
                           onClick={(e) => { e.stopPropagation(); edit(r.id); }}>
-                          {pct(r.weight, 2)}<span className="sr">, edit the weight of {r.name}</span>
+                          <Weight of={r} top={top} /><span className="sr">, change the weight of {r.name}</span>
                         </button>
                       )}
                     </td>
-                    <td className="num">{dollars(r.value)}</td>
-                    <td className="num"><Change by={r.day_change}>{signedPct(r.day_return, 2)}</Change></td>
-                    <td className="method" title={r.method}>{r.method}</td>
-                  </tr>
+                  </tr>}
                   {refusal?.where === r.id ? (
                     <tr className="refused">
                       <td colSpan={COLUMNS.length} id={`refused-${r.id}`}>
@@ -163,9 +172,15 @@ export function Holdings(props: Props) {
       <p className="under">
         <span>{plural(portfolio.rows.filter((r) => r.terms === "invented").length, "holding")} marked <span className="tag">invented</span> have made-up terms, priced with real market data.</span>
       </p>
+      <AddHolding available={portfolio.available} add={add} busy={busy} refused={refusal?.where === ADD ? refusal.reason : null} />
     </section>
   );
 }
+
+/** The weight, and a bar to compare it with the largest. */
+const Weight = ({ of: r, top }: { of: Holding; top: number }) => (
+  <><span className="size" aria-hidden="true"><i style={{ width: `${Math.max(0, r.weight / top) * 100}%` }} /></span>{pct(r.weight, 2)}</>
+);
 
 /** How an edited row, or the cash that paid for it, is marked. The last edit shows the old weight,
     which is the server's own figure from before it. */

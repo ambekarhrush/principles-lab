@@ -1,6 +1,6 @@
 "use client";
-// The mechanism panel: one run, exactly as the server recorded it (plab/runlog.py). It is the run
-// that began last, or the one behind an answer the reader asked about.
+// One run, exactly as the server recorded it (plab/runlog.py): every step with its facts, checks
+// and requests. It opens over the page, from a stage of the strip or from an answer.
 import { useEffect, useRef, useState } from "react";
 import { mainStep, reasonOf, stoppedStep, type Run, type Step } from "@/lib/desk";
 import { duration, moment, plural } from "@/lib/format";
@@ -16,11 +16,11 @@ interface Props {
   question: boolean;
   /** The step to open, or null for the one that matters most. */
   first: number | null;
+  close: () => void;
 }
 
-export function Mechanism({ run, question, first }: Props) {
-  // Until a step is clicked, the panel opens the one that matters: what stopped the run, or its
-  // last step. The parent gives each run a new key, so a choice does not carry over to the next.
+export function Mechanism({ run, question, first, close }: Props) {
+  // Until a step is clicked, the one that matters is open: what stopped the run, or its last step.
   const [chosen, setChosen] = useState<number | null>(first);
   const open = run.steps.find((s) => s.id === chosen) ?? mainStep(run, question);
   const reason = reasonOf(run);
@@ -39,9 +39,12 @@ export function Mechanism({ run, question, first }: Props) {
   }, [open?.id]);
 
   return (
-    <section className="mechanism" data-question={question || undefined} aria-labelledby="mechanism">
+    <div className="steps" data-question={question || undefined}>
       <header>
-        <h2 id="mechanism">Mechanism<small>What the system did, step by step</small></h2>
+        <div className="top">
+          <h2 id="record">What the system did, step by step</h2>
+          <button className="btn small" onClick={close}>Close</button>
+        </div>
         <p className="action">
           <StatusMark status={run.status} word />
           <b>{run.action}</b>
@@ -75,7 +78,7 @@ export function Mechanism({ run, question, first }: Props) {
         </div>
       ) : reason ? <p className="quiet"><b>Why it stopped:</b> {reason}</p> : <p className="quiet">This run needed no steps.</p>}
       {open?.exchanges?.length && request !== null ? <ExchangeDialog step={open} question={question} first={request} closed={() => setRequest(null)} /> : null}
-    </section>
+    </div>
   );
 }
 

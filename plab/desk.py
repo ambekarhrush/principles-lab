@@ -506,5 +506,7 @@ class Desk:
             "inputs": [asdict(i) | {"as_of": str(i.as_of) if i.as_of else None}
                        for i in v.inputs],
             "steps": list(r.steps), "cash": r.id == CASH,
-            "edited": r.units != self.start.get(r.id),
+            # By value: an edit and its undo can leave a hair of a unit, which is not a change.
+            "edited": abs((r.units - self.start.get(r.id, 0.0)) * v.amount)
+                      > config.LIVE_BOOK_TOLERANCE,
         }

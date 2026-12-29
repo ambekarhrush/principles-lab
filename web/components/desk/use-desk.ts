@@ -21,15 +21,18 @@ export function useDesk(begin: Runs["begin"]) {
   const [refusal, setRefusal] = useState<Refusal | null>(null);
   const [trouble, setTrouble] = useState<Trouble | null>(null);
   const [busy, setBusy] = useState<string | null>(null); // where the running action was started
-  // State only changes at the next render, so a fast double click needs a flag that changes now.
-  const running = useRef(false);
+  const [undo, setUndo] = useState<{ id: string; weight: number }[]>([]); // the weight before each change, latest last
+  // State only changes at the next render, so a fast double click needs a flag that changes now. For the
+  // same reason an edit reads the weights it replaces here: several can follow from one press.
+  const running = useRef(false), current = useRef<Portfolio | null>(null);
 
   const load = useCallback(async () => {
     try {
       const { run, portfolio, news }: Payload = await (await open("/live")).json();
-      setPortfolio(portfolio);
+      setPortfolio(current.current = portfolio);
+      setUndo([]); // another server may have answered, with a portfolio of its own
       setNews(news ?? null);
-      begin(false).record(run);
+      begin({ opened: true }).record(run);
       setEnded(run);
       setBefore(null);
       setTrouble(null);
@@ -40,42 +43,62 @@ export function useDesk(begin: Runs["begin"]) {
 
   useEffect(() => {
     // The first state change comes after the server answers, not during this effect.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
     void load();
   }, [load]);
 
-  /** Run one action and show each step as its line arrives. True if the server carried it out. */
-  async function act(path: string, where: string, body?: object): Promise<boolean> {
-    if (running.current) return false;
+  /** Run one action and show each step as its line arrives. How it ended; null if that is not known. */
+  async function act(path: string, where: string, body?: object): Promise<Run["status"] | null> {
+    if (running.current) return null;
+    const was = current.current;
     running.current = true;
     setBusy(where);
     setRefusal(null);
     setEnded(null);
     try {
-      const done = await follow<Done>(path, body, begin(false).record);
+      const done = await follow<Done>(path, body, begin().record);
       setEnded(done.run);
-      setPortfolio(done.portfolio);
+      setPortfolio(current.current = done.portfolio);
       setNews(done.news ?? null);
       setTrouble(null);
-      if (done.run.status === "ok") setBefore(body ? portfolio : null);
+      if (done.run.status === "ok") setBefore(body ? was : null);
       const reason = reasonOf(done.run);
       if (reason) setRefusal({ where, reason });
-      return done.run.status === "ok";
+      return done.run.status;
     } catch (error) {
       setTrouble(troubleOf(error));
-      return false;
+      return null;
     } finally {
       running.current = false;
       setBusy(null);
     }
   }
 
+  async function setWeight(id: string, weight: number, where = id): Promise<boolean> {
+    const old = current.current?.rows.find((r) => r.id === id)?.weight ?? 0; // not held yet: back to nothing
+    const done = await act("/live/weight", where, { holding: id, weight }) === "ok";
+    // A contract worth less than nothing cannot be bought back by weight, so there is no way back past it.
+    if (done) setUndo((all) => old < 0 ? [] : [...all, { id, weight: old }]);
+    return done;
+  }
+  /** Put the last changed weight back. One the server refuses is dropped, so it cannot block the rest. */
+  async function takeBack() {
+    const { id, weight } = undo.at(-1)!;
+    const how = await act("/live/weight", TOOLBAR, { holding: id, weight });
+    if (how === "ok" || how === "refused") setUndo((all) => all.slice(0, -1));
+  }
+  /** New prices or a reset: the old weights belong to a portfolio that is gone, if anything changed. */
+  async function startAgain(path: string) {
+    const version = current.current?.version;
+    await act(path, TOOLBAR);
+    if (current.current?.version !== version) setUndo([]);
+  }
+
   return {
     portfolio, before, news, ended, refusal, trouble, busy, load,
     clearRefusal: () => setRefusal(null),
-    setWeight: (holding: string, weight: number, where = holding) => act("/live/weight", where, { holding, weight }),
-    refresh: () => act("/live/refresh", TOOLBAR),
+    setWeight, undo: undo.length ? takeBack : null,
+    refresh: () => startAgain("/live/refresh"),
     refreshNews: () => act("/live/news", NEWS),
-    reset: () => act("/live/reset", TOOLBAR),
+    reset: () => startAgain("/live/reset"),
   };
 }

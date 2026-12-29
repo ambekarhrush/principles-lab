@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { affecting, age, alsoIn, countsWords, fine, movement, moveSize, offsets, shortAge, shortDollars, shortShare, sides, strongestFirst, reasonMoved, quoted, webLink, type Item, type Move } from "./news";
+import { affecting, age, alsoIn, countsWords, fine, movement, moveSize, offsets, shortAge, shortDollars, shortShare, sides, strongestFirst, reasonMoved, quoted, webLink, newsBadge, withArticles, type Item, type Move } from "./news";
 
 const item = (over: Partial<Item>): Item => ({ id: "a", rank: 1, previous_rank: null, effects: [], ...over }) as Item;
 
@@ -109,5 +109,30 @@ describe("figures", () => {
   it("writes an age in one unit", () => {
     expect([0.4, 1, 8.2, 30, 50].map(age)).toEqual(["24 min", "1 hour", "8 hours", "30 hours", "2 days"]);
     expect([0.4, 1, 8.2, 50].map(shortAge)).toEqual(["24 min", "1h", "8h", "2d"]);
+  });
+});
+
+describe("newsBadge", () => {
+  const list = (...previous: (number | null)[]) => previous.map((previous_rank, i) => item({ rank: i + 1, previous_rank }));
+  it("counts what moved, and otherwise says how many are listed out of how many", () => {
+    expect(newsBadge({ items: list(2, 1, 3) })).toBe("2 headlines moved");
+    expect(newsBadge({ items: list(2) })).toBe("1 headline moved");
+    expect(newsBadge({ items: list(1, null) })).toBe("2 headlines");
+    expect(newsBadge({ items: list(1, 2), counts: { read: 628, no_effect: 565, set_aside: 0, listed: 2 } })).toBe("top 2 of 63");
+    expect(newsBadge({ items: list(1, 2), counts: { read: 5, no_effect: 2, set_aside: 1, listed: 2 } })).toBe("2 headlines");
+  });
+});
+
+describe("withArticles", () => {
+  const items = [{ headline: "Gold falls", url: "https://a.example/1" }, { headline: "Gold falls again", url: "https://a.example/2" }, { headline: "Bad", url: "javascript:alert(1)" }];
+  it("links a headline that is repeated word for word, and the longer of two that begin alike", () => {
+    expect(withArticles('Why is "Gold falls again" above Gold falls?', items)).toEqual([
+      { text: 'Why is "' }, { text: "Gold falls again", href: "https://a.example/2" }, { text: '" above ' }, { text: "Gold falls", href: "https://a.example/1" }, { text: "?" },
+    ]);
+  });
+  it("leaves everything else as it is, also a headline whose link is not a web address", () => {
+    expect(withArticles("Bad [x](https://evil.example)", items)).toEqual([{ text: "Bad [x](https://evil.example)" }]);
+    expect(withArticles("", items)).toEqual([{ text: "" }]);
+    expect(withArticles("Gold falls", items)).toEqual([{ text: "Gold falls", href: "https://a.example/1" }]);
   });
 });

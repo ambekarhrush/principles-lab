@@ -1,10 +1,12 @@
 "use client";
-// "Ask the portfolio": the column on the left. It holds what is being typed and whether it is
-// folded away; the questions and answers are in use-ask.ts.
+// "Ask the portfolio": the chat. It holds what is being typed; the questions and answers are in
+// use-ask.ts, so they are still there after a look at the news.
 import { useEffect, useRef, useState } from "react";
 import { MAX_QUESTION, checkWords } from "@/lib/answer";
 import { answerBlocks } from "@/lib/answer-text";
+import type { Item } from "@/lib/news";
 import { Entry } from "./answer";
+import { seen } from "./use-runs";
 import type { Asked, useAsk } from "./use-ask";
 import type { Runs } from "./use-runs";
 
@@ -12,35 +14,37 @@ const LAST_CHANGE = "What did my last change do?";
 const STARTERS = ["What are the three largest holdings?", "Which holdings are valued on invented terms?"];
 const ABOUT_NEWS = ["Why is the top story first?", "What would a sharp rise in interest rates do to the portfolio?"];
 
+export const QUESTION = "question";
+/** What "Ask why" beside a headline asks. A long headline is cut to what a question may hold. */
+export const whyRanked = ({ rank, headline }: Item) => `Why is this headline ranked ${rank}: "${headline.slice(0, MAX_QUESTION - 60)}"?`;
+
 interface Props {
   agent: ReturnType<typeof useAsk>;
   runs: Runs["runs"];
   version: number;
   newsAsOf: string | undefined;
+  /** The listed headlines, to link the ones that are named. */
+  items: Item[];
   /** The last action was an edit, so there is a change to ask about. */
   edited: boolean;
+  /** This page is on screen. Hidden, it keeps the answers and what is half typed. */
+  shown: boolean;
+  /** Something is open on top, so this cannot be seen or reached. */
+  covered: boolean;
   open: (run: number, step: number | null) => void;
 }
 
-export function Agent({ agent, runs, version, newsAsOf, edited, open }: Props) {
+export function Agent({ agent, runs, version, newsAsOf, items, edited, shown, covered, open }: Props) {
   const { asked, busy } = agent;
-  const [folded, setFolded] = useState(false);
   const [text, setText] = useState("");
-  const box = useRef<HTMLTextAreaElement>(null), bar = useRef<HTMLButtonElement>(null), log = useRef<HTMLDivElement>(null);
+  const box = useRef<HTMLTextAreaElement>(null), log = useRef<HTMLDivElement>(null);
 
-  // Folding hides the button that was pressed, so the focus goes to what took its place.
-  const was = useRef(folded);
-  useEffect(() => {
-    if (was.current !== folded) (folded ? bar : box).current?.focus();
-    was.current = folded;
-  }, [folded]);
-
-  // The newest question goes to the top of the column, so its answer is read from the start.
+  // The newest question goes to the top of the chat, so its answer is read from the start.
   const last = asked.at(-1), settled = !!(last?.answer || last?.problem);
   useEffect(() => {
     const newest = log.current?.querySelector<HTMLElement>(".entries > li:last-child");
     if (newest) log.current!.scrollTop = newest.offsetTop;
-  }, [last?.key, settled]);
+  }, [last?.key, settled, shown]);
 
   function ask(question: string, instead?: number) {
     if (busy) return;
@@ -59,52 +63,44 @@ export function Agent({ agent, runs, version, newsAsOf, edited, open }: Props) {
   const offers = asked.length ? change : [...change, ...STARTERS, ...(newsAsOf ? ABOUT_NEWS : [])];
 
   return (
-    <section className="agent" aria-labelledby="agent" data-folded={folded || undefined}>
-      {folded ? (
-        <button ref={bar} className="bar-open" aria-expanded={false} onClick={() => setFolded(false)}>
-          Ask the portfolio{busy ? <small>Answering</small> : null}
-        </button>
-      ) : null}
-      <div className="column" hidden={folded}>
+    <section className="agent" aria-labelledby="agent" hidden={!shown} data-covered={covered || undefined} data-empty={!asked.length || undefined}>
+      {asked.length ? (
         <header>
           <h2 id="agent">Ask the portfolio</h2>
-          <div className="buttons">
-            {asked.length ? <button className="btn small" aria-disabled={busy} onClick={() => { if (!busy) { agent.clear(); box.current?.focus(); } }}>Clear</button> : null}
-            <button className="btn small" aria-expanded={true} onClick={() => setFolded(true)}>Hide<span className="sr"> this column</span></button>
-          </div>
+          <button className="btn small" aria-disabled={busy} onClick={() => { if (!busy) { agent.clear(); box.current?.focus(); } }}>Clear</button>
         </header>
-        <div ref={log} className="log" role="region" aria-label="Questions and answers" tabIndex={0}>
-          {asked.length ? (
-            <ol className="entries">
-              {asked.map((a) => (
-                <Entry key={a.key} asked={a} run={runs[a.key]?.run} version={version} newsAsOf={newsAsOf} busy={busy}
-                  ask={ask} replay={agent.replay} open={(step) => open(a.key, step)} />
-              ))}
-            </ol>
-          ) : (
-            <p className="soft">A model answers from this portfolio&apos;s own figures and names the source of each. Code then checks the numbers. It gives no investment advice.</p>
-          )}
-          {offers.length ? (
-            <ul className="offers" aria-label="Questions to try">
-              {offers.map((q) => <li key={q}><button aria-disabled={busy} onClick={() => ask(q)}>{q}</button></li>)}
-            </ul>
-          ) : null}
-        </div>
-        <form onSubmit={(e) => { e.preventDefault(); send(); }}>
-          <textarea ref={box} rows={2} maxLength={MAX_QUESTION} value={text} aria-label="Your question" aria-describedby="ask-keys"
-            placeholder="Ask about a holding, a headline or a change" onChange={(e) => setText(e.target.value)}
-            onKeyDown={(e) => {
-              // Enter that picks a word from an input method's list must not send.
-              if (e.key !== "Enter" || e.shiftKey || e.nativeEvent.isComposing) return;
-              e.preventDefault();
-              send();
-            }} />
-          <p className="quiet" id="ask-keys">
-            {text.length > MAX_QUESTION - 100 ? `${text.length} of ${MAX_QUESTION} characters` : "Shift+Enter for a new line"}
-          </p>
-          <button className="btn small main" aria-disabled={busy || !text.trim()}>{busy ? "Answering" : "Ask"}</button>
-        </form>
+      ) : null}
+      <div ref={log} className="log" role="region" aria-label="Questions and answers" tabIndex={0}>
+        {asked.length ? (
+          <ol className="entries">
+            {asked.map((a) => (
+              <Entry key={a.key} asked={a} run={runs[a.key] && seen(runs[a.key])} version={version} newsAsOf={newsAsOf} items={items} busy={busy}
+                ask={ask} replay={agent.replay} open={(step) => open(a.key, step)} />
+            ))}
+          </ol>
+        ) : (
+          <><h2 id="agent">Ask the portfolio</h2><p className="soft">A model answers from this portfolio&apos;s own figures and names the source of each. Code then checks the numbers. It gives no investment advice.</p></>
+        )}
+        {offers.length ? (
+          <ul className="offers" aria-label="Questions to try">
+            {offers.map((q) => <li key={q}><button aria-disabled={busy} onClick={() => ask(q)}>{q}</button></li>)}
+          </ul>
+        ) : null}
       </div>
+      <form onSubmit={(e) => { e.preventDefault(); send(); }}>
+        <textarea ref={box} id={QUESTION} rows={2} maxLength={MAX_QUESTION} value={text} aria-label="Your question" aria-describedby="ask-keys"
+          placeholder="Ask about a holding, a headline or a change" onChange={(e) => setText(e.target.value)}
+          onKeyDown={(e) => {
+            // Enter that picks a word from an input method's list must not send.
+            if (e.key !== "Enter" || e.shiftKey || e.nativeEvent.isComposing) return;
+            e.preventDefault();
+            send();
+          }} />
+        <p className="quiet" id="ask-keys">
+          {text.length > MAX_QUESTION - 100 ? `${text.length} of ${MAX_QUESTION} characters` : "Shift+Enter for a new line"}
+        </p>
+        <button className="btn main" aria-disabled={busy || !text.trim()}>{busy ? "Answering" : "Ask"}</button>
+      </form>
       <p className="sr" role="status">{last ? spoken(last) : ""}</p>
     </section>
   );

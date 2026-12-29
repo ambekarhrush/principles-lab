@@ -14,7 +14,7 @@ import pytest
 from agent import desk_agent, llm, pack
 from api import demo
 from api import live as live_api
-from plab import config, data, market, news, retrieval
+from plab import config, data, desk_tools, market, news, retrieval
 from plab.runlog import Refused
 from tests.test_collect import NOW, STAMPS, Reads, Source, refresh, story
 from tests.test_desk import make_shocks, make_tables
@@ -332,3 +332,16 @@ def test_the_page_offers_the_questions_that_are_recorded():
     page = (data.DATA_DIR.parent / "web/components/desk/agent.tsx").read_text()
     for question in {*OPENING, *EDITED}:
         assert f'"{question}"' in page
+
+
+def test_what_the_page_says_about_the_system_matches_the_code():
+    web = data.DATA_DIR.parent / "web"
+    strip = (web / "lib/strip.ts").read_text()
+    assert len(desk_tools.TOOLS) == 9
+    for said in ("a list of nine tools", "nine, read-only", "Nine read-only tools"):
+        assert said in strip
+    readers = re.findall(r"Up to (\d+) headlines are read at once", strip)
+    assert readers == [str(config.READ_WORKERS)]
+    holding, weight = config.DEMO_EDIT
+    offered = f'const TRY = {{ id: "{holding}", weight: {weight} }};'
+    assert offered in (web / "components/desk/holdings.tsx").read_text()

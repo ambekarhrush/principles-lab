@@ -379,9 +379,15 @@ The demo without a connection (Step D7), written before its code:
 - **Starting again.** In the demo, Reset returns to the screen as it opened, with no last change, so a rehearsal does not use the recorded answers up.
 - **Waiting.** No request to the model is sent, or waited for, once a question has taken `LIVE_ASK_SECONDS`. The slowest of the 312 answers in the evaluation took 8.5 seconds.
 
+The two pages (Step D7), written before their code:
+
+- **The strip.** Each page names the stages of its own system in a row: the agent's on one, the news workflow's on the other. A stage gets a time, a count or a result only from a step the server recorded, and is lit as running only while that step runs. Stages the last action did not use are dimmed; opening the page dims none. Nothing is played back for effect: an edit takes a few milliseconds, and looks like it.
+- **The full record.** Every stage leads to the step behind it, with all its facts, checks and requests.
+- **What it cost.** The page lists every action taken since it was opened, with the model, requests, tokens and cost of each. Tokens are split as the service reports them: read again from its cache, new, spent thinking, and written as the answer. A recorded answer adds nothing, because it was paid for earlier. When a request failed, or contact was lost while one was out, its cost is not known, and the figure says so instead of showing zero.
+
 **Because.** A staged demonstration would undermine everything else here.
 
-**Code.** `plab/runlog.py`, `plab/desk.py`, `api/live.py` (Step D2: opening, editing, refreshing); `agent/desk_agent.py` (Step D5: questions); `agent/pack.py`, `api/demo.py` (Step D7: the demo pack) · **Evidence.** `tests/test_desk.py`, `tests/test_live_api.py`, `tests/test_desk_agent.py`, `tests/test_pack.py` · **Status.** Tested
+**Code.** `plab/runlog.py`, `plab/desk.py`, `api/live.py` (Step D2: opening, editing, refreshing); `agent/desk_agent.py` (Step D5: questions); `agent/pack.py`, `api/demo.py` (Step D7: the demo pack); `web/lib/strip.ts`, `web/lib/ledger.ts` (Step D7: the strip and the costs) · **Evidence.** `tests/test_desk.py`, `tests/test_live_api.py`, `tests/test_desk_agent.py`, `tests/test_pack.py`, `web/lib/strip.test.ts`, `web/lib/ledger.test.ts`, `web/e2e/live.spec.ts` · **Status.** Tested
 
 ---
 
@@ -425,3 +431,4 @@ The demo without a connection (Step D7), written before its code:
 | 0.34 | 2026-12-28 | P11 and P12, after the agent's first run (80 of 120 answers passed by code and were judged sound) and a code review: the tools say what each total and count covers, the agent may compare or give a cause only if a result shows it, and when two holdings share an amount, the number check goes by the one named last before the figure. The set is asked again, with 24 new questions written blind. |
 | 0.35 | 2026-12-28 | P13, after a code review: dividends of listed holdings are put back into the holding, as the private holdings' index returns already assumed; the day change compares with the levels in use at the close before, so that a rate published late counts on the day it arrives and the daily changes add up to the change in the total. No figure on the prices of 2026-12-24 changes. |
 | 0.36 | 2026-12-29 | P17: how the dashboard works without a connection. A recorded answer is offered only for the same question about the same screen, and carries its date. The agent gives up after 20 seconds instead of 180, and a quote or headline download after 10 seconds without a reply instead of 60 (Step D7). |
+| 0.37 | 2026-12-29 | P17: the dashboard becomes two pages, each with a short strip of its own mechanism, and a list of what every action cost. Tokens are recorded in four parts (Step D7). |

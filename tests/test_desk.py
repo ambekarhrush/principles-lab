@@ -197,8 +197,8 @@ def test_an_edit_records_the_steps_that_ran_and_no_ai(d):
 
 def test_a_failed_check_keeps_the_old_portfolio(d, monkeypatch):
     before = d.view()
-    monkeypatch.setattr(config, "LIVE_BOOK_TOLERANCE", -1.0)  # no gap is this small
-    with pytest.raises(desk.EditRefused, match="check"):
+    with monkeypatch.context() as patch, pytest.raises(desk.EditRefused, match="check"):
+        patch.setattr(config, "LIVE_BOOK_TOLERANCE", -1.0)  # no gap is this small
         d.set_weight("gold", 0.08)
     assert d.view()["rows"] == before["rows"]
     assert d.runs[-1].record()["steps"][-1]["status"] == "failed"
@@ -224,14 +224,15 @@ def test_ai_calls_are_counted_from_the_steps():
         step.prompt = "The rules"
         step.exchange("One", "sent", "received", True, "", 10.0, 50, 0.001)
         step.exchange("Two", "sent", "nonsense", False, "not JSON", 5.0, 40, 0.001)
-        step.exchange("Two", "sent again", "received", True, "", 5.0, 40, 0.001)
+        step.exchange("Two", "sent again", "received", True, "", 5.0, 40, 0.001, {"new": 40})
     with run.step("Rank them", "maths"):
         pass
     record = run.record()
     assert record["ai_calls"] == 3  # requests made, not steps or headlines
     assert record["steps"][0]["exchanges"][1] == {
         "title": "Two", "sent": "sent", "received": "nonsense", "ok": False, "note": "not JSON",
-        "ms": 5.0, "tokens": 40, "cost": 0.001}
+        "ms": 5.0, "tokens": 40, "cost": 0.001, "split": None}
+    assert record["steps"][0]["exchanges"][2]["split"] == {"new": 40}
 
 
 # --- refreshing prices ----------------------------------------------------------------------
@@ -463,6 +464,17 @@ def test_every_dollar_of_cash_can_be_used(d):
         assert cash_of(d)["value"] == 0 and cash_of(d)["units"] == 0
         assert d.view()["total"] == pytest.approx(view["total"], abs=0.01)
         d.reset()
+
+
+def test_putting_every_weight_back_leaves_nothing_marked_as_changed(d):
+    # As Undo does. The division can leave a hair of a unit, which is not a change.
+    for row in d.view()["rows"]:
+        if row["weight"] > 0.005 and not row["cash"]:
+            d.set_weight(row["id"], row["weight"] / 2)
+            d.set_weight(row["id"], row["weight"])
+            assert not d.view()["edited"], row["id"]
+    d.set_weight("gold", 0.0)
+    assert d.view()["edited"]
 
 
 @pytest.mark.parametrize(("holding", "weight", "reason"), [

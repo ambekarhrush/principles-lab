@@ -1,5 +1,5 @@
 {
- "sources_hash": "be9f12add85142c9",
+ "sources_hash": "c9cc877def92b320",
  "model": "BAAI/bge-small-en-v1.5",
  "chunk_words": 220,
  "passages": [
@@ -295,7 +295,13 @@
    "id": "PRINCIPLES.md#49-p17-the-mechanism-on-screen-is-the-mechanism-tha",
    "file": "PRINCIPLES.md",
    "heading": "P17. The mechanism on screen is the mechanism that ran",
-   "text": "**Because.** A staged demonstration would undermine everything else here.\n\n**Code.** `plab/runlog.py`, `plab/desk.py`, `api/live.py` (Step D2: opening, editing, refreshing); `agent/desk_agent.py` (Step D5: questions); `agent/pack.py`, `api/demo.py` (Step D7: the demo pack) \u00b7 **Evidence.** `tests/test_desk.py`, `tests/test_live_api.py`, `tests/test_desk_agent.py`, `tests/test_pack.py` \u00b7 **Status.** Tested\n\n---"
+   "text": "The two pages (Step D7), written before their code:\n\n- **The strip.** Each page names the stages of its own system in a row: the agent's on one, the news workflow's on the other. A stage gets a time, a count or a result only from a step the server recorded, and is lit as running only while that step runs. Stages the last action did not use are dimmed; opening the page dims none. Nothing is played back for effect: an edit takes a few milliseconds, and looks like it.\n- **The full record.** Every stage leads to the step behind it, with all its facts, checks and requests.\n- **What it cost.** The page lists every action taken since it was opened, with the model, requests, tokens and cost of each. Tokens are split as the service reports them: read again from its cache, new, spent thinking, and written as the answer. A recorded answer adds nothing, because it was paid for earlier. When a request failed, or contact was lost while one was out, its cost is not known, and the figure says so instead of showing zero.\n\n**Because.** A staged demonstration would undermine everything else here."
+  },
+  {
+   "id": "PRINCIPLES.md#50-p17-the-mechanism-on-screen-is-the-mechanism-tha",
+   "file": "PRINCIPLES.md",
+   "heading": "P17. The mechanism on screen is the mechanism that ran",
+   "text": "**Code.** `plab/runlog.py`, `plab/desk.py`, `api/live.py` (Step D2: opening, editing, refreshing); `agent/desk_agent.py` (Step D5: questions); `agent/pack.py`, `api/demo.py` (Step D7: the demo pack); `web/lib/strip.ts`, `web/lib/ledger.ts` (Step D7: the strip and the costs) \u00b7 **Evidence.** `tests/test_desk.py`, `tests/test_live_api.py`, `tests/test_desk_agent.py`, `tests/test_pack.py`, `web/lib/strip.test.ts`, `web/lib/ledger.test.ts`, `web/e2e/live.spec.ts` \u00b7 **Status.** Tested\n\n---"
   },
   {
    "id": "METHODOLOGY.md#1-methodology",
@@ -541,7 +547,7 @@
    "id": "METHODOLOGY.md#41-asking-the-live-portfolio",
    "file": "METHODOLOGY.md",
    "heading": "Asking the live portfolio",
-   "text": "Rules: P11, \"How the live portfolio's agent works\". Code: `plab/desk_tools.py`, `agent/desk_agent.py`, `agent/cite.py`. Ask on the left of the dashboard; `make mcp-live` offers the same tools to other programs while it runs.\n\n**One question.** The screen is held as one unchanging object. DeepSeek `deepseek-flash`, with thinking on, gets the instructions, nine read-only tools and the question. Each tool result returns with a citation. Code checks the answer, asks for one correction if anything fails, and flags what still fails.\n\n**The check.** Each figure is compared with the fields of the results its sentence cites, at the precision written: $|\\,|v| \\times \\text{scale} - x\\,| \\le$ half a unit of the last digit, with the sign compared separately. Whole counts must be exact. Dollars reach the model to the cent, so they match the screen.\n\n**Limits.** The check matches figures, not meaning. A right number in a wrong comparison passes, and so does a wrong conclusion with no number in it. On [24 new questions](evals/live/results/desk-fresh-20261228-172151-c2492d9/report.md), 59 of 72 answers both passed the checks and were judged sound."
+   "text": "Rules: P11, \"How the live portfolio's agent works\". Code: `plab/desk_tools.py`, `agent/desk_agent.py`, `agent/cite.py`. Ask on the dashboard's first page; `make mcp-live` offers the same tools to other programs while it runs.\n\n**One question.** The screen is held as one unchanging object. DeepSeek `deepseek-flash`, with thinking on, gets the instructions, nine read-only tools and the question. Each tool result returns with a citation. Code checks the answer, asks for one correction if anything fails, and flags what still fails.\n\n**The check.** Each figure is compared with the fields of the results its sentence cites, at the precision written: $|\\,|v| \\times \\text{scale} - x\\,| \\le$ half a unit of the last digit, with the sign compared separately. Whole counts must be exact. Dollars reach the model to the cent, so they match the screen.\n\n**Limits.** The check matches figures, not meaning. A right number in a wrong comparison passes, and so does a wrong conclusion with no number in it. On [24 new questions](evals/live/results/desk-fresh-20261228-172151-c2492d9/report.md), 59 of 72 answers both passed the checks and were judged sound."
   },
   {
    "id": "METHODOLOGY.md#42-ai-analyst-and-tools",

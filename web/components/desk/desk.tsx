@@ -1,33 +1,45 @@
 "use client";
-// The dashboard: what is selected, filtered and being edited. Every figure comes from the server
-// (use-desk.ts); the parts below only show it.
-import { useEffect, useRef, useState } from "react";
+// The dashboard: which of its two pages is shown, and what is selected, filtered and being edited.
+// The portfolio is on both. Every figure comes from the server (use-desk.ts); the parts below only
+// show it.
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { reasonOf } from "@/lib/desk";
-import { affecting } from "@/lib/news";
-import { Agent } from "./agent";
+import { affecting, newsBadge, type Item } from "@/lib/news";
+import type { PageName } from "@/lib/strip";
+import { Agent, QUESTION, whyRanked } from "./agent";
 import { Holdings } from "./holdings";
-import { Mechanism, STEP_RECORD } from "./mechanism";
 import { headlineButton, NEWS_FILTER, NewsList } from "./news-list";
 import { NewsWhy } from "./news-why";
 import { NoServer } from "./no-server";
+import { Record } from "./record";
+import { Strip } from "./strip";
 import { TopStrip } from "./top-strip";
 import { useAsk } from "./use-ask";
 import { NEWS, TOOLBAR, useDesk } from "./use-desk";
-import { useRuns } from "./use-runs";
+import { seen, useRuns } from "./use-runs";
 import { ValuationCard } from "./valuation-card";
 
 /** What is open over the news: how a holding is valued, or why a headline has its rank. */
 type Open = { kind: "holding" | "headline"; id: string } | null;
 
+/** The page is in the address, so that Back works and each page has a link of its own. */
+const onHash = (changed: () => void) => {
+  addEventListener("hashchange", changed);
+  return () => removeEventListener("hashchange", changed);
+};
+const pageNow = (): PageName => location.hash === "#news" ? "news" : "ask";
+
 export function Desk() {
-  const { runs, shown: onShow, begin, show } = useRuns();
+  const page = useSyncExternalStore(onHash, pageNow, () => "ask" as const);
+  const { runs, begin, replay, latest } = useRuns();
   const desk = useDesk(begin);
-  const agent = useAsk(begin);
+  const agent = useAsk({ begin, replay });
   const { portfolio, news, ended, trouble, refusal, busy } = desk;
   const [selectedId, setSelectedId] = useState("");
   const [filter, setFilter] = useState<string | null>(null);
   const [editing, setEditing] = useState<string | null>(null);
   const [open, setOpen] = useState<Open>(null);
+  const [record, setRecord] = useState<{ key: number; step: number | null } | null>(null); // the run open in full
   const [newsFor, setNewsFor] = useState<string | null>(null); // the holding the news is filtered to
 
   // Closing what covers the news leaves the focus nowhere, so it goes back where it came from. The
@@ -38,8 +50,12 @@ export function Desk() {
     focusNext.current = null;
   });
 
-  // Opening a step from an answer takes the focus to the mechanism panel; Esc there brings it back.
-  const cameFrom = useRef<Element | null>(null);
+  // What was open over one page has nothing to do with the other.
+  const [was, setWas] = useState(page);
+  if (was !== page) {
+    setWas(page);
+    setOpen(null);
+  }
 
   if (!portfolio) {
     return trouble ? <NoServer trouble={trouble} retry={desk.load} />
@@ -51,9 +67,8 @@ export function Desk() {
   const rows = shown ? portfolio.rows.filter((r) => r.asset_class === shown) : portfolio.rows;
   const selected = rows.find((r) => r.id === selectedId) ?? rows[0];
 
-  // Without news there is nothing to go back to, so the card is always there.
   const story = open?.kind === "headline" ? news?.items.find((i) => i.id === open.id) : undefined;
-  const card = !news || (open?.kind === "holding" && open.id === selected.id) ? selected : null;
+  const card = open?.kind === "holding" && open.id === selected.id ? selected : null;
   const only = portfolio.rows.find((r) => r.id === newsFor) ?? null; // a removed holding ends the filter
 
   function move(id: string) {
@@ -77,18 +92,15 @@ export function Desk() {
     if (done) setOpen(null);
     return done;
   }
-  function openStep(run: number, step: number | null) {
-    cameFrom.current = document.activeElement;
-    show(run, step);
-    focusNext.current = () => document.getElementById(STEP_RECORD);
+  function askWhy(item: Item) {
+    location.hash = "ask";
+    void agent.ask(whyRanked(item));
+    focusNext.current = () => document.getElementById(QUESTION);
   }
   function escape(target: EventTarget) {
     // In a text box, Esc belongs to the box.
     if (target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement) return;
-    const back = cameFrom.current;
-    cameFrom.current = null;
-    if (back?.isConnected && (target as Element).closest(".mechanism")) (back as HTMLElement).focus();
-    else if (open && news) close();
+    if (open) close();
   }
   function edit(id: string) {
     desk.clearRefusal();
@@ -100,10 +112,18 @@ export function Desk() {
     desk.clearRefusal();
   }
 
+  const last = latest(page === "ask"), full = record && runs[record.key];
+  const outcome = last ? agent.outcomes[last.key] : undefined;
+
   return (
     <div className="desk">
-      <TopStrip portfolio={portfolio} filter={shown} setFilter={setFilter} busy={busy}
+      <TopStrip portfolio={portfolio} runs={runs} filter={shown} setFilter={setFilter} busy={busy}
         refresh={desk.refresh} reset={() => { setEditing(null); setOpen(null); void desk.reset(); }} />
+
+      <nav className="pages" aria-label="Pages">
+        <a href="#ask" aria-current={page === "ask" ? "page" : undefined}>Ask the portfolio</a>
+        <a href="#news" aria-current={page === "news" ? "page" : undefined}>News ranker{news ? <small>{newsBadge(news)}</small> : null}</a>
+      </nav>
 
       <div className="notices">
         {trouble ? (
@@ -119,33 +139,35 @@ export function Desk() {
         {portfolio.warnings.map((w) => <p className="notice" key={w}><b>Old data.</b> {w}</p>)}
       </div>
 
-      {/* A grid with named areas: questions, portfolio and news side by side. Questions and news take the
-          full height; the mechanism, which both write to, sits under the table. */}
+      {/* The portfolio on the left of both pages, the page itself on the right. A page that is not shown
+          stays in place, so it keeps its answers, its scroll position and what is half typed. */}
       <main className="work" onKeyDown={(e) => { if (e.key === "Escape") escape(e.target); }}>
-        <Agent agent={agent} runs={runs} version={portfolio.version} newsAsOf={news?.as_of} edited={desk.before !== null} open={openStep} />
         <Holdings portfolio={portfolio} before={desk.before} rows={rows} filter={shown} clearFilter={() => setFilter(null)}
           selected={selected} current={editing ?? card?.id ?? null} select={select} move={move}
           effects={story ? new Map(story.effects.map((e) => [e.id, e.change])) : null} editing={editing} edit={edit} stopEditing={stopEditing}
-          setWeight={setWeight} refusal={refusal} busy={busy !== null} />
+          setWeight={setWeight} undo={desk.undo} refusal={refusal} busy={busy !== null} />
         <div className="side">
+          <Agent agent={agent} runs={runs} version={portfolio.version} newsAsOf={news?.as_of} items={news?.items ?? []} edited={desk.before !== null}
+            shown={page === "ask"} covered={!!card} open={(key, step) => setRecord({ key, step })} />
           {news ? (
-            <NewsList news={news} only={only} clearOnly={() => setNewsFor(null)} covered={!!(story || card)}
+            <NewsList hidden={page !== "news"} ask={askWhy} asking={agent.busy} news={news} only={only} clearOnly={() => setNewsFor(null)} covered={!!(story || card)}
               busy={busy} refresh={desk.refreshNews}
               open={(id) => { stopEditing(); setOpen({ kind: "headline", id }); }} />
-          ) : null}
+          ) : page === "news" ? <p className="none">The server has no headlines to rank.</p> : null}
           {news && story ? <NewsWhy key={story.id} item={story} news={news} close={close} /> : null}
           {card ? (
             <ValuationCard key={card.id} holding={card} edit={() => edit(card.id)} busy={busy !== null}
               remove={() => { setEditing(null); void setWeight(card.id, 0); }}
+              close={close} back={page === "ask" ? "Questions" : "All news"}
               news={news && {
                 count: affecting(news.items, card.id).length,
-                show: () => { setNewsFor(card.id); setOpen(null); focusNext.current = () => document.getElementById(NEWS_FILTER); },
-                close,
+                show: () => { location.hash = "news"; setNewsFor(card.id); setOpen(null); focusNext.current = () => document.getElementById(NEWS_FILTER); },
               }} />
           ) : null}
         </div>
-        {onShow ? <Mechanism key={`${onShow.key}-${onShow.visit}`} {...runs[onShow.key]} first={onShow.step} /> : null}
       </main>
+      <Strip page={page} run={last?.run} outcome={outcome} open={(step) => { if (last) setRecord({ key: last.key, step }); }} />
+      {full ? <Record run={seen(full)} question={!!full.question} step={record.step} closed={() => setRecord(null)} /> : null}
 
       <footer className="foot">
         <span>A model portfolio, invented for this project. It represents no real investor.</span>

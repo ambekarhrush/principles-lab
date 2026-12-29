@@ -112,6 +112,8 @@ def test_the_record_shows_what_the_model_was_sent_and_what_it_cost():
     assert step.prompt == reader.rulebook() and run.record()["ai_calls"] == 2
     assert json.loads(step.exchanges[0]["sent"]) == {"headline": step.exchanges[0]["title"]}
     found = facts(run, "Read each new story")
+    assert [e["split"] for e in step.exchanges] == [
+        {"cached": 1000, "new": 100, "thinking": 0, "answer": 50}] * 2
     assert found["Tokens"] == "2,300" and found["Cost at list price"] == "$0.0002"
     sifted = facts(run, "Keep what could matter")
     assert sifted["Under 0.60 close to any example"] == "2"

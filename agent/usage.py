@@ -27,6 +27,18 @@ from agent.analyst import ANSWERS_DIR, USAGE_KEYS
 from plab import config
 
 
+def split(bill: dict) -> dict[str, int] | None:
+    """One request's tokens by kind, from the service's own `usage`: read again from its cache,
+    new, spent thinking, and written as the answer. Thinking is counted inside the completion, so
+    it is taken out. None if nothing was reported, as after a failed request."""
+    if not any(bill.get(k) for k in USAGE_KEYS):
+        return None
+    cached, new, written = (bill.get(k, 0) for k in USAGE_KEYS)
+    thinking = (bill.get("completion_tokens_details") or {}).get("reasoning_tokens") or 0
+    thinking = min(thinking, written)
+    return {"cached": cached, "new": new, "thinking": thinking, "answer": written - thinking}
+
+
 def tokens(log: dict) -> int:
     """Every token the answer used: cache hits, cache misses and output (reasoning included)."""
     return sum(int((log.get("usage") or {}).get(key, 0)) for key in USAGE_KEYS)

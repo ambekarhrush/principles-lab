@@ -1,6 +1,9 @@
 // Requests to a model, as the server recorded them (plab/runlog.py), and the pure functions that
 // help to show them. What was sent and received is outside text: the page shows it, nothing more (P16).
 
+/** A request's tokens by kind (agent/usage.py): from the service's cache, new, spent thinking, and the answer. */
+export interface Split { cached: number; new: number; thinking: number; answer: number }
+
 export interface Exchange {
   /** For a news story, its headline; for a question to the agent, "Request 1". */
   title: string;
@@ -12,7 +15,12 @@ export interface Exchange {
   ms: number;
   tokens: number;
   cost: number;
+  /** Missing from older records, null if the service gave none. */
+  split?: Split | null;
 }
+
+/** Did a reply arrive? One with nothing in it was still billed. */
+export const replied = (e: Exchange): boolean => !!e.received || e.tokens > 0;
 
 /** Added up over a step. Time is left out: requests can overlap, so the step's own time is the true one. */
 export const totals = (exchanges: Exchange[]) => ({

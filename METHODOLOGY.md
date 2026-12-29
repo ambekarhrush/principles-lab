@@ -370,7 +370,7 @@ Rules: P14 and P16. Code: `plab/news.py`, `agent/reader.py`, `agent/collect.py`.
 
 ## Asking the live portfolio
 
-Rules: P11, "How the live portfolio's agent works". Code: `plab/desk_tools.py`, `agent/desk_agent.py`, `agent/cite.py`. Ask on the left of the dashboard; `make mcp-live` offers the same tools to other programs while it runs.
+Rules: P11, "How the live portfolio's agent works". Code: `plab/desk_tools.py`, `agent/desk_agent.py`, `agent/cite.py`. Ask on the dashboard's first page; `make mcp-live` offers the same tools to other programs while it runs.
 
 **One question.** The screen is held as one unchanging object. DeepSeek `deepseek-flash`, with thinking on, gets the instructions, nine read-only tools and the question. Each tool result returns with a citation. Code checks the answer, asks for one correction if anything fails, and flags what still fails.
 

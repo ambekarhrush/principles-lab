@@ -20,6 +20,7 @@ from pathlib import Path
 from typing import Protocol
 
 from agent import llm
+from agent.usage import split
 from plab import config, news
 from plab.ranking import Headline, Reading, check_reading
 from plab.shocks import Driver
@@ -45,6 +46,7 @@ class Try:
     ms: float
     tokens: int
     cost: float
+    split: dict[str, int] | None = None  # the tokens by kind (agent/usage.py)
 
 
 @dataclass(frozen=True)
@@ -100,7 +102,7 @@ def read(client: Client, title: str) -> Read:
             return Read(None, tuple(tries), note, failed=True)
         ms = _since(began)
         try:
-            text, tokens, cost = _contents(reply)
+            text, tokens, cost, kinds = _contents(reply)
         except (AttributeError, IndexError, KeyError, TypeError):
             note = "the model's reply did not have the expected shape"
             tries.append(Try(sent, "", False, note, ms, 0, 0.0))
@@ -109,7 +111,7 @@ def read(client: Client, title: str) -> Read:
             reading, note = parse(text, title), ""
         except ValueError as error:
             reading, note = None, str(error)
-        tries.append(Try(sent, text, reading is not None, note, ms, tokens, cost))
+        tries.append(Try(sent, text, reading is not None, note, ms, tokens, cost, kinds))
         if reading:
             return Read(reading, tuple(tries))
         again = (f"That record was refused: {note}. Reply with one corrected JSON object for the "
@@ -132,13 +134,13 @@ def read_all(client: Client, titles: Sequence[str]) -> list[Read]:
         return list(pool.map(one, titles))
 
 
-def _contents(reply: dict) -> tuple[str, int, float]:
-    """The text of a reply, its tokens and its cost."""
+def _contents(reply: dict) -> tuple[str, int, float, dict[str, int] | None]:
+    """The text of a reply, its tokens, its cost and the tokens by kind."""
     text, usage = reply["choices"][0]["message"].get("content") or "", reply.get("usage") or {}
     tokens = sum(usage.get(k, 0) for k in (
         "prompt_cache_hit_tokens", "prompt_cache_miss_tokens", "completion_tokens"))
     # Half a character cannot be saved or sent, so it becomes a question mark.
-    return text.encode("utf-8", "replace").decode(), tokens, llm.cost(usage)
+    return text.encode("utf-8", "replace").decode(), tokens, llm.cost(usage), split(usage)
 
 
 def _since(began: float) -> float:

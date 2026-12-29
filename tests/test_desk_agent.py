@@ -85,6 +85,8 @@ def test_a_checked_answer_and_every_step_that_led_to_it(screen, tmp_path):
         "Give the model the results", "Check the numbers and quotes"]
     assert run["status"] == "ok" and run["ai_calls"] == 2
     assert answer["tokens"] == 2200
+    split = {"cached": 0, "new": 1000, "thinking": 40, "answer": 60}
+    assert [e["split"] for s in run["steps"] for e in s["exchanges"]] == [split, split]
     assert answer["cost"] == pytest.approx(2 * (1000 * 0.30 + 100 * 1.20) / 1e6)
     assert len(heard) == 2 * len(run["steps"])
     # What the step shows is what the model received.

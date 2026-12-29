@@ -43,10 +43,12 @@ class Step:
         self.checks.append({"name": name, "found": found, "passed": bool(passed)})
 
     def exchange(self, title: str, sent: str, received: str, ok: bool, note: str, ms: float,
-                 tokens: int, cost: float) -> None:
-        """One request to a model, as it was sent and answered. `note` says why it was not used."""
+                 tokens: int, cost: float, split: dict[str, int] | None = None) -> None:
+        """One request to a model, as it was sent and answered. `note` says why it was not used.
+        `split` is the same tokens by kind (agent/usage.py), None if the service gave none."""
         self.exchanges.append({"title": title, "sent": sent, "received": received, "ok": ok,
-                               "note": note, "ms": ms, "tokens": tokens, "cost": cost})
+                               "note": note, "ms": ms, "tokens": tokens, "cost": cost,
+                               "split": split})
 
 
 class Run:

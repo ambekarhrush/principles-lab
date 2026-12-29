@@ -7,15 +7,21 @@ import { Change, InventedNews } from "./parts";
 import { NEWS } from "./use-desk";
 import { useReorder } from "./use-reorder";
 
-export const headlineButton = (id: string) => document.getElementById(`headline-${id}`);
+export const headlineButton = (id: string) => document.getElementById(`net-${id}`);
 export const NEWS_FILTER = "news-filter";
 
 interface Props {
   news: News;
+  /** The other page is shown. */
+  hidden: boolean;
   /** Show only what affects this holding. */
   only: Holding | null;
   clearOnly: () => void;
+  /** Show how a headline's rank was worked out. */
   open: (id: string) => void;
+  /** Put a headline to the agent, on the other page. */
+  ask: (item: Item) => void;
+  asking: boolean;
   /** Something is open on top. The list keeps its place and scroll, but cannot be seen or reached. */
   covered: boolean;
   /** Where the running action was started, or null. */
@@ -23,14 +29,14 @@ interface Props {
   refresh: () => void;
 }
 
-export function NewsList({ news, only, clearOnly, open, covered, busy, refresh }: Props) {
+export function NewsList({ news, hidden, only, clearOnly, open, ask, asking, covered, busy, refresh }: Props) {
   const list = useReorder(news);
   const items = affecting(news.items, only?.id ?? null);
 
   return (
-    <section className="news" aria-labelledby="news" data-covered={covered || undefined}>
+    <section className="news" aria-labelledby="news-title" hidden={hidden} data-covered={covered || undefined}>
       <header>
-        <h2><span id="news">News</span><small>Biggest effect on this portfolio first</small></h2>
+        <h2><span id="news-title">News</span><small>Ranked by effect on this portfolio and freshness</small></h2>
         {/* aria-disabled, as in the top strip: a disabled button would drop the keyboard focus. */}
         <button className="btn small" aria-disabled={busy !== null} onClick={refresh}>
           {busy === NEWS ? "Reading news" : "Refresh news"}
@@ -41,11 +47,12 @@ export function NewsList({ news, only, clearOnly, open, covered, busy, refresh }
           </button>
         ) : null}
       </header>
-      <About news={news} />
+      {news.source === "live" ? null : <About news={news} />}
       <ol ref={list} className="stories">
-        {items.map((item) => <Story key={item.id} item={item} only={only} open={() => open(item.id)} />)}
+        {items.map((item) => <Story key={item.id} item={item} only={only} open={() => open(item.id)} ask={() => ask(item)} asking={asking} />)}
       </ol>
       {items.length ? null : <p className="none">{only ? "No headline here affects it." : "There are no headlines."}</p>}
+      {news.source === "live" ? <About news={news} /> : null}
     </section>
   );
 }
@@ -65,7 +72,8 @@ function About({ news }: { news: News }) {
   );
 }
 
-function Story({ item, only, open }: { item: Item; only: Holding | null; open: () => void }) {
+function Story({ item, only, open, ask, asking }: { item: Item; only: Holding | null; open: () => void; ask: () => void; asking: boolean }) {
+  const link = webLink(item.url);
   const moved = movement(item);
   const here = only && effectOn(item, only.id);
   return (
@@ -75,8 +83,9 @@ function Story({ item, only, open }: { item: Item; only: Holding | null; open: (
         {moved ? <span className="moved"><span aria-hidden="true">{moved.mark}</span><span className="sr">, {moved.words}</span></span> : null}
       </p>
       <div className="what">
-        {/* In the stylesheet this button is stretched over the whole row, so all of it can be clicked. */}
-        <button id={`headline-${item.id}`} onClick={open}>{item.headline}</button>
+        <h3>{link ? (
+          <a className="article" href={link.href} target="_blank" rel="noopener noreferrer nofollow" title={`Open the article on ${link.site}`}>{item.headline}<span className="sr"> (opens in a new tab)</span></a>
+        ) : item.headline}</h3>
         <p className="about">
           {item.drivers.map((d) => <span key={d.text}>{d.text}</span>)}
           {item.invented ? null : <span>{item.source}</span>}
@@ -88,11 +97,15 @@ function Story({ item, only, open }: { item: Item; only: Holding | null; open: (
         {here ? <p className="sides">{shortDollars(here.change)} on {here.name}</p> : null}
         {moved && item.because ? <p className="because">{reasonMoved(item.because)}</p> : null}
       </div>
-      <p className="net">
-        <span className="sr">Net effect </span>
-        <Change by={item.net}>{shortDollars(item.net)}</Change>
-        <small>{shortShare(item.net_share)}</small>
-      </p>
+      <div className="net">
+        <button id={`net-${item.id}`} title="How this was worked out" onClick={open}>
+          <span className="sr">Net effect </span>
+          <Change by={item.net}>{shortDollars(item.net)}</Change>
+          <small>{shortShare(item.net_share)}</small>
+          <span className="sr">, how number {item.rank} was worked out</span>
+        </button>
+        <button className="btn small" aria-disabled={asking} onClick={() => { if (!asking) ask(); }}>Ask why<span className="sr"> this is number {item.rank}</span></button>
+      </div>
     </li>
   );
 }

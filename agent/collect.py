@@ -132,7 +132,7 @@ def _read(run: Run, saved: news.Saved, client, most: int | None,
                 done.append(d)
                 for t in d.tries:
                     step.exchange(story.title, t.sent, t.received, t.ok, t.note, t.ms, t.tokens,
-                                  t.cost)
+                                  t.cost, t.split)
                 if d.reading:
                     readings[story.id] = {"rules": rules, "record": reader.to_json(d.reading)}
                 elif not d.failed:

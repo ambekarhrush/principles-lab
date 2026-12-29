@@ -7,16 +7,19 @@ interface Props {
   edit: () => void;
   remove: () => void;
   busy: boolean;
-  /** Only when there is news: how many headlines affect this holding, and the way to and from them. */
-  news: { count: number; show: () => void; close: () => void } | null;
+  close: () => void;
+  /** Where closing leads, such as "All news". */
+  back: string;
+  /** Only when there is news: how many headlines affect this holding, and the way to them. */
+  news: { count: number; show: () => void } | null;
 }
 
 /** How the selected holding's value was built: the sum line by line, then what went into it. */
-export function ValuationCard({ holding: h, edit, remove, busy, news }: Props) {
+export function ValuationCard({ holding: h, edit, remove, busy, close, back, news }: Props) {
   return (
     <aside className="card" aria-labelledby="card-name">
       <header>
-        {news ? <button className="back" onClick={news.close}><span aria-hidden="true">←</span> All news</button> : null}
+        <button className="back" onClick={close}><span aria-hidden="true">←</span> {back}</button>
         <h2 id="card-name">{h.name}<small>{h.asset_class}</small></h2>
         <div className="worth">
           <p><b>{dollars(h.value)}</b> {pct(h.weight, 2)}<span className="sr"> of the portfolio</span></p>

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  cutOff, mainStep, nextSort, parseWeight, reasonOf, sortRows, splitStep, stoppedStep, withStep, type Holding, type Run, type Step,
+  cashLeft, cutOff, mainStep, mostWeight, nextSort, parseWeight, reasonOf, sortRows, splitStep, stoppedStep, withStep, type Holding, type Run, type Step,
 } from "./desk";
 
 const step = (id: number, over: Partial<Step> = {}): Step =>
@@ -111,5 +111,17 @@ describe("sorting", () => {
     expect(two).toEqual({ key: "value", down: false });
     expect(nextSort(two, "value")).toBeNull();
     expect(nextSort(two, "name")).toEqual({ key: "name", down: false });
+  });
+});
+
+describe("choosing a weight", () => {
+  it("shows the cash that would be left", () => {
+    expect(cashLeft(0.05, 0.06, 0.02)).toBeCloseTo(0.09);
+    expect(cashLeft(0.05, 0, 0.07)).toBeCloseTo(-0.02); // the server refuses it, and says why
+  });
+  it("ends the slider where the cash ends, on a step of 0.05", () => {
+    expect(mostWeight(0.0498, 0.0027)).toBe(5.25);
+    expect(mostWeight(0.05, 0.06)).toBe(11); // 0.05 + 0.06 is a hair under 0.11 in binary
+    expect(mostWeight(0, 0)).toBe(0.05); // a slider needs some length
   });
 });

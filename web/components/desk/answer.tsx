@@ -5,6 +5,8 @@ import { amount, checkWords, draftFaults, faultWords, outOfDate, sentence, stepO
 import { answerBlocks, type Part } from "@/lib/answer-text";
 import type { Run } from "@/lib/desk";
 import { count, duration, moment, smallCost } from "@/lib/format";
+import { withArticles, type Item } from "@/lib/news";
+import { Hint } from "./hint";
 import { StatusMark } from "./parts";
 import type { Asked } from "./use-ask";
 
@@ -14,18 +16,19 @@ interface Props {
   /** What is on screen now, to tell whether the answer still applies. */
   version: number;
   newsAsOf: string | undefined;
+  items: Item[];
   busy: boolean;
   ask: (question: string, instead?: number) => void;
   replay: (asked: Asked) => void;
-  /** Bring this question's run into the mechanism panel, at a step or at its result. */
+  /** Open the record of this question's run, at a step or at its result. */
   open: (step: number | null) => void;
 }
 
 export function Entry(props: Props) {
-  const { asked, run, busy, ask } = props;
+  const { asked, run, items, busy, ask } = props;
   return (
     <li>
-      <h3>{asked.question}</h3>
+      <h3><Linked text={asked.question} items={items} /></h3>
       {asked.answer ? <Answered {...props} answer={asked.answer} /> : asked.problem ? (
         <>
           <p className="told-off">
@@ -51,17 +54,29 @@ export function Entry(props: Props) {
   );
 }
 
+const SOURCES = 6; // as many as the box beside a citation names
+
+/** Text in which a listed headline, repeated word for word, leads to its article. */
+export function Linked({ text, items }: { text: string; items: Item[] }) {
+  return withArticles(text, items).map((p, at) => p.href
+    ? <a key={at} className="article" href={p.href} target="_blank" rel="noopener noreferrer nofollow">{p.text}<span className="sr"> (opens in a new tab)</span></a> : p.text);
+}
+
 const VERDICT: Record<string, string> = {
   yes: "Yes.", no: "No.", declined: "Declined: outside what the tools cover.", "tool error": "A tool could not give an answer.",
 };
 
-function Answered({ answer: a, asked, run, version, newsAsOf, busy, ask, open }: Props & { answer: Answer }) {
+function Answered({ answer: a, asked, run, version, newsAsOf, items, busy, ask, open }: Props & { answer: Answer }) {
   const old = outOfDate(a, version, newsAsOf);
   const faults = a.retried ? draftFaults(run) : [];
-  const cite = (id: string) => (
-    <button className="cite" onClick={() => open(stepOf(run, id))}
-      aria-label={`${id}: see what ${a.calls.find((c) => c.id === id)?.tool ?? "the tool"} returned`}>{id}</button>
-  );
+  const cite = (id: string) => {
+    const tool = a.calls.find((c) => c.id === id)?.tool ?? "the tool", from = a.numbers.filter((n) => n.citation === id);
+    return (
+      <Hint className="cite" onClick={() => open(stepOf(run, id))} aria-label={`${id}: see what ${tool} returned`}
+        content={<><b>{tool}</b>{from.slice(0, SOURCES).map((n, at) => <p key={at}>{n.text}: {n.source}</p>)}
+          {from.length > SOURCES ? <p>and {from.length - SOURCES} more</p> : null}<small>Click for the whole result.</small></>}>{id}</Hint>
+    );
+  };
   return (
     <>
       {asked.replayed && asked.saved ? (
@@ -73,7 +88,7 @@ function Answered({ answer: a, asked, run, version, newsAsOf, busy, ask, open }:
           <button className="link" aria-disabled={busy} onClick={() => ask(asked.question)}>Ask again</button></p>
       ) : null}
       {a.verdict && VERDICT[a.verdict] ? <p className="says">{VERDICT[a.verdict]}</p> : null}
-      <Words answer={a} cite={cite} />
+      <Words answer={a} items={items} cite={cite} />
 
       {a.status === "incomplete" ? <p className="flagged"><b>Incomplete.</b> The model did not finish this answer.</p> : null}
       {a.issues.length ? (
@@ -105,14 +120,14 @@ function Answered({ answer: a, asked, run, version, newsAsOf, busy, ask, open }:
   );
 }
 
-function Words({ answer, cite }: { answer: Answer; cite: (id: string) => React.ReactNode }) {
+function Words({ answer, items, cite }: { answer: Answer; items: Item[]; cite: (id: string) => React.ReactNode }) {
   const blocks = answerBlocks(answer.text, answer.calls.map((c) => c.id), answer.issues);
   // A full stop after a citation stays on its line.
   const stop = (p: Part | undefined) => /^[.,;:)]/.exec(p?.text ?? "")?.[0] ?? "";
   const part = (p: Part, at: number, all: Part[]) => {
     const text = all[at - 1]?.cite && !p.cite ? p.text.slice(stop(p).length) : p.text;
     const inner = p.cite ? <span className="kept">{cite(p.text)}{all[at + 1]?.cite ? null : stop(all[at + 1])}</span>
-      : p.wrong ? <span className="unmatched">{text}<span className="sr"> (not matched to a source)</span></span> : text;
+      : p.wrong ? <span className="unmatched">{text}<span className="sr"> (not matched to a source)</span></span> : <Linked text={text} items={items} />;
     return p.bold ? <b key={at}>{inner}</b> : <span key={at}>{inner}</span>;
   };
   return (

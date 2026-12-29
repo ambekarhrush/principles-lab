@@ -1,7 +1,8 @@
 // What the dashboard's server sends (plab/desk.py, plab/runlog.py, api/live.py), and the few pure
 // functions the page needs to show it. The news has its own file, news.ts, and requests to a model
 // have theirs, exchanges.ts. No portfolio maths here: values, weights and changes are the server's;
-// the page sorts, filters and formats them.
+// the page sorts, filters and formats them. The one exception is cashLeft, a preview while a
+// slider is being dragged; the server's own figure replaces it on release.
 
 import type { Exchange } from "./exchanges";
 import type { News } from "./news";
@@ -150,6 +151,12 @@ export function parseWeight(text: string): number | null {
   return /^-?(\d+\.?\d*|\.\d+)$/.test(cleaned) ? Number(cleaned) / 100 : null;
 }
 
+/** The cash that would be left at a new weight, while it is still being chosen: cash pays for it. */
+export const cashLeft = (cash: number, now: number, wanted: number): number => cash + now - wanted;
+
+/** The most a weight can be, in percent: all the cash spent on it, rounded down to a step of 0.05. */
+export const mostWeight = (cash: number, now: number): number => Math.max(0.05, Math.floor(Math.max(0, cash + now) * 2000 + 1e-6) / 20);
+
 /**
  * Split a line of working into the sum and its answer, so answers can line up on the right:
  * "Business: $0.4m × 9.27 = $3.7m" -> ["Business: $0.4m × 9.27", "$3.7m"].
@@ -163,7 +170,7 @@ export function splitStep(step: string): [work: string, answer: string | null] {
 }
 
 export type SortKey =
-  | "name" | "asset_class" | "weight" | "value" | "day_return" | "method";
+  | "name" | "asset_class" | "weight" | "value" | "day_return";
 export interface Sort { key: SortKey; down: boolean }
 
 /** Sorted copy; no sort keeps the server's order (by asset class). Missing figures go last. */
@@ -180,7 +187,7 @@ export function sortRows(rows: Holding[], sort: Sort | null): Holding[] {
 
 /** First click sorts (figures from the largest), the second reverses, the third restores the order. */
 export function nextSort(now: Sort | null, key: SortKey): Sort | null {
-  const first = !["name", "asset_class", "method"].includes(key);
+  const first = !["name", "asset_class"].includes(key);
   if (now?.key !== key) return { key, down: first };
   return now.down === first ? { key, down: !first } : null;
 }

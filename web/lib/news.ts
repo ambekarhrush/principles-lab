@@ -71,6 +71,33 @@ export function webLink(url: string | null | undefined): { href: string; site: s
   return { href, site: hostname.replace(/^www\./, "") };
 }
 
+/** "29 headlines moved" after a change, else how many are listed: what the way to the news page says. */
+export function newsBadge({ items, counts }: Pick<News, "items" | "counts">): string {
+  const moved = items.filter(movement).length;
+  if (moved) return `${plural(moved, "headline")} moved`;
+  const all = counts ? counts.read - counts.no_effect - counts.set_aside : items.length;
+  return all > items.length ? `top ${items.length} of ${count(all)}` : plural(items.length, "headline");
+}
+
+/**
+ * Cut a text wherever it repeats a listed headline word for word, so that part can lead to its
+ * article. The link comes from the list, through webLink, and never from the text itself (P16).
+ */
+export function withArticles(text: string, items: Pick<Item, "headline" | "url">[]): { text: string; href?: string }[] {
+  const known = items.flatMap((i) => webLink(i.url) ? [{ headline: i.headline, href: webLink(i.url)!.href }] : [])
+    .sort((a, b) => b.headline.length - a.headline.length); // the longer of two that begin alike
+  const out: { text: string; href?: string }[] = [];
+  let rest = text;
+  while (rest) {
+    const next = known.map((k) => ({ ...k, at: rest.indexOf(k.headline) })).filter((k) => k.at >= 0).sort((a, b) => a.at - b.at)[0];
+    if (!next) break;
+    if (next.at) out.push({ text: rest.slice(0, next.at) });
+    out.push({ text: next.headline, href: next.href });
+    rest = rest.slice(next.at + next.headline.length);
+  }
+  return rest || !out.length ? [...out, { text: rest }] : out;
+}
+
 /** Split a headline around the words quoted from it. Null if they are not in it word for word. */
 export function quoted(headline: string, quote: string): [before: string, quote: string, after: string] | null {
   const at = quote ? headline.indexOf(quote) : -1;
